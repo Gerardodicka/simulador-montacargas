@@ -307,7 +307,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
     ok('Dojo de Mando', 'PDF sin errores', !e.length, e[0] || ''); await ctx.close(); }
   // Modo accesible (todas las páginas): botón Aa, texto grande, alto contraste, subtítulos de la voz y preferencia guardada
   { const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const bad = [], e = [];
-    for (const f of pages) { const q = await ctx.newPage(); q.on('pageerror', x => e.push(f + ': ' + x.message)); await q.goto(url(f)); await q.waitForTimeout(500); if (!(await q.$('#a11yBtn'))) bad.push(f); await q.close(); }
+    for (const f of pages) { const q = await ctx.newPage(); q.on('pageerror', x => e.push(f + ': ' + x.message)); await q.goto(url(f), { waitUntil: 'domcontentloaded' }); await q.waitForSelector('#a11yBtn', { timeout: 8000 }).catch(() => { }); if (!(await q.$('#a11yBtn'))) bad.push(f); await q.close(); }
     const q = await ctx.newPage(); await q.goto(url('juegos/recepcion-decantado.html')); await q.waitForTimeout(400); await q.click('#a11yBtn');
     for (const k of ['big', 'hc', 'subs']) await q.check(`#a11yPanel input[data-k="${k}"]`);
     await q.evaluate(() => window.dickaSubtitle('Prueba de subtítulo')); const r = await q.evaluate(() => ({ big: document.documentElement.classList.contains('a11y-big'), hc: document.documentElement.classList.contains('a11y-hc'), sub: getComputedStyle(document.getElementById('a11ySubs')).display === 'block', hs: document.documentElement.scrollWidth > innerWidth + 2 }));
