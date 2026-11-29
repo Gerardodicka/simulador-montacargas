@@ -362,3 +362,4 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-11-25 14:55 UTC | 140 | Portal: del rojo al simulador | Dojo IA 20/20 · validar 423/423 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-25 15:55 UTC | 141 | Portal: Productividad en Mis indicadores | Dojo IA 20/20 · validar 424/424 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-29 21:45 UTC | 142 | Portal: tendencia ▲/▼ en Mis indicadores + Dojo recalibrado (ruta ideal 84/100) + botones Aa e Inicio en Construyendo Líderes | Dojo IA 20/20 · validar 429/429 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-11-29 22:55 UTC | 143 | Portal: resumen «En meta: X de Y» en Mis indicadores | Dojo IA 20/20 · validar 430/430 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
