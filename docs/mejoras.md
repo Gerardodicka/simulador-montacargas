@@ -172,7 +172,7 @@ Estado: ⬜ pendiente · 🔨 en curso · ✅ en PR · 🚀 publicada
 | 142 | Mejora del portal | Continuidad de #139-141 (ver si vas mejorando) | En «Mis indicadores», cada indicador muestra ▲ verde o ▼ rojo con cuántos puntos subió o bajó contra tu intento anterior en el mismo simulador | Motivación: ver el avance | ✅ |
 | 143 | Mejora del portal | Continuidad de #139-142 (avance de un vistazo) | Arriba de «Mis indicadores» se muestra «🏁 En meta: X de Y medidos · Z sin datos», en verde cuando todos los medidos están en meta | Ver el avance sin leer cada fila | ✅ |
 | 144 | Mejora del Dojo de Mando | Continuidad del ajuste de calificación (aprender del error) | En el debrief, si no llegas a 80, «Te faltaron N puntos» y la decisión que más te restó | Saber qué cambiar en el siguiente intento | ✅ |
-| 145 | Mejora del portal | Continuidad de #139-143 (platicarlo con tu jefe) | Botón «Copiar mis indicadores» que copia el resumen en texto para pegarlo en un mensaje (no se envía nada solo) | Llevar el avance a la plática de seguimiento | ⬜ |
+| 145 | Mejora del portal | Continuidad de #139-143 (platicarlo con tu jefe) | Botón «Copiar mis indicadores» que copia el resumen en texto para pegarlo en un mensaje (no se envía nada solo) | Llevar el avance a la plática de seguimiento | ✅ |
 
 Pendientes que requieren decisión del usuario (no se hacen solos): tablero central con consentimiento (F3-01), voz de pago (F3-03), facilitador humano (F3-04), calibración con evaluadores de RH (F2-07).
 
