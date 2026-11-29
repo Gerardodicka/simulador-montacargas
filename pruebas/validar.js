@@ -306,7 +306,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
     ok('Dojo de Mando', 'PDF real: plan y guía del líder se descargan como .pdf; varias páginas', r.pdf && r.eof && r.xref && r.pages === 3 && /\.pdf$/.test(r.plan || '') && /\.pdf$/.test(r.guia || ''), JSON.stringify(r));
     ok('Dojo de Mando', 'PDF sin errores', !e.length, e[0] || ''); await ctx.close(); }
   // Modo accesible (todas las páginas): botón Aa, texto grande, alto contraste, subtítulos de la voz y preferencia guardada
-  { const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const bad = [], e = [];
+  { const bA = await chromium.launch({ args: ['--allow-file-access-from-files'] }); const ctx = await bA.newContext({ viewport: { width: 390, height: 844 } }); const bad = [], e = [];
     for (const f of pages) { const q = await ctx.newPage(); q.on('pageerror', x => e.push(f + ': ' + x.message)); await q.goto(url(f), { waitUntil: 'domcontentloaded' }); await q.waitForSelector('#a11yBtn', { timeout: 8000 }).catch(() => { }); if (!(await q.$('#a11yBtn'))) bad.push(f); await q.close(); }
     const q = await ctx.newPage(); await q.goto(url('juegos/recepcion-decantado.html')); await q.waitForTimeout(400); await q.click('#a11yBtn');
     for (const k of ['big', 'hc', 'subs']) await q.check(`#a11yPanel input[data-k="${k}"]`);
@@ -314,7 +314,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
     await q.goto(url('juegos/conteo-ciclico.html')); await q.waitForTimeout(400); r.persiste = await q.evaluate(() => document.documentElement.classList.contains('a11y-big') && document.documentElement.classList.contains('a11y-hc'));
     ok('Accesibilidad', 'botón Aa en todas las páginas', !bad.length, bad.join(', '));
     ok('Accesibilidad', 'texto grande, alto contraste, subtítulos y preferencia guardada', r.big && r.hc && r.sub && !r.hs && r.persiste, JSON.stringify(r));
-    ok('Accesibilidad', 'sin errores de ejecución', !e.length, e[0] || ''); await ctx.close(); }
+    ok('Accesibilidad', 'sin errores de ejecución', !e.length, e[0] || ''); await ctx.close(); await bA.close(); }
   // Portal: Mis logros (insignias y racha diaria por colaborador)
   { const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), q = await ctx.newPage(); const e = []; q.on('pageerror', x => e.push(x.message)); await q.goto(url('index.html'));
     await q.evaluate(() => { const d = n => new Date(Date.now() - n * 864e5).toISOString(); localStorage.setItem('dicka_console_results', JSON.stringify([{ juego: 'Recepción y Decantado', nombre: 'Ana Prueba', score: '120/120', aprobado: true, fecha: d(0) }, { juego: 'Patio y Andenes', nombre: 'Ana Prueba', score: '80/100', aprobado: true, fecha: d(1) }, { juego: 'Dojo de Mando · Cliente', nombre: 'Ana Prueba', score: '70/100', aprobado: true, fecha: d(2) }, { juego: 'Conteo Cíclico', nombre: 'Ana Prueba', score: '100/212', aprobado: false, fecha: d(2) }, { juego: 'Conteo Cíclico', nombre: 'Luis Otro', score: '160/212', aprobado: true, fecha: d(9) }])); });
