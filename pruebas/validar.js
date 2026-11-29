@@ -100,10 +100,11 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
       const r = await q.evaluate(async path => { const C = s => { const el = document.querySelector(s); if (el && el.offsetParent !== null) { el.click(); return true; } return false; }; const w = ms => new Promise(r => setTimeout(r, ms));
         document.getElementById('pnom').value = 'Prueba'; document.getElementById('pape').value = 'Dojo'; document.getElementById('pnum').value = '12345'; C('#goBtn'); C('#sc_mejor'); C('#bNext'); C('#bNext'); C('#bNext'); await w(400); if (typeof endIncident === 'function') endIncident(); await w(700);
         for (const i of path) { document.querySelectorAll('.opt')[i].click(); await w(50); C('#talk .next'); await w(50); while (C('#evOk')) await w(50); }
-        return window.REPORT ? { s: REPORT.score, ok: REPORT.ok, p: REPORT.path } : null; }, path); await q.close(); return { r, e }; };
+        const fz = document.getElementById('faltan'); return window.REPORT ? { s: REPORT.score, ok: REPORT.ok, p: REPORT.path, f: fz ? { n: fz.dataset.n, t: fz.textContent } : null } : null; }, path); await q.close(); return { r, e }; };
     const good = await play([1, 1, 1]), alt = await play([1, 2, 1]), bad = await play([2, 0, 0]);
     ok('Dojo de Mando', 'ruta recomendada B-B-B aprueba', !!(good.r && good.r.ok), good.r ? good.r.s + '/100' : 'sin reporte');
     ok('Dojo de Mando', '#142b ruta B-C-B (plan con fecha) también aprueba con mínimo 80', !!(alt.r && alt.r.ok), alt.r ? alt.r.s + '/100' : 'sin reporte');
+    ok('Dojo de Mando', '#144 al reprobar dice cuántos puntos faltaron y qué decisión restó más (y al aprobar no)', !!(bad.r && bad.r.f && bad.r.f.n == 80 - bad.r.s && /Te faltaron \d+ puntos/.test(bad.r.f.t) && /DECISIÓN \d DE \d · opción [ABC]/.test(bad.r.f.t)) && !!(good.r && good.r.f === null), JSON.stringify(bad.r && bad.r.f) + ' / ' + JSON.stringify(good.r && good.r.f));
     ok('Dojo de Mando', 'ruta C-A-A (evitar y ceder) no aprueba', !!(bad.r && !bad.r.ok), bad.r ? bad.r.s + '/100' : 'sin reporte');
     ok('Dojo de Mando', 'sin errores de ejecución', !good.e.length && !bad.e.length, good.e[0] || bad.e[0] || ''); }
   // Dojo de Mando: operadores y sindicato gesticulan al hablar (no solo el personal de oficina)
