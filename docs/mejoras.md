@@ -174,7 +174,7 @@ Estado: ⬜ pendiente · 🔨 en curso · ✅ en PR · 🚀 publicada
 | 144 | Mejora del Dojo de Mando | Continuidad del ajuste de calificación (aprender del error) | En el debrief, si no llegas a 80, «Te faltaron N puntos» y la decisión que más te restó | Saber qué cambiar en el siguiente intento | ✅ |
 | 145 | Mejora del portal | Continuidad de #139-143 (platicarlo con tu jefe) | Botón «Copiar mis indicadores» que copia el resumen en texto para pegarlo en un mensaje (no se envía nada solo) | Llevar el avance a la plática de seguimiento | ✅ |
 | 146 | Mejora del portal | Continuidad de #139-145 (atender primero lo urgente) | En «Mis indicadores» los indicadores en rojo salen primero, luego los que están en meta y al final los que faltan por jugar | Prioridades claras, como en un tablero de piso | ✅ |
-| 147 | Mejora del portal | Continuidad de #139-146 (dato vigente) | Cada indicador dice cuándo fue tu último intento («hoy», «hace 3 días») | Saber si el dato está al día | ⬜ |
+| 147 | Mejora del portal | Continuidad de #139-146 (dato vigente) | Cada indicador dice cuándo fue tu último intento («hoy», «hace 3 días») | Saber si el dato está al día | ✅ |
 | 148 | Mejora del portal | Continuidad de #142-145 (liderazgo medido igual) | «Mis indicadores» suma «Liderazgo» con tu mejor puntaje del Dojo de Mando contra la meta de 80 | Ver liderazgo junto a la operación | ⬜ |
 
 Pendientes que requieren decisión del usuario (no se hacen solos): tablero central con consentimiento (F3-01), voz de pago (F3-03), facilitador humano (F3-04), calibración con evaluadores de RH (F2-07).
@@ -369,3 +369,4 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-11-29 23:50 UTC | 144 | Dojo de Mando: «Te faltaron N puntos» y la decisión que más restó | Dojo IA 20/20 · validar 431/431 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 00:50 UTC | 145 | Portal: botón «Copiar mis indicadores» | Dojo IA 20/20 · validar 432/432 · capturas 1280/390 OK · 0 errores de consola · privacidad OK (solo copia al portapapeles, no envía) | ✅ |
 | 2026-11-30 01:50 UTC | 146 | Portal: rojos primero en Mis indicadores | Dojo IA 20/20 · validar 433/433 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-11-30 02:50 UTC | 147 | Portal: fecha del último intento por indicador | Dojo IA 20/20 · validar 434/434 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
