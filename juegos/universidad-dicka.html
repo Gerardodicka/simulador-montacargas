@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Universidad Dicka</title>
+<style>
+  :root { --azul:#1D2586; --brillante:#2138D3; --marino:#011131; --amarillo:#f5c400; --verde:#2e9e5b; --naranja:#f26b1d; --teal:#0f8a7e; --indigo:#3f51b5; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: radial-gradient(ellipse at top, #1a2a9a 0%, var(--azul) 35%, var(--marino) 100%); background-color: var(--marino); color: #fff; font-family: 'Poppins', Arial, Helvetica, sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 40px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 4px 12px; }
+  .top b { font-size: 20px; letter-spacing: .02em; }
+  .top b em { color: var(--amarillo); font-style: italic; font-weight: 600; }
+  .tag { font-size: 12px; font-weight: 800; padding: 6px 12px; border-radius: 999px; background: rgba(245,196,0,.15); color: var(--amarillo); border: 1px solid rgba(245,196,0,.5); }
+  .hero { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; border-radius: 22px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); background: linear-gradient(135deg, #1a2a9a 0%, #1D2586 55%, #0f1a4d 100%); }
+  .hero .texto { padding: 34px 30px 30px; position: relative; z-index: 1; }
+  .pildora { display: inline-block; font-size: 12px; letter-spacing: .18em; font-weight: 700; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); color: #dfe6ff; }
+  .hero h1 { margin: 18px 0 2px; font-size: clamp(34px, 5.4vw, 56px); line-height: 1.02; font-weight: 800; }
+  .hero h2 { margin: 0; font-size: clamp(22px, 3.4vw, 34px); color: var(--amarillo); font-style: italic; font-weight: 600; }
+  .hero p { margin: 16px 0 0; font-size: 16px; line-height: 1.55; color: #e7ecff; max-width: 520px; }
+  .foto { position: relative; min-height: 300px; }
+  .foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .foto::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #1D2586 0, rgba(29,37,134,0) 22%); z-index: 1; }
+  .letras { position: absolute; top: 22px; right: 22px; z-index: 2; text-align: right; font-weight: 800; letter-spacing: .16em; font-size: 15px; color: #fff; line-height: 1.5; }
+  .letras::after { content: ""; display: block; width: 58px; height: 4px; background: var(--brillante); margin: 8px 0 0 auto; border-radius: 2px; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 24px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 15px 12px; border-radius: 14px; font-weight: 800; font-size: 16px; text-decoration: none; color: #fff; border: 0; min-height: 52px; text-align: center; }
+  .btn.sol { background: var(--amarillo); color: var(--marino); }
+  .btn.ver { background: var(--verde); }
+  .btn.azu { background: #3b82f6; }
+  .btn.off { opacity: .55; cursor: not-allowed; }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } .foto { min-height: 240px; } .foto::before { background: linear-gradient(180deg, #1D2586 0, rgba(29,37,134,0) 30%); } }
+  @media (max-width: 560px) { .btns { grid-template-columns: 1fr; } .hero .texto { padding: 24px 20px; } }
+
+  .cuadrantes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 22px; }
+  @media (max-width: 900px) { .cuadrantes { grid-template-columns: 1fr; } }
+  .herr { display: flex; gap: 6px; flex-wrap: wrap; }
+  .herr span { font-size: 12px; font-weight: 800; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); }
+  .herr span.act { background: var(--verde); border-color: var(--verde); }
+  .cuad { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 18px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 8px; position: relative; overflow: hidden; }
+  .cuad::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--c); }
+  .cuad .num { font-size: 12px; font-weight: 800; letter-spacing: .14em; color: #b9c4f0; }
+  .cuad h3 { margin: 0; font-size: 22px; font-weight: 800; }
+  .cuad p { margin: 0; font-size: 14px; line-height: 1.5; color: #d5dcf7; }
+  .cuad ul { margin: 2px 0 4px; padding-left: 18px; font-size: 14px; line-height: 1.55; color: #e7ecff; }
+  .chip { align-self: flex-start; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.12); color: #fff; }
+  .chip.pend { background: rgba(245,196,0,.18); color: var(--amarillo); }
+  .cuad .btn { margin-top: auto; min-height: 46px; font-size: 15px; }
+
+
+  .dsec { margin-top: 26px; }
+  .dsec h2 { margin: 0 0 4px; font-size: 22px; }
+  .dsec p { margin: 0 0 14px; color: #c7d0f2; font-size: 14px; }
+  .sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  .scard { background: #fff; color: #1b2240; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .scover { position: relative; height: 130px; background: #dfe6f3; display: flex; align-items: center; justify-content: center; font-size: 42px; }
+  .scover img { width: 100%; height: 100%; object-fit: cover; }
+  .scover .ico { position: absolute; left: 10px; bottom: 10px; background: #fff; border-radius: 12px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+  .scover .ico svg { width: 36px; height: 24px; }
+  .scat { position: absolute; left: 10px; top: 10px; background: rgba(1,17,49,.85); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .08em; padding: 4px 9px; border-radius: 8px; }
+  .sest { position: absolute; right: 10px; top: 10px; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 8px; color: #fff; background: #2e9e5b; }
+  .sest.proximo { background: #8a93b3; }
+  .sbody { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .sbody h3 { margin: 0; font-size: 17px; color: #1D2586; }
+  .sbody h3 span { color: #2138D3; }
+  .sbody p { margin: 0; font-size: 13.5px; line-height: 1.45; color: #4a5270; }
+  .smeta { font-size: 12px; color: #6b7390; margin-top: auto; padding-top: 6px; }
+  .splay { margin-top: 8px; display: block; text-align: center; padding: 12px; border-radius: 12px; background: #2138D3; color: #fff; font-weight: 800; text-decoration: none; font-size: 15px; }
+  .splay.off { background: #aab3d1; pointer-events: none; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 22px; }
+  @media (max-width: 720px) { .stats { grid-template-columns: 1fr 1fr; } }
+  .stat { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 14px 16px; border-left: 4px solid var(--c); }
+  .stat b { display: block; font-size: 28px; font-weight: 800; }
+  .stat span { font-size: 12px; letter-spacing: .08em; color: #c7d0f2; font-weight: 700; }
+  .aviso { display: inline-block; margin-top: 16px; font-size: 12px; font-weight: 800; color: var(--amarillo); background: rgba(245,196,0,.14); border: 1px solid rgba(245,196,0,.4); padding: 5px 10px; border-radius: 8px; }
+  footer { color: #aab5e0; font-size: 12px; text-align: center; padding: 22px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <b>UNIVERSIDAD <em>Dicka</em></b>
+    <span class="tag">PROPUESTA · DEMO</span>
+  </div>
+
+  <section class="hero">
+    <div class="texto">
+      <span class="pildora">DICKA LOGISTICS · UNIVERSIDAD</span>
+      <h1>UNIVERSIDAD<br>DICKA</h1>
+      <h2>Aprende. Practica. Desarrolla. Certifícate.</h2>
+      <p>Aprende, practica, desarrolla competencias y certifícate. Elige un cuadrante, practica y lleva tu avance a tu supervisor.</p>
+      <div class="btns">
+        <a class="btn sol" href="construyendo-lideres.html">▶ Entrar al almacén 3D</a>
+        <a class="btn ver" href="dojo-de-mando.html">🎯 Dojo Dicka</a>
+        <a class="btn azu" href="universidad-tablero.html">📊 Tablero</a>
+      </div>
+    </div>
+    <div class="foto">
+      <div class="letras">APRENDE<br>PRACTICA<br>CERTIFICATE</div>
+      <img src="assets/textures/universidad-hero.jpg" alt="Montacargas en almacén">
+    </div>
+  </section>
+
+  <!-- Tres espacios del brief actualizado: LAPZO, Dojo Dicka y Construyendo Líderes Dicka -->
+  <main class="cuadrantes">
+    <section class="cuad" style="--c: var(--indigo)">
+      <span class="num">ESPACIO 01</span>
+      <h3>LAPZO</h3>
+      <p>Aprendizaje digital: catálogo, cursos, videos y evaluaciones teóricas.</p>
+      <ul>
+        <li>Mis cursos, avance e historial</li>
+        <li>Rutas de aprendizaje por puesto</li>
+        <li>Constancias y evidencias</li>
+      </ul>
+      <span class="chip pend">Integración pendiente de confirmar</span>
+      <span class="btn off" style="background:var(--indigo)">Abrir en LAPZO</span>
+    </section>
+
+    <section class="cuad" style="--c: var(--verde)">
+      <span class="num">ESPACIO 02</span>
+      <h3>Dojo Dicka</h3>
+      <p>Entrenamiento, práctica y validación. Tres herramientas:</p>
+      <div class="herr">
+        <span>Procedimiento</span>
+        <span class="act">Simulador</span>
+        <span>TWI</span>
+      </div>
+      <ul>
+        <li>Guía de entrenamiento del colaborador</li>
+        <li>Vigencia de certificaciones</li>
+        <li>Horas Vuelo del personal operativo</li>
+      </ul>
+      <span class="chip">Simulador disponible</span>
+      <a class="btn ver" href="#dojo-simuladores">Ver los 38 simuladores ↓</a>
+    </section>
+
+    <section class="cuad" style="--c: var(--naranja)">
+      <span class="num">ESPACIO 03</span>
+      <h3>Construyendo Líderes Dicka</h3>
+      <p>Desarrollo de liderazgo para supervisores, jefaturas, gerencias y HRBP.</p>
+      <ul>
+        <li>Cuatro etapas con almacén 3D</li>
+        <li>Toma de decisiones y liderazgo</li>
+        <li>Ruta asignada según tu nivel</li>
+      </ul>
+      <span class="chip">Disponible</span>
+      <a class="btn sol" href="construyendo-lideres.html" style="background:var(--naranja);color:#fff">Entrar al almacén 3D</a>
+    </section>
+  </main>
+
+  <section class="dsec" id="dojo-simuladores">
+    <h2>Dojo Dicka · 38 simuladores</h2>
+    <p>Todos los simuladores de la plataforma, con su foto, categoría y estado.</p>
+    <div class="sgrid" id="sgrid"></div>
+  </section>
+
+  <section class="stats">
+    <div class="stat" style="--c: var(--amarillo)"><b>— %</b><span>COBERTURA (DEMO)</span></div>
+    <div class="stat" style="--c: var(--verde)"><b>— h</b><span>HORAS TOTALES (DEMO)</span></div>
+    <div class="stat" style="--c: #3b82f6"><b>— %</b><span>PRÁCTICAS APROBADAS (DEMO)</span></div>
+    <div class="stat" style="--c: var(--naranja)"><b>—</b><span>CERTIFICACIONES POR VENCER (DEMO)</span></div>
+  </section>
+  <span class="aviso">DATOS DEMOSTRATIVOS — NO SON RESULTADOS REALES</span>
+
+  <footer>Propuesta de trabajo · no conectada a LAPZO ni a una base de datos real</footer>
+</div>
+<script>
+const SIMS = [{"id": "diag", "name": "Validación de joystick y volante USB", "url": "diagnostico-usb.html", "cat": "Herramientas", "icon": "🔌", "status": "activo", "time": "2 min", "pass": "—", "desc": "Comprueba que el navegador detecta el Logitech Extreme 3D Pro y el volante G920, con prueba funcional guiada de ejes y botones y guía de solución.", "foto": null}, {"id": "montacarga", "name": "Simulador de Montacarga", "url": "simulador-montacarga.html", "cat": "Equipo", "icon": "", "status": "activo", "time": "20 min", "pass": "160/200 · 80/100", "desc": "Evaluación de 20 situaciones + práctica 3D con 7 actividades (inspección, traslado, estiba y retiro en ubicación exacta, paso peatonal, carga en caja de tráiler y estacionamiento) y score de cumplimiento.", "foto": ["05", "Montacarguista trasladando una tarima en un pasillo de racks"]}, {"id": "turno-seguro-3d", "name": "CLAMP SAFE · Actos y Condiciones Inseguras", "url": "turno-seguro-3d.html", "cat": "Seguridad", "icon": "🧲", "status": "activo", "time": "15 min", "pass": "80/100", "desc": "Whirlpool × DICKA. Seis escenas 3D con un carton clamp operando (toma, transporte, cruce de pasillo, estiba, desestiba y \"encuentra los 5 errores\" en 60 s): identifica los riesgos tocando la escena y toma la decisión correcta. Resultado por nivel con fortalezas y refuerzo por competencia.", "foto": ["06", "Montacargas con clamp moviendo cajas con un compañero que le da indicaciones"]}, {"id": "turno-seguro", "name": "Turno Seguro (versión rápida)", "url": "turno-seguro.html", "cat": "Seguridad", "icon": "📱", "status": "activo", "time": "15 min", "pass": "160/200", "desc": "Las mismas 20 situaciones en formato de tarjetas, ideal para celular con poca señal.", "foto": ["29", "Colaborador respondiendo en su celular dentro del almacén"]}, {"id": "examen-seguridad", "name": "Examen de Conocimientos Básicos de Seguridad", "url": "examen-seguridad.html", "cat": "Seguridad", "icon": "📝", "status": "activo", "time": "10 min", "pass": "80/100", "desc": "Examen abierto con código de verificación; el resultado se envía por WhatsApp a Capacitación.", "foto": ["30", "Colaborador con tableta frente a señales de seguridad"]}, {"id": "extintores-3d", "name": "Uso y Manejo de Extintores 3D", "url": "extintores-3d.html", "cat": "Seguridad", "icon": "🧯", "status": "activo", "time": "15 min", "pass": "400/500", "desc": "Almacén 3D con 5 escenarios: inspección mensual del extintor, conatos clase A (cartón y tarimas), B (derrame de diésel) y C (cargador de baterías) con alarma, corte de energía, elección del extintor, distancia y viento, técnica J-A-A-B (jalar, apuntar, apretar, barrer), y evacuación ante un incendio fuera de control. NOM-002-STPS-2010, NOM-154-SCFI-2005, NOM-003-SEGOB-2011 y Protección Civil.", "foto": ["31", "Práctica de uso de extintor sobre un conato de fuego"]}, {"id": "surtido", "name": "Surtido Express", "url": "surtido-express.html", "cat": "Operaciones", "icon": "📦", "status": "activo", "time": "12 min", "pass": "216/270", "desc": "Picking contra reloj: lee la ubicación Pasillo-Columna-Nivel, encuentra la caja en el rack y toma la cantidad exacta. 3 pedidos.", "foto": ["22", "Surtidor con carrito de cajas azules en un pasillo de racks"]}, {"id": "recepcion", "name": "Recepción y Decantado", "url": "recepcion-decantado.html", "cat": "Operaciones", "icon": "🚛", "status": "activo", "time": "8 min", "pass": "96/120", "desc": "Llegó un tráiler: compara 8 tarimas contra el aviso de embarque (SKU, cantidad, caducidad y daños), decide recibir, recibir con diferencia o rechazar con el motivo correcto, y ubica en rack seco o cámara fría.", "foto": ["20", "Recepción de una tarima en andén con tableta"]}, {"id": "patio", "name": "Patio y Andenes", "url": "patio-andenes.html", "cat": "Operaciones", "icon": "🅿️", "status": "activo", "time": "8 min", "pass": "80/100", "desc": "Coordina el patio durante un turno de 4 horas: asigna andén a 12 tráileres de recepción y embarque, respeta citas, cadena de frío y evita colas.", "foto": ["17", "Patio de maniobras con tráileres en andenes y un patiero dando indicaciones"]}, {"id": "metodos", "name": "Métodos de Surtido", "url": "metodos-surtido.html", "cat": "Operaciones", "icon": "🛒", "status": "activo", "time": "8 min", "pass": "80/100", "desc": "Elige el método correcto (discreto, por lotes, por zonas u oleadas) en 4 escenarios con el recorrido calculado, y traza la ruta más corta de un lote de 8 ubicaciones.", "foto": ["23", "Surtidor tomando producto con carrito de contenedores de colores"]}, {"id": "planeacion", "name": "Planeación de Personal", "url": "planeacion-personal.html", "cat": "Liderazgo", "icon": "📅", "status": "activo", "time": "8 min", "pass": "80/100", "desc": "Programa la plantilla de una semana de temporada: volumen, ausentismo, eventuales y tiempo extra dentro de la ley, comparado contra el costo mínimo posible.", "foto": ["10", "Supervisora con tableta revisando el flujo del piso"]}, {"id": "tablero", "name": "Tablero del Gerente", "url": "tablero-gerente.html", "cat": "Liderazgo", "icon": "📊", "status": "activo", "time": "10 min", "pass": "80/100", "desc": "Juego de negocio de 4 meses de temporada: decide personal, tiempo extra, mantenimiento y capacitación y mira su efecto en OTIF, costo por caja, accidentes y rotación.", "foto": ["32", "Gerente revisando tableros de indicadores"]}, {"id": "frio", "name": "Cadena de Frío", "url": "cadena-frio.html", "cat": "Calidad", "icon": "❄️", "status": "activo", "time": "8 min", "pass": "80/100", "desc": "Lee el registro de temperatura de 8 lotes refrigerados y congelados y decide: liberar, retener y escalar a Calidad, o rechazar por excursión, congelación o datos faltantes.", "foto": ["18", "Revisión con registrador de temperatura dentro de una cámara fría"]}, {"id": "sellos", "name": "Inspección de Tráiler y Sellos", "url": "inspeccion-trailer.html", "cat": "Seguridad", "icon": "🔒", "status": "activo", "time": "8 min", "pass": "80/100", "desc": "Inspecciona 3 unidades en sus 17 puntos, verifica el sello con VVTT (ver, verificar, tirar, torcer) y decide aceptar o detener y reportar a Seguridad.", "foto": ["24", "Inspección del sello y la puerta de una caja de tráiler"]}, {"id": "indicadores", "name": "Indicadores del Almacén", "url": "indicadores.html", "cat": "Liderazgo", "icon": "📊", "status": "activo", "time": "8 min", "pass": "80/100", "desc": "Con tu gerente en la oficina 3D lee 8 tableros de KPIs (OTIF, exactitud, productividad, citas, daños, rotación), detecta el indicador en rojo y elige la acción que ataca la causa.", "foto": ["28", "Supervisor señalando gráficas de indicadores en una pantalla"]}, {"id": "picking-guiado", "name": "Picking Guiado", "url": "picking-guiado.html", "cat": "Operaciones", "icon": "💡", "status": "activo", "time": "6 min", "pass": "80/100", "desc": "Surtido con luces (pick-to-light) en un rack 3D: toca la lámpara verde encendida, lee la cantidad, revisa las piezas y confirma o reporta faltante.", "foto": ["14", "Surtidores tomando piezas de contenedores de colores"]}, {"id": "surtido-voz", "name": "Surtido por Voz", "url": "surtido-voz.html", "cat": "Operaciones", "icon": "🎧", "status": "activo", "time": "6 min", "pass": "80/100", "desc": "Voice picking manos libres en un rack 3D: la voz dicta pasillo y ubicación, confirmas con el dígito de control de la etiqueta y dices la cantidad o «faltante».", "foto": ["22", "Surtidor con carrito en pasillo de racks"]}, {"id": "recepcion-acomodo", "name": "Recepción y Acomodo", "url": "recepcion-acomodo.html", "cat": "Operaciones", "icon": "📥", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Valida 8 tarimas contra su orden de compra (SKU, cantidad, estado) y acomoda las conformes en el rack 3D según su clase de rotación y su peso.", "foto": ["25", "Colaborador revisando tarimas acomodadas en rack"]}, {"id": "clasificacion-ruta", "name": "Clasificación por Ruta", "url": "clasificacion-ruta.html", "cat": "Operaciones", "icon": "🔀", "status": "activo", "time": "6 min", "pass": "80/100", "desc": "Sorter de embarques en 3D: lee la etiqueta (ruta, parada y fecha) de 8 cajas y mándalas a la rampa de su ruta o a retener si vienen ilegibles, dañadas o de otro día.", "foto": ["07", "Andenes con carriles marcados, montacargas y colaborador con escáner"]}, {"id": "kitting", "name": "Kitting y Valor Agregado", "url": "kitting.html", "cat": "Operaciones", "icon": "🧩", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Inspección de calidad en la mesa de kitting 3D: compara 8 kits contra la orden del cliente (piezas, cantidades, etiqueta y empaque) y libera o detén.", "foto": ["21", "Colaboradora armando kits en mesa de trabajo"]}, {"id": "devoluciones", "name": "Devoluciones", "url": "devoluciones.html", "cat": "Operaciones", "icon": "↩️", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Logística inversa: revisa RMA, empaque, estado y caducidad de 8 devoluciones y decide reintegrar, reacondicionar, regresar a proveedor, merma o retener.", "foto": ["16", "Colaborador escaneando una caja dañada marcada como rechazada"]}, {"id": "5s", "name": "5S en el Almacén", "url": "5s-almacen.html", "cat": "Operaciones", "icon": "🧹", "status": "activo", "time": "6 min", "pass": "80/100", "desc": "Recorrido 5S: en 10 hallazgos del almacén decide si aplica Clasificar, Ordenar, Limpiar, Estandarizar, Disciplina o si está bien.", "foto": ["09", "Área limpia y ordenada con tablero de herramientas y estación de limpieza"]}, {"id": "matpel", "name": "Materiales Peligrosos NOM-018", "url": "materiales-peligrosos.html", "cat": "Seguridad", "icon": "☣️", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Recorrido 3D por el almacén de químicos: etiquetado SGA, incompatibles, derrames, Hojas de Datos de Seguridad y EPP según la NOM-018-STPS.", "foto": ["11", "Tambo de material peligroso con kit antiderrames y señalización"]}, {"id": "ergonomia", "name": "Ergonomía NOM-036", "url": "ergonomia.html", "cat": "Seguridad", "icon": "🏋️", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Recorrido 3D: manejo manual de cargas según la NOM-036-1-STPS. Límites de peso, técnica de levantamiento, ayudas mecánicas, alturas y pausas.", "foto": ["02", "Levantamiento de caja con técnica correcta, flexionando rodillas"]}, {"id": "emergencias", "name": "Emergencias en el Almacén", "url": "emergencias.html", "cat": "Seguridad", "icon": "🚨", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Recorrido 3D: En cada situación decide la respuesta correcta del plan de emergencia (NOM-002 y NOM-030-STPS).", "foto": ["15", "Colaborador señalando la ruta de evacuación y el extintor"]}, {"id": "loto", "name": "Bloqueo y Etiquetado (LOTO)", "url": "loto.html", "cat": "Seguridad", "icon": "🔐", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Recorrido 3D: En cada uno decide qué paso del bloqueo y etiquetado de energías (LOTO) falta o se hizo mal.", "foto": ["01", "Técnico colocando candado y etiqueta de bloqueo en un tablero eléctrico"]}, {"id": "alturas", "name": "Trabajo en Alturas", "url": "alturas.html", "cat": "Seguridad", "icon": "🪜", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Recorrido 3D: En cada uno decide qué medida falta para trabajar seguro en alturas (más de 1.8 m) según la NOM-009-STPS.", "foto": ["04", "Plataforma de tijera con área delimitada por conos"]}, {"id": "senalizacion", "name": "Señalización y Colores", "url": "senalizacion.html", "cat": "Seguridad", "icon": "⚠️", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Recorrido 3D: Decide qué tipo de señal debería ir ahí según la NOM-026-STPS, o si la que hay es correcta.", "foto": ["03", "Pasillo peatonal señalizado con flechas en el piso"]}, {"id": "andenes", "name": "Andenes y Rampas", "url": "andenes.html", "cat": "Seguridad", "icon": "🚛", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Recorrido 3D por los andenes: calzas y sujetador vehicular, placa niveladora, revisión de la caja, semáforo con el chofer y bordes del andén.", "foto": ["12", "Tráiler en andén con calzas y semáforo"]}, {"id": "cargas", "name": "Cargas No Estándar", "url": "cargas-no-estandar.html", "cat": "Seguridad", "icon": "📦", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Recorrido 3D: decide qué hacer antes de levantar con montacargas tarimas dañadas, cargas sueltas, sobrepeso, cargas largas y centro de gravedad alto.", "foto": ["08", "Carga larga y voluminosa asegurada en tarima con área delimitada"]}, {"id": "excepciones", "name": "Excepciones de Surtido", "url": "excepciones-surtido.html", "cat": "Operaciones", "icon": "🔎", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Recorrido 3D por los racks: ubicación vacía, producto dañado, diferencias de inventario, SKU o lote equivocado y FEFO al surtir y reabastecer.", "foto": ["25", "Revisión de producto en ubicación de rack"]}, {"id": "flujo", "name": "Flujo de Materiales", "url": "flujo-materiales.html", "cat": "Operaciones", "icon": "🔀", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Recorrido 3D de recibo a embarque: encuentra el cuello de botella en cada zona y decide si reasignar personal, priorizar por hora de salida, liberar espacio, reparar equipo o corregir información.", "foto": ["10", "Supervisora coordinando el flujo de materiales en piso"]}, {"id": "crossdock", "name": "Cross-Docking", "url": "cross-docking.html", "cat": "Operaciones", "icon": "🔁", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Recorrido 3D por el cross-dock: decide si cada tarima va directo a su andén de salida, se almacena, se consolida por destino, se retiene o sale primero.", "foto": ["07", "Flujo directo de andén a andén con montacargas"]}, {"id": "slotting", "name": "Slotting ABC", "url": "slotting.html", "cat": "Operaciones", "icon": "🗺️", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Recorrido 3D por los racks: reubica SKUs por rotación ABC (zona dorada, baja rotación, afinidad, pesado abajo y separar parecidos) para reducir caminatas y errores.", "foto": ["14", "Racks con contenedores de colores por zona"]}, {"id": "embarques", "name": "Armado de Embarques", "url": "armado-embarques.html", "cat": "Operaciones", "icon": "🚚", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Recorrido 3D por los andenes: orden de carga LIFO por parada, peso por ejes, asegurar la carga, verificar contra la lista y sellar y documentar antes de salir.", "foto": ["13", "Colaborador asegurando la carga con bandas dentro del tráiler"]}, {"id": "conteo", "name": "Conteo Cíclico ABC", "url": "conteo-ciclico.html", "cat": "Operaciones", "icon": "🔢", "status": "activo", "time": "7 min", "pass": "80/100", "desc": "Recorrido 3D por los racks: frecuencia de conteo por ABC, recuento, investigar la causa de diferencias, congelar la ubicación y ajustar con autorización.", "foto": ["19", "Conteo de inventario en rack con escáner y tableta"]}, {"id": "inventario", "name": "Conteo Cíclico", "url": "conteo-ciclico.html", "cat": "Inventarios", "icon": "🔢", "status": "activo", "time": "10 min", "pass": "80/212", "desc": "Cuenta cajas reales en el anaquel (con distractores y dañadas), compara con sistema y decide con Mesa de Control.", "foto": ["19", "Conteo de inventario en rack con escáner y tableta"]}, {"id": "carga", "name": "Carga de Unidades", "url": "carga-unidades.html", "cat": "Distribución", "icon": "🚚", "status": "activo", "time": "10 min", "pass": "160/200", "desc": "Acomoda 12 tarimas en caja seca: secuencia de ruta, balance izquierda/derecha, pesadas al fondo y frágiles protegidas.", "foto": ["27", "Carga de tarimas dentro de la caja de un tráiler"]}];
+(function(){
+  const g = document.getElementById('sgrid');
+  SIMS.forEach((o, i) => {
+    const c = document.createElement('div'); c.className = 'scard';
+    const cover = document.createElement('div'); cover.className = 'scover';
+    if (o.foto) { const im = document.createElement('img'); im.src = '../img/sims/' + o.foto[0] + '.jpg'; im.alt = o.foto[1]; im.loading = 'lazy'; im.onerror = () => im.remove(); cover.appendChild(im); }
+    const ic = document.createElement('span'); ic.className = 'ico'; ic.innerHTML = o.icon || '▶'; cover.appendChild(ic);
+    const cat = document.createElement('span'); cat.className = 'scat'; cat.textContent = (o.cat || '').toUpperCase(); cover.appendChild(cat);
+    const est = document.createElement('span'); est.className = 'sest ' + (o.status === 'proximo' ? 'proximo' : ''); est.textContent = o.status === 'proximo' ? 'PRÓXIMO' : 'ACTIVO'; cover.appendChild(est);
+    const body = document.createElement('div'); body.className = 'sbody';
+    const h = document.createElement('h3'); h.innerHTML = '<span>' + String(i + 1).padStart(2, '0') + '</span> · '; h.appendChild(document.createTextNode(o.name)); body.appendChild(h);
+    const p = document.createElement('p'); p.textContent = o.desc; body.appendChild(p);
+    const m = document.createElement('div'); m.className = 'smeta'; m.textContent = [o.time, o.pass ? 'Aprueba: ' + o.pass : ''].filter(Boolean).join(' · '); body.appendChild(m);
+    const a = document.createElement('a'); a.className = 'splay' + (o.status === 'proximo' || !o.url ? ' off' : ''); a.href = o.url || '#'; a.textContent = o.status === 'proximo' ? 'EN DESARROLLO' : '▶ JUGAR'; body.appendChild(a);
+    c.appendChild(cover); c.appendChild(body); g.appendChild(c);
+  });
+})();
+</script>
+</body>
+</html>
