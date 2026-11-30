@@ -380,3 +380,4 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-11-30 05:50 UTC | 150 | Portal: medalla «Todo en meta» | Dojo IA 20/20 · validar 437/437 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 06:58 UTC | 151 | Dojo: autoevaluación antes del debrief | Dojo IA 20/20 · validar 439/439 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 06:58 UTC | 153 | Avatar de respaldo más humano (skill design-critique) | Dojo IA 20/20 · validar 439/439 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-11-30 14:58 UTC | 152 | Dojo: «🔁 Intentar de nuevo ahora» al reprobar | Dojo IA 20/20 · validar 440/440 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
