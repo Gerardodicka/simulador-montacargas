@@ -116,6 +116,17 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
     await Promise.all([q.waitForNavigation({ timeout: 15000 }).catch(() => { }), q.evaluate(() => document.getElementById('retryNow').click())]); await q.waitForTimeout(1500);
     const r2 = await q.evaluate(() => ({ sim: !document.getElementById('sim').classList.contains('hidden'), brief: document.getElementById('brief').classList.contains('hidden'), nom: document.getElementById('pnom').value, flag: sessionStorage.getItem('dicka_dojo_auto') }));
     ok('Dojo de Mando', '#152 al reprobar, «🔁 Intentar de nuevo ahora» (letra ≥ 17 px) vuelve directo al piso con tu nombre', r1.ok === false && r1.btn && r1.fs >= 17 && r2.sim && r2.brief && r2.nom === 'Prueba' && r2.flag === null && !e.length, JSON.stringify([r1, r2]) + (e[0] || '')); await q.close(); }
+  // #155 Dojo de Mando: al reintentar, el resultado muestra «Intento anterior N → ahora M» con la diferencia
+  { const q = await b.newPage({ viewport: { width: 1000, height: 700 } }); const e = []; q.on('pageerror', x => e.push(x.message)); await q.goto(url('juegos/dojo-de-mando.html')); await q.waitForTimeout(800);
+    const play = path => q.evaluate(async path => { const C = s => { const el = document.querySelector(s); if (el && el.offsetParent !== null) { el.click(); return true; } return false; }; const w = ms => new Promise(r => setTimeout(r, ms));
+      if (!document.getElementById('brief').classList.contains('hidden') || document.getElementById('sim').classList.contains('hidden')) { document.getElementById('pnom').value = 'Prueba'; document.getElementById('pape').value = 'Progreso'; document.getElementById('pnum').value = '12345'; C('#goBtn'); C('#sc_mejor'); C('#bNext'); C('#bNext'); C('#bNext'); }
+      await w(400); if (typeof endIncident === 'function') endIncident(); await w(700);
+      for (const i of path) { document.querySelectorAll('.opt')[i].click(); await w(50); C('#talk .next'); await w(50); while (C('#evOk')) await w(50); }
+      const g = document.getElementById('progreso'); return { s: window.REPORT && REPORT.score, g: g ? { a: +g.dataset.a, b: +g.dataset.b, t: g.textContent } : null }; }, path);
+    const r1 = await play([2, 0, 0]);
+    await Promise.all([q.waitForNavigation({ timeout: 15000 }).catch(() => { }), q.evaluate(() => document.getElementById('retryNow').click())]); await q.waitForTimeout(1500);
+    const r2 = await play([1, 1, 1]);
+    ok('Dojo de Mando', '#155 al reintentar muestra «Intento anterior N → ahora M ▲ +D» (y no aparece en el primer intento)', r1.g === null && !!r2.g && r2.g.a === r1.s && r2.g.b === r2.s && r2.s > r1.s && new RegExp('▲ \\+' + (r2.s - r1.s)).test(r2.g.t) && !e.length, JSON.stringify([r1, r2]) + (e[0] || '')); await q.close(); }
   // #151 Dojo de Mando: antes del debrief pregunta «¿cómo crees que te fue?» y luego compara tu percepción con la calificación
   { const q = await b.newPage({ viewport: { width: 1000, height: 700 } }); const e = []; q.on('pageerror', x => e.push(x.message)); await q.goto(url('juegos/dojo-de-mando.html')); await q.waitForTimeout(800);
     const r = await q.evaluate(async () => { const C = s => { const el = document.querySelector(s); if (el && el.offsetParent !== null) { el.click(); return true; } return false; }; const w = ms => new Promise(r => setTimeout(r, ms));
