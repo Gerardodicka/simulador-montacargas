@@ -369,3 +369,4 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-11-29 23:50 UTC | 144 | Dojo de Mando: «Te faltaron N puntos» y la decisión que más restó | Dojo IA 20/20 · validar 431/431 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 00:50 UTC | 145 | Portal: botón «Copiar mis indicadores» | Dojo IA 20/20 · validar 432/432 · capturas 1280/390 OK · 0 errores de consola · privacidad OK (solo copia al portapapeles, no envía) | ✅ |
 | 2026-11-30 01:50 UTC | 146 | Portal: rojos primero en Mis indicadores | Dojo IA 20/20 · validar 433/433 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-11-30 02:50 UTC | 147 | Portal: fecha del último intento por indicador | Dojo IA 20/20 · validar 434/434 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
