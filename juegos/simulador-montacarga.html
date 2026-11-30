@@ -1155,6 +1155,7 @@
 
                 <!-- Alerta de error en el momento -->
                 <div class="fault-toast" id="faultToast"></div>
+                <div id="proxEdge" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .15s;box-shadow:inset 0 0 0 6px rgba(229,57,53,.9),inset 0 0 70px 24px rgba(229,57,53,.55)"></div><div id="proxTxt" role="status" style="position:absolute;left:50%;top:18%;transform:translateX(-50%);pointer-events:none;z-index:7;display:none;background:#c62828;color:#fff;font:800 clamp(13px,2.4vw,20px)/1.2 Poppins,Arial,sans-serif;padding:6px 14px;border-radius:12px;max-width:80%;width:max-content;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.35)"></div>
 
                 <!-- Bitácora de errores -->
                 <div class="fault-log" id="faultLog">
@@ -2394,7 +2395,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.11.30 · v36.6 Gerentes paso a paso';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.11.30 · v36.7 Gerentes paso a paso';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -2638,6 +2639,10 @@
             for (let i = 0; i <= nz; i++) { const lz = F.zr + (F.zf - F.zr) * i / nz; [-F.hw, F.hw].forEach(lx => pts.push([x + c * lx + s * lz, z - s * lx + c * lz])); }
             for (let j = 1; j < nx; j++) { const lx = -F.hw + 2 * F.hw * j / nx; [F.zr, F.zf].forEach(lz => pts.push([x + c * lx + s * lz, z - s * lx + c * lz])); }
             return pts; }
+        /* #156 aviso antes del choque: borde rojo cuando el montacargas queda a menos de 1 m de un rack u obstáculo */
+        function obstacleGap(x, z, a) { const pts = bodyPoints(x, z, a); let d = Infinity; obstacles.forEach(o => { if (o.disabled) return; pts.forEach(([px, pz]) => { const dx = Math.max(o.minX - px, 0, px - o.maxX), dz = Math.max(o.minZ - pz, 0, pz - o.maxZ); d = Math.min(d, Math.hypot(dx, dz)); }); }); return d; }
+        function proxWarn() { const e = document.getElementById('proxEdge'), t = document.getElementById('proxTxt'); if (!e) return; const d = obstacleGap(forkPosition.x, forkPosition.z, forkRotation.y); window.PROX_GAP = d;
+            const on = d < 1.0 && Math.abs(velKmh) > 0.3; e.style.opacity = on ? String(Math.min(1, 0.35 + (1 - d) * 0.8)) : '0'; t.style.display = on ? 'block' : 'none'; if (on) t.textContent = '⚠️ Obstáculo a ' + Math.max(0, d).toFixed(1) + ' m · baja la velocidad'; }
         function bodyHits(x, z, a) { const pts = bodyPoints(x, z, a); return obstacles.some(o => !o.disabled && pts.some(([px, pz]) => px > o.minX - 0.05 && px < o.maxX + 0.05 && pz > o.minZ - 0.05 && pz < o.maxZ + 0.05)); }
         
         /* Brazo de cámara: si entre el punto observado y la cámara hay un rack o la carga, la cámara se acerca para no quedar tapada */
@@ -3613,7 +3618,7 @@
 
             if (typeof BANNERS !== 'undefined') { const tt = performance.now() / 1000; BANNERS.forEach(b => { b.rotation.x = Math.sin(tt * 0.6 + b.userData.sway) * 0.03; }); }
             updateTraffic(dtS); if (DOCKW.length && (!DOCK_GRP || DOCK_GRP.visible)) updateDockWorkers(dtS);
-            checkAisleRule(); checkRackDistance();
+            checkAisleRule(); checkRackDistance(); proxWarn();
             updateLoadPhysics(dtS, turn);
             checkFaults(fwd, turn, mastHeight, r1 + r2);
             if (ACTS[actIdx] && ACTS[actIdx].id === 'trailer') checkTrailerRules();

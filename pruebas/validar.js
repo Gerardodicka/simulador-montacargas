@@ -297,6 +297,12 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
         const r = { ok: !!el && /Choques\s*1 falta/.test(t) && /Manejo de carga\s*1 falta/.test(t) && /Claxon y peatones\s*✓/.test(t) && /Claxon usado: 2/.test(t) && /curva: 7\.4/.test(t) && /\b55\b/.test(t), t: t.replace(/\s+/g, ' ').slice(0, 160) };
         const h = JSON.parse(localStorage.getItem('dicka_practicas') || '[]').pop(); r.saved = !!(h && h.seguridad && h.seguridad.honks === 2); document.getElementById('summary').classList.remove('show'); resetPractice(); return r; } catch (e) { return { ok: false, t: e.message }; } });
     ok('Montacargas', 'métricas de seguridad en el resumen (choques, curva, carga, claxon)', m.ok && m.saved, m.t); }
+  // #156 Montacargas: borde rojo y aviso «Obstáculo a N m» al quedar a menos de 1 m de un rack u obstáculo en movimiento
+  { const v = await p.evaluate(() => { try { const o = obstacles.find(o => !o.disabled && o.maxX - o.minX < 6 && o.maxZ - o.minZ < 40); const sx = forkPosition.x, sz = forkPosition.z, sr = forkRotation.y, sv = velKmh; const res = {};
+      const at = (x, z, vel) => { forkPosition.x = x; forkPosition.z = z; forkRotation.y = 0; velKmh = vel; proxWarn(); const e = document.getElementById('proxEdge'), t = document.getElementById('proxTxt'); return { gap: +window.PROX_GAP.toFixed(2), op: +e.style.opacity, txt: t.style.display === 'block' ? t.textContent : '' }; };
+      let x = o.maxX + 0.2, z = (o.minZ + o.maxZ) / 2; while (obstacleGap(x, z, 0) < 0.4 && x < o.maxX + 5) x += 0.1; res.cerca = at(x, z, 3); res.parado = at(x, z, 0); res.lejos = at(sx, sz, 3); res.lejosGap = window.PROX_GAP;
+      forkPosition.x = sx; forkPosition.z = sz; forkRotation.y = sr; velKmh = sv; proxWarn(); return res; } catch (e) { return { err: e.message }; } });
+    ok('Montacargas', '#156 borde rojo y aviso «Obstáculo a N m» a menos de 1 m en movimiento (no parado ni lejos)', !!v.cerca && v.cerca.gap < 1 && v.cerca.op > 0.3 && /Obstáculo a \d\.\d m/.test(v.cerca.txt) && v.parado.op === 0 && v.parado.txt === '' && v.lejosGap >= 1 && v.lejos.op === 0, JSON.stringify(v)); }
   // Montacargas: inyección de fallas (frenos, dirección, alarma) — reportar detenido a tiempo es correcto; no reportar es falta
   { const r = await p.evaluate(() => { try { resetPractice(); fallaTick(performance.now()); const out = {};
         injectFalla('frenos'); const bn = document.getElementById('fallaBanner'); out.banner = !!bn && bn.style.display !== 'none' && /Frenos con retardo/.test(bn.innerText);
