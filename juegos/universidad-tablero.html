@@ -65,6 +65,7 @@
   <div class="tabs">
     <button class="tab on" data-vista="colab">Mi tablero</button>
     <button class="tab" data-vista="ejec">Tablero ejecutivo</button>
+    <button class="tab" data-vista="res">Calificaciones y resultados</button>
   </div>
 
   <!-- ===== Tablero del colaborador ===== -->
@@ -178,6 +179,20 @@
     </div>
   </section>
 
+  <!-- ===== Calificaciones y resultados (demo) ===== -->
+  <section id="res" class="oculto">
+    <div class="filtros">
+      <label>Escenario
+        <select id="res-esc"><option value="todos">Todos</option><option>Operación de montacargas</option><option>Riesgos en el piso</option><option>Toma de decisiones</option></select>
+      </label>
+      <label>Resultado
+        <select id="res-est"><option value="todos">Todos</option><option value="ok">Aprobado</option><option value="no">Requiere reforzamiento</option></select>
+      </label>
+    </div>
+    <div class="grid" id="res-lista"></div>
+    <p class="sub" style="margin-top:12px">Mínimo de aprobación: 80 puntos (configurable por escenario). Datos DEMO, no son resultados reales.</p>
+  </section>
+
   <footer>Propuesta de trabajo · no conectada a LAPZO ni a una base de datos real</footer>
 </div>
 
@@ -187,6 +202,7 @@
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
     document.getElementById('colab').classList.toggle('oculto', b.dataset.vista !== 'colab');
     document.getElementById('ejec').classList.toggle('oculto', b.dataset.vista !== 'ejec');
+    document.getElementById('res').classList.toggle('oculto', b.dataset.vista !== 'res');
   }));
   // Registro de demostración (no son personas reales)
   const DEMO_EMPLEADOS = {
@@ -217,6 +233,32 @@
   }
   document.getElementById('buscar-btn').addEventListener('click', buscarEmpleado);
   document.getElementById('buscar-num').addEventListener('keydown', e => { if (e.key === 'Enter') buscarEmpleado(); });
+  // Calificaciones y resultados (DEMO): aro de puntaje estilo simulador
+  const RESULTADOS_DEMO = [
+    { esc: 'Operación de montacargas', nombre: 'Colaborador demo A', puntaje: 86, intentos: 1, fecha: '2026-11-02' },
+    { esc: 'Riesgos en el piso', nombre: 'Colaborador demo B', puntaje: 72, intentos: 2, fecha: '2026-11-05' },
+    { esc: 'Toma de decisiones', nombre: 'Colaborador demo C', puntaje: 91, intentos: 1, fecha: '2026-11-09' },
+    { esc: 'Operación de montacargas', nombre: 'Colaborador demo C', puntaje: 64, intentos: 3, fecha: '2026-11-12' }
+  ];
+  function aro(p, ok) {
+    const c = 2 * Math.PI * 30, col = ok ? '#2e9e5b' : '#f5c400';
+    return '<svg width="78" height="78" viewBox="0 0 78 78"><circle cx="39" cy="39" r="30" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="8"/><circle cx="39" cy="39" r="30" fill="none" stroke="' + col + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + (c * p / 100) + ' ' + c + '" transform="rotate(-90 39 39)"/><text x="39" y="45" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">' + p + '</text></svg>';
+  }
+  function pintarResultados() {
+    const esc = document.getElementById('res-esc').value, est = document.getElementById('res-est').value;
+    const lista = RESULTADOS_DEMO.filter(r => (esc === 'todos' || r.esc === esc) && (est === 'todos' || (est === 'ok') === (r.puntaje >= 80)));
+    document.getElementById('res-lista').innerHTML = lista.length ? lista.map(r => {
+      const ok = r.puntaje >= 80;
+      return '<div class="card" style="--c:' + (ok ? '#2e9e5b' : '#f5c400') + '"><div style="display:flex;gap:14px;align-items:center">' + aro(r.puntaje, ok) + '<div><h3>' + r.esc.toUpperCase() + '</h3><div class="det"><b>' + r.nombre + '</b> · intentos: ' + r.intentos + ' · ' + r.fecha + '</div><span class="semaforo ' + (ok ? 'verde' : 'amarillo') + '">' + (ok ? 'Aprobado' : 'Requiere reforzamiento') + '</span></div></div></div>';
+    }).join('') : '<p class="sub">No hay resultados con esos filtros.</p>';
+  }
+  document.getElementById('res-esc').addEventListener('change', pintarResultados);
+  document.getElementById('res-est').addEventListener('change', pintarResultados);
+  pintarResultados();
+  // Pestañas: incluir la de resultados
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.vista === 'res') { document.getElementById('colab').classList.add('oculto'); document.getElementById('ejec').classList.add('oculto'); document.getElementById('res').classList.remove('oculto'); }
+  }));
 </script>
 </body>
 </html>
