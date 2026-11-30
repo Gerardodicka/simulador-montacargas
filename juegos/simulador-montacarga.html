@@ -2395,7 +2395,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.11.30 · v37.0 Gerentes paso a paso';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.11.30 · v37.1 Gerentes paso a paso';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -2649,7 +2649,12 @@
             const P = PATHLOG.pts.slice(), F = (faultLog || []).filter(f => f.x !== null && f.x !== undefined); if (forkPosition) P.push([forkPosition.x, forkPosition.z]);
             const O = obstacles.filter(o => !o.disabled); const xs = P.map(p => p[0]).concat(F.map(f => f.x)), zs = P.map(p => p[1]).concat(F.map(f => f.z));
             let mnX = Math.min(...xs) - 6, mxX = Math.max(...xs) + 6, mnZ = Math.min(...zs) - 6, mxZ = Math.max(...zs) + 6; const amp = (a, b) => { const c = (a + b) / 2, h = Math.max(18, (b - a) / 2); return [c - h, c + h]; }; [mnX, mxX] = amp(mnX, mxX); [mnZ, mxZ] = amp(mnZ, mxZ); const W = 640, H = Math.round(W * Math.min(1.2, Math.max(.45, (mxZ - mnZ) / (mxX - mnX)))), sc = Math.min(W / (mxX - mnX), H / (mxZ - mnZ)), X = x => (x - mnX) * sc, Y = z => (z - mnZ) * sc;
-            box.innerHTML = '<b style="font-size:17px">🗺️ Tu recorrido</b> <span style="font-size:14px;color:#555">· línea azul: tu ruta · ● verde: inicio · <b style="color:#c62828">⚠ rojo</b>: dónde cometiste cada error</span>';
+            /* #163 contra tu práctica anterior en este mismo equipo (historial solo en este dispositivo) */
+            let antes = ''; try { const H = JSON.parse(localStorage.getItem('dicka_practicas') || '[]'), eq = 'Raymond ' + spec().code, yo = currentUser && (currentUser.num || currentUser.name);
+              const prev = H.filter(h => h.equipo === eq && (h.num || h.nombre) === yo).pop(); if (prev) { const sNow = parseInt(document.getElementById('sumScore').textContent) || 0, eNow = (faultLog || []).length, ePrev = (prev.errores || []).length;
+                const flecha = (d, menosEsMejor) => d === 0 ? '<b style="color:#555">= igual</b>' : `<b style="color:${(d < 0) === menosEsMejor ? '#2e9e5b' : '#c62828'}">${d < 0 ? '▼' : '▲'} ${Math.abs(d)}</b>`;
+                antes = `<div id="sumAntes" data-e="${ePrev}-${eNow}" data-s="${prev.score}-${sNow}" style="background:#fff;border:2px solid #2138D3;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:16px;line-height:1.5">📊 <b>Contra tu práctica anterior</b> en este equipo (${new Date(prev.fecha).toLocaleDateString('es-MX')}):<br>Errores <b>${ePrev}</b> → <b>${eNow}</b> ${flecha(eNow - ePrev, true)} · Calificación <b>${prev.score}%</b> → <b>${sNow}%</b> ${flecha(sNow - prev.score, false)}${eNow < ePrev && sNow >= prev.score ? '<br>🎉 ¡Vas mejorando!' : ''}</div>`; } } catch (e) { }
+            box.innerHTML = antes + '<b style="font-size:17px">🗺️ Tu recorrido</b> <span style="font-size:14px;color:#555">· línea azul: tu ruta · ● verde: inicio · <b style="color:#c62828">⚠ rojo</b>: dónde cometiste cada error</span>';
             const c = document.createElement('canvas'); c.width = W; c.height = H; c.style.cssText = 'width:100%;max-width:640px;display:block;margin-top:6px;border-radius:8px;background:#e9edf3'; box.appendChild(c); const g = c.getContext('2d');
             g.fillStyle = '#b9c0cc'; O.forEach(o => { const x0 = X(o.minX), y0 = Y(o.minZ), w = (o.maxX - o.minX) * sc, h = (o.maxZ - o.minZ) * sc; if (x0 + w < 0 || y0 + h < 0 || x0 > W || y0 > H) return; g.fillRect(x0, y0, w, h); });
             if (P.length > 1) { g.strokeStyle = '#2138D3'; g.lineWidth = 7; g.lineJoin = 'round'; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke(); }

@@ -190,7 +190,7 @@ Estado: ⬜ pendiente · 🔨 en curso · ✅ en PR · 🚀 publicada
 | 160 | Corrección del Dojo de Mando (video del usuario) | Video del usuario: Ricardo agachaba la cabeza y se doblaba una y otra vez al hablar | La respiración se sumaba cada cuadro a la espalda y se acumulaba (hasta 70-100°); ahora solo aplica la diferencia y la espalda queda estable | Personaje natural | ✅ |
 | 161 | Mejora del Montacargas | Investigación 2026-11-30 (Tenstar: grabar y repetir el recorrido; CM Labs: métricas con lugar del error) | Al terminar la práctica, «🗺️ Tu recorrido» dibuja tu ruta sobre los racks y marca con número dónde cometiste cada error, con su lista | Ver dónde fallaste para corregirlo | ✅ |
 | 162 | Mejora del Montacargas | Investigación 2026-11-30 (Tenstar: «Record and Replay» para revisar la sesión en cámara lenta) | En «Tu recorrido», botón «▶ Ver repetición»: un punto recorre tu ruta y se detiene un momento en cada error con su nombre | Revivir la práctica para entender cada error | ✅ |
-| 163 | Mejora del Montacargas | Investigación 2026-11-30 (CM Labs: comparar el desempeño entre sesiones) | El resumen compara contra tu práctica anterior en este equipo: «Antes N errores → ahora M» (solo en este dispositivo) | Ver tu avance práctica a práctica | ⬜ |
+| 163 | Mejora del Montacargas | Investigación 2026-11-30 (CM Labs: comparar el desempeño entre sesiones) | El resumen compara contra tu práctica anterior en este equipo: «Antes N errores → ahora M» (solo en este dispositivo) | Ver tu avance práctica a práctica | ✅ |
 
 Pendientes que requieren decisión del usuario (no se hacen solos): tablero central con consentimiento (F3-01), voz de pago (F3-03), facilitador humano (F3-04), calibración con evaluadores de RH (F2-07).
 
