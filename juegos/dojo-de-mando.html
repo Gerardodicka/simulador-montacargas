@@ -343,7 +343,7 @@ function faceAnim(a, t, dt) { const r = a.av && a.av.obj; if (!r) return;
   ['L', 'R'].forEach(sd => { const tp = F[sd + 'EyeBlinkTop']; if (tp && tp.userData.p0 && tp.userData.d) { tp.position.copy(tp.userData.p0); tp.position.x -= k * tp.userData.d * .42; } });
   const S = a.sac; if (t > S.t) { S.t = t + .6 + Math.random() * 2.2; S.tx = (Math.random() - .5) * .12; S.ty = (Math.random() - .5) * .16; } S.x += (S.tx - S.x) * Math.min(1, dt * 18); S.y += (S.ty - S.y) * Math.min(1, dt * 18);
   ['L', 'R'].forEach(sd => { const e = F[sd + 'Eye']; if (e && e.userData.q0) { e.quaternion.copy(e.userData.q0); e.rotateX(S.x); e.rotateZ(S.y); } });
-  const sp = a.av.bones && (a.av.bones.spine2 || a.av.bones.spine); if (sp) sp.rotateX(Math.sin(t * 1.7 + (a.ph || 0)) * .012); }
+  const sp = a.av.bones && (a.av.bones.spine2 || a.av.bones.spine); if (sp) { const v = Math.sin(t * 1.7 + (a.ph || 0)) * .012; sp.rotateX(v - (a.spV || 0)); a.spV = v; } }   // respiración: solo la diferencia de cada cuadro (antes se acumulaba y el personaje se doblaba hacia adelante)
 /* Boca al hablar: los modelos de oficina tienen mandíbula (Bip01_MJaw); a los operarios se les agrega una boca que abre y cierra */
 function mouthAnim(a, t, dt) { const root = a.av && a.av.obj; if (!root) return; const talk = a.talkT > 0;
   const amp = talk ? Math.max(0, Math.sin(t * 15) * .6 + Math.sin(t * 23 + 1) * .4) * (.55 + .45 * Math.abs(Math.sin(t * 2.7))) : 0; if (window.MOUTH_FORCE != null) a.mOpen = window.MOUTH_FORCE; else a.mOpen = (a.mOpen || 0) + (amp - (a.mOpen || 0)) * Math.min(1, dt * 18);
