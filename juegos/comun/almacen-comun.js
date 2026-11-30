@@ -803,7 +803,7 @@ function registerFault(code) {
             const f = FAULTS[code];
             const IMPACT = { colision: 1.0, golpePallet: 0.6, atropello: 1.3, volcadura: 1.4, caidaCarga: 1.1, liberacionInsegura: 0.9 }; if (IMPACT[code]) impactFX(IMPACT[code]);
             const t = Math.floor((now - practiceStart) / 1000);
-            faultLog.push({ code, label: f.label, pts: f.pts, t });
+            faultLog.push({ code, label: f.label, pts: f.pts, t, x: typeof forkPosition !== 'undefined' ? +forkPosition.x.toFixed(1) : null, z: typeof forkPosition !== 'undefined' ? +forkPosition.z.toFixed(1) : null });   // #161 dónde pasó (mapa del recorrido)
             simSafety = Math.max(0, simSafety - f.pts);
             simCollisions = faultLog.length;
             // aviso en el momento
@@ -855,6 +855,7 @@ function finishPractice() {
             const byType = {}; faultLog.forEach(f => byType[f.label] = (byType[f.label] || 0) + 1);
             document.getElementById('sumErrors').innerHTML = (faultLog.length ? '<b>Detalle de errores:</b><br>' + Object.entries(byType).map(([k, v]) => `• ${k} ×${v}`).join('<br>') : '<b>🎉 Práctica sin errores</b>'); { const se = document.getElementById('sumErrors'), old = document.getElementById('safeReport'); if (old) old.remove(); if (se) se.insertAdjacentHTML('beforebegin', safetyReportHTML()); }
             document.getElementById('summary').classList.add('show');
+            try { if (typeof onPracticeSummary === 'function') onPracticeSummary(); } catch (e) { }
             try {
                 const hist = JSON.parse(localStorage.getItem('dicka_practicas') || '[]');
                 hist.push({ seguridad: { honks: SAFEM.honks, velMax: +SAFEM.maxSpeed.toFixed(1), velMaxCurva: +SAFEM.maxCurve.toFixed(1) }, usuario: currentUser && currentUser.user, nombre: currentUser && currentUser.name, num: currentUser.num, puesto: currentUser.puesto, area: currentUser.area, almacen: currentUser && currentUser.wh, equipo: 'Raymond ' + spec().code, fecha: new Date().toISOString(), score: final, tiempo: t, errores: faultLog, actividades: results, aprobado: ok });

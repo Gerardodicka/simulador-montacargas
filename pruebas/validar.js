@@ -331,6 +331,12 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
       let x = o.maxX + 0.2, z = (o.minZ + o.maxZ) / 2; while (obstacleGap(x, z, 0) < 0.4 && x < o.maxX + 5) x += 0.1; res.cerca = at(x, z, 3); res.parado = at(x, z, 0); res.lejos = at(sx, sz, 3); res.lejosGap = window.PROX_GAP;
       forkPosition.x = sx; forkPosition.z = sz; forkRotation.y = sr; velKmh = sv; proxWarn(); return res; } catch (e) { return { err: e.message }; } });
     ok('Montacargas', '#156 borde rojo y aviso «Obstáculo a N m» a menos de 1 m en movimiento (no parado ni lejos)', !!v.cerca && v.cerca.gap < 1 && v.cerca.op > 0.3 && /Obstáculo a \d\.\d m/.test(v.cerca.txt) && v.parado.op === 0 && v.parado.txt === '' && v.lejosGap >= 1 && v.lejos.op === 0, JSON.stringify(v)); }
+  // #161 Montacargas: al terminar, «🗺️ Tu recorrido» dibuja la ruta y marca dónde pasó cada error
+  { const v = await p.evaluate(() => { try { resetPractice(); const sx = forkPosition.x, sz = forkPosition.z; const pasos = [[0, 0], [2, 0], [4, 1], [6, 3], [6, 6]];
+      pasos.forEach(([dx, dz], i) => { forkPosition.x = sx + dx; forkPosition.z = sz + dz; PATHLOG.last = 0; pathSample(); if (i === 3) registerFault('colision'); });
+      onPracticeSummary(); const box = document.getElementById('sumMapa'); const r = { ...window.MAPA_RES, canvas: !!(box && box.querySelector('canvas')), lista: box ? box.querySelector('ol') && box.querySelector('ol').textContent : '', falta: faultLog[0] && [faultLog[0].x, faultLog[0].z], esperado: [+(sx + 6).toFixed(1), +(sz + 3).toFixed(1)] };
+      if (box) box.remove(); forkPosition.x = sx; forkPosition.z = sz; resetPractice(); return r; } catch (e) { return { err: e.message }; } });
+    ok('Montacargas', '#161 «Tu recorrido»: mapa con la ruta y cada error marcado en el lugar donde pasó', v.canvas && v.puntos >= 5 && v.faltas === 1 && /COLISIÓN/.test(v.lista || '') && v.falta && v.falta.join() === v.esperado.join(), JSON.stringify(v)); }
   // Montacargas: inyección de fallas (frenos, dirección, alarma) — reportar detenido a tiempo es correcto; no reportar es falta
   { const r = await p.evaluate(() => { try { resetPractice(); fallaTick(performance.now()); const out = {};
         injectFalla('frenos'); const bn = document.getElementById('fallaBanner'); out.banner = !!bn && bn.style.display !== 'none' && /Frenos con retardo/.test(bn.innerText);
