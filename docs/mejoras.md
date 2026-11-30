@@ -385,3 +385,5 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-11-30 06:58 UTC | 151 | Dojo: autoevaluación antes del debrief | Dojo IA 20/20 · validar 439/439 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 06:58 UTC | 153 | Avatar de respaldo más humano (skill design-critique) | Dojo IA 20/20 · validar 439/439 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 14:58 UTC | 152 | Dojo: «🔁 Intentar de nuevo ahora» al reprobar | Dojo IA 20/20 · validar 440/440 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-11-30 18:30 UTC | 155 | Dojo: «Intento anterior N → ahora M» al reintentar | Dojo IA 20/20 · validar 448/448 (446 en corrida completa + 2 de Universidad Dicka re-corridas tras agregar Aa e Inicio) · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-11-30 18:30 UTC | 157 | Texturas de Construyendo Líderes (pedido del usuario) | mismas pruebas · prueba nueva #157 · capturas 1280/390 OK | ✅ |
