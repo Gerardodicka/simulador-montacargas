@@ -172,7 +172,7 @@ Estado: ⬜ pendiente · 🔨 en curso · ✅ en PR · 🚀 publicada
 | 142 | Mejora del portal | Continuidad de #139-141 (ver si vas mejorando) | En «Mis indicadores», cada indicador muestra ▲ verde o ▼ rojo con cuántos puntos subió o bajó contra tu intento anterior en el mismo simulador | Motivación: ver el avance | ✅ |
 | 143 | Mejora del portal | Continuidad de #139-142 (avance de un vistazo) | Arriba de «Mis indicadores» se muestra «🏁 En meta: X de Y medidos · Z sin datos», en verde cuando todos los medidos están en meta | Ver el avance sin leer cada fila | ✅ |
 | 144 | Mejora del Dojo de Mando | Continuidad del ajuste de calificación (aprender del error) | En el debrief, si no llegas a 80, «Te faltaron N puntos» y la decisión que más te restó | Saber qué cambiar en el siguiente intento | ✅ |
-| 145 | Mejora del portal | Continuidad de #139-143 (platicarlo con tu jefe) | Botón «Copiar mis indicadores» que copia el resumen en texto para pegarlo en un mensaje (no se envía nada solo) | Llevar el avance a la plática de seguimiento | ⬜ |
+| 145 | Mejora del portal | Continuidad de #139-143 (platicarlo con tu jefe) | Botón «Copiar mis indicadores» que copia el resumen en texto para pegarlo en un mensaje (no se envía nada solo) | Llevar el avance a la plática de seguimiento | ✅ |
 
 Pendientes que requieren decisión del usuario (no se hacen solos): tablero central con consentimiento (F3-01), voz de pago (F3-03), facilitador humano (F3-04), calibración con evaluadores de RH (F2-07).
 
@@ -364,3 +364,4 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-11-29 21:45 UTC | 142 | Portal: tendencia ▲/▼ en Mis indicadores + Dojo recalibrado (ruta ideal 84/100) + botones Aa e Inicio en Construyendo Líderes | Dojo IA 20/20 · validar 429/429 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-29 22:55 UTC | 143 | Portal: resumen «En meta: X de Y» en Mis indicadores | Dojo IA 20/20 · validar 430/430 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-29 23:50 UTC | 144 | Dojo de Mando: «Te faltaron N puntos» y la decisión que más restó | Dojo IA 20/20 · validar 431/431 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-11-30 00:50 UTC | 145 | Portal: botón «Copiar mis indicadores» | Dojo IA 20/20 · validar 432/432 · capturas 1280/390 OK · 0 errores de consola · privacidad OK (solo copia al portapapeles, no envía) | ✅ |
