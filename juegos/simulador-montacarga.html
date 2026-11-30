@@ -2395,7 +2395,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.11.30 · v36.9 Gerentes paso a paso';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.11.30 · v37.0 Gerentes paso a paso';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -2656,6 +2656,14 @@
             if (P.length) { g.fillStyle = '#2e9e5b'; g.beginPath(); g.arc(X(P[0][0]), Y(P[0][1]), 13, 0, 7); g.fill(); }
             const lista = []; F.forEach((f, i) => { g.fillStyle = '#c62828'; g.beginPath(); g.arc(X(f.x), Y(f.z), 18, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#fff'; g.font = 'bold 22px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), X(f.x), Y(f.z) + 1); lista.push(`<li>${f.label} · ${fmtT(f.t)}</li>`); });
             if (lista.length) box.insertAdjacentHTML('beforeend', '<ol style="margin:6px 0 0 20px;font-size:15px">' + lista.join('') + '</ol>');
+            /* #162 «▶ Ver repetición»: un punto recorre la ruta y se detiene en cada error con su nombre */
+            if (P.length > 1) { const base = g.getImageData(0, 0, W, H), bt = document.createElement('button'); bt.id = 'btnRepeticion'; bt.type = 'button'; bt.textContent = '▶ Ver repetición'; bt.style.cssText = 'margin-top:8px;border:0;border-radius:10px;background:#2138D3;color:#fff;font:800 17px Poppins,Arial,sans-serif;padding:10px 18px;cursor:pointer;min-height:44px'; box.appendChild(bt);
+              const paradas = F.map(f => { let bi = 0, bd = Infinity; P.forEach((p, i) => { const d = Math.hypot(p[0] - f.x, p[1] - f.z); if (d < bd) { bd = d; bi = i; } }); return { i: bi, f }; }).sort((a, b) => a.i - b.i);
+              bt.onclick = () => { const vel = window.REPLAY_RAPIDO ? 40 : 1, paso = Math.max(15, Math.min(120, 12000 / P.length)) / vel, pausa = 1400 / vel; let i = 0, k = 0; window.REPLAY = { estado: 'corriendo', paradas: 0 }; bt.disabled = true; bt.textContent = '⏵ Reproduciendo…';
+                const pinta = (txt) => { g.putImageData(base, 0, 0); g.strokeStyle = '#f5c400'; g.lineWidth = 7; g.beginPath(); P.slice(0, i + 1).forEach((p, j) => j ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke(); const p = P[i]; g.fillStyle = '#1b2240'; g.beginPath(); g.arc(X(p[0]), Y(p[1]), 14, 0, 7); g.fill(); g.fillStyle = '#f5c400'; g.beginPath(); g.arc(X(p[0]), Y(p[1]), 8, 0, 7); g.fill();
+                  if (txt) { g.font = 'bold 24px Poppins, Arial, sans-serif'; const w = g.measureText(txt).width + 28, x = Math.min(W - w - 6, Math.max(6, X(p[0]) - w / 2)), y = Math.max(8, Y(p[1]) - 64); g.fillStyle = '#c62828'; g.fillRect(x, y, w, 40); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, x + 14, y + 21); } };
+                const avanza = () => { if (!document.body.contains(c)) return; while (k < paradas.length && paradas[k].i === i) { const f = paradas[k++].f; window.REPLAY.paradas++; pinta('⚠ ' + f.label); setTimeout(avanza, pausa); return; } pinta(''); if (i >= P.length - 1) { window.REPLAY.estado = 'fin'; bt.disabled = false; bt.textContent = '↻ Ver otra vez'; setTimeout(() => g.putImageData(base, 0, 0), 1200 / vel); return; } i++; setTimeout(avanza, paso); };
+                avanza(); }; }
             window.MAPA_RES = { puntos: P.length, faltas: F.length, w: W, h: H }; }
         function proxWarn() { pathSample(); const e = document.getElementById('proxEdge'), t = document.getElementById('proxTxt'); if (!e) return; const d = obstacleGap(forkPosition.x, forkPosition.z, forkRotation.y); window.PROX_GAP = d;
             const on = d < 1.0 && Math.abs(velKmh) > 0.3; e.style.opacity = on ? String(Math.min(1, 0.35 + (1 - d) * 0.8)) : '0'; t.style.display = on ? 'block' : 'none'; if (on) t.textContent = '⚠️ Obstáculo a ' + Math.max(0, d).toFixed(1) + ' m · baja la velocidad'; }
