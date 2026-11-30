@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Universidad Dicka · Tablero</title>
@@ -195,12 +196,25 @@
 
   <section class="seccion" id="matriz-2026">
     <h2>Certificaciones 2026 · zona centro <span class="aviso" style="margin-left:6px">DATO IMPORTADO · MATRIZ 2026</span></h2>
-    <p class="sub" style="margin:0 0 10px">Totales de la matriz de certificaciones 2026 (zona centro). Se muestran solo conteos: no incluye nombres ni números de empleado. Personas distintas: 398.</p>
-    <div class="kpis"><div class="kpi"><b>72 %</b><span>VIGENTES</span></div><div class="kpi"><b>7</b><span>PRÓXIMAS A VENCER</span></div><div class="kpi"><b>26 %</b><span>VENCIDAS</span></div><div class="kpi"><b>637</b><span>REGISTROS</span></div></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;flex-wrap:wrap">
-      <div><h3 style="margin:0 0 6px;font-size:15px">Por sitio</h3><table><tr><th>Sitio</th><th>Registros</th></tr><tr><td>AGAVE 1</td><td>163</td></tr><tr><td>TEPOTZOTLAN</td><td>118</td></tr><tr><td>MEZQUITE 1</td><td>117</td></tr><tr><td>AGAVE 3</td><td>77</td></tr><tr><td>CELAYA</td><td>69</td></tr><tr><td>TOLUCA</td><td>44</td></tr><tr><td>TLALNEPANTLA</td><td>36</td></tr><tr><td>MEZQUITE 2</td><td>11</td></tr><tr><td>VILLAHERMOSA</td><td>1</td></tr><tr><td>ESCOBEDO</td><td>1</td></tr></table></div>
-      <div><h3 style="margin:0 0 6px;font-size:15px">Por curso (top 10)</h3><table><tr><th>Curso</th><th>Registros</th></tr><tr><td>Trabajos en alturas</td><td>185</td></tr><tr><td>Montacargas reach & contrabalanceado</td><td>163</td></tr><tr><td>Patineta eléctrica</td><td>142</td></tr><tr><td>Montacargas clamp</td><td>46</td></tr><tr><td>Supervisor de seguridad</td><td>34</td></tr><tr><td>Trabajos en caliente</td><td>30</td></tr><tr><td>Temperaturas abatidas</td><td>9</td></tr><tr><td>Corte y soldadura</td><td>7</td></tr><tr><td>Mantenimiento eléctrico</td><td>6</td></tr><tr><td>Montacargas reach</td><td>6</td></tr></table></div>
+    <p class="sub" style="margin:0 0 10px">Vista previa con totales (sin nombres ni números de empleado). Para filtrar por número de empleado, carga la matriz aquí: el archivo se procesa solo en tu navegador y no se guarda ni se envía a ningún servidor.</p>
+    <div class="filtros" style="align-items:flex-end">
+      <label>Cargar matriz (.xlsx o .csv)
+        <input id="mx-archivo" type="file" accept=".xlsx,.csv" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px">
+      </label>
+      <label>Número de empleado
+        <span style="display:flex;gap:8px">
+          <input id="mx-num" type="text" inputmode="numeric" placeholder="Ej. 10457" disabled style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:9px 10px;font-size:14px;min-width:160px">
+          <button id="mx-buscar" type="button" class="tab on" disabled style="padding:9px 14px">Buscar</button>
+        </span>
+      </label>
     </div>
+    <p id="mx-msg" class="sub" style="margin:6px 0 12px;min-height:18px"></p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+      <div class="card" style="--c:#2e9e5b"><h3>ESTATUS DE CERTIFICACIONES</h3><div id="mx-donut"></div></div>
+      <div class="card" style="--c:#3f51b5"><h3>REGISTROS POR SITIO</h3><div id="mx-sitios"></div></div>
+      <div class="card" style="--c:#f26b1d"><h3>CURSOS (TOP 8)</h3><div id="mx-cursos"></div></div>
+    </div>
+    <div id="mx-persona" style="margin-top:14px"></div>
   </section>
 
   <section class="seccion" id="carga-personal">
@@ -322,6 +336,84 @@
     const txt = COLS.join(',') + '\nDEMO-1001,Colaborador demo A,operativo,AGAVE 1,TALENTO Y CULTURA,Montacarguista,Operación de montacargas,vigente\n';
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv' })); a.download = 'plantilla_personal.csv'; a.click();
   });
+
+  // ===== Tablero visual de la matriz 2026 (procesa en el navegador; no guarda ni envía datos) =====
+  const MX = { filas: null };
+  const norm = x => String(x == null ? '' : x).replace(/\s+/g,' ').trim().toUpperCase();
+  const ESTADO = { 'VIGENTE':'vigente', 'VENCIDO':'vencido', 'PROXIMO A VENCER':'proximo' };
+  function sitioNorm(x) {
+    const s = norm(x);
+    if (s.startsWith('AGAVE')) return s.endsWith('1') ? 'AGAVE 1' : 'AGAVE 3';
+    if (s.startsWith('MEZQUITE')) return s.endsWith('1') ? 'MEZQUITE 1' : 'MEZQUITE 2';
+    if (s.startsWith('TEPOTZOTLAN')) return 'TEPOTZOTLAN';
+    if (s.startsWith('VILLAHERMOSA')) return 'VILLAHERMOSA';
+    if (s.startsWith('ESCOBEDO')) return 'ESCOBEDO';
+    return s || 'SIN SITIO';
+  }
+  function donut(datos) {
+    const total = datos.reduce((a, d) => a + d.v, 0) || 1; let ang = -90, out = '';
+    const r = 52, c = 2 * Math.PI * r;
+    datos.forEach(d => { const len = c * d.v / total; out += '<circle cx="70" cy="70" r="'+r+'" fill="none" stroke="'+d.c+'" stroke-width="18" stroke-dasharray="'+len+' '+c+'" transform="rotate('+ang+' 70 70)"/>'; ang += 360 * d.v / total; });
+    const leyenda = datos.map(d => '<div style="display:flex;justify-content:space-between;font-size:13px;gap:10px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+d.c+';margin-right:6px"></i>'+d.t+'</span><b>'+d.v+' ('+Math.round(d.v*100/total)+' %)</b></div>').join('');
+    return '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><svg width="140" height="140" viewBox="0 0 140 140">'+out+'<text x="70" y="76" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">'+total+'</text></svg><div style="flex:1;min-width:160px;display:grid;gap:6px">'+leyenda+'</div></div>';
+  }
+  function barras(mapa, max, color) {
+    const entradas = Object.entries(mapa).sort((a, b) => b[1] - a[1]);
+    const m = max || Math.max(1, ...entradas.map(e => e[1]));
+    return entradas.map(([k, v]) => '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>'+k+'</span><b>'+v+'</b></div><div style="height:9px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:'+Math.round(v*100/m)+'%;background:'+color+';border-radius:6px"></i></div></div>').join('');
+  }
+  function pintarMatriz(agg) {
+    document.getElementById('mx-donut').innerHTML = donut([
+      { t:'Vigentes', v:agg.estatus.vigente||0, c:'#2e9e5b' },
+      { t:'Próximas a vencer', v:agg.estatus.proximo||0, c:'#f5c400' },
+      { t:'Vencidas', v:agg.estatus.vencido||0, c:'#c62828' },
+      { t:'Sin dato', v:agg.estatus.sin_dato||0, c:'#8a93b3' } ]);
+    document.getElementById('mx-sitios').innerHTML = barras(agg.sitios, null, '#3f51b5');
+    document.getElementById('mx-cursos').innerHTML = barras(agg.cursos, null, '#f26b1d');
+  }
+  pintarMatriz({"estatus": {"vigente": 459, "proximo": 7, "vencido": 168, "sin_dato": 3}, "sitios": {"AGAVE 1": 163, "TEPOTZOTLAN": 118, "MEZQUITE 1": 117, "AGAVE 3": 77, "CELAYA": 69, "TOLUCA": 44, "TLALNEPANTLA": 36, "MEZQUITE 2": 11, "VILLAHERMOSA": 1, "ESCOBEDO": 1}, "cursos": {"Trabajos en alturas": 185, "Montacargas reach & contrabalanceado": 163, "Patineta eléctrica": 142, "Montacargas clamp": 46, "Supervisor de seguridad": 34, "Trabajos en caliente": 30, "Temperaturas abatidas": 9, "Corte y soldadura": 7}});
+  function procesarMatriz(filas) {
+    const cab = Object.keys(filas[0] || {}).reduce((m, k) => (m[norm(k)] = k, m), {});
+    const c = n => cab[n];
+    const reg = filas.filter(f => norm(f[c('# EMPLEADO')] || f[c('EMPLEADO')]) !== '');
+    const agg = { estatus:{}, sitios:{}, cursos:{} }; const porEmp = {};
+    reg.forEach(f => {
+      const est = ESTADO[norm(f[c('ESTATUS')])] || 'sin_dato'; agg.estatus[est] = (agg.estatus[est]||0) + 1;
+      const si = sitioNorm(f[c('SITIO')]); agg.sitios[si] = (agg.sitios[si]||0) + 1;
+      const cu = norm(f[c('CURSO')]); if (cu) agg.cursos[cu] = (agg.cursos[cu]||0) + 1;
+      const emp = norm(f[c('# EMPLEADO')] || f[c('EMPLEADO')]);
+      (porEmp[emp] = porEmp[emp] || []).push({ nombre: f[c('NOMBRE')], puesto: f[c('PUESTO')], curso: f[c('CURSO')], vence: f[c('VENCIMIENTO')], estatus: f[c('ESTATUS')] });
+    });
+    MX.filas = porEmp;
+    // cursos top 8
+    agg.cursos = Object.fromEntries(Object.entries(agg.cursos).sort((a,b)=>b[1]-a[1]).slice(0,8));
+    pintarMatriz(agg);
+    document.getElementById('mx-num').disabled = false; document.getElementById('mx-buscar').disabled = false;
+    document.getElementById('mx-msg').textContent = 'Matriz cargada en tu navegador: ' + reg.length + ' registros de ' + Object.keys(porEmp).length + ' personas. Escribe un número de empleado para filtrar.';
+  }
+  document.getElementById('mx-archivo').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (typeof XLSX === 'undefined') { document.getElementById('mx-msg').textContent = 'No se pudo cargar el lector de Excel (revisa la conexión).'; return; }
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const wb = XLSX.read(new Uint8Array(r.result), { type: 'array' });
+        const filas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+        procesarMatriz(filas);
+      } catch (err) { document.getElementById('mx-msg').textContent = 'No se pudo leer el archivo.'; }
+    };
+    r.readAsArrayBuffer(f);
+  });
+  function buscarMatriz() {
+    const num = norm(document.getElementById('mx-num').value);
+    const out = document.getElementById('mx-persona');
+    if (!MX.filas) { out.innerHTML = ''; return; }
+    const reg = MX.filas[num];
+    if (!reg) { out.innerHTML = '<p class="sub">No hay registros para el número ' + num + ' en la matriz cargada.</p>'; return; }
+    out.innerHTML = '<div class="card" style="--c:#2e9e5b"><h3>' + norm(reg[0].nombre) + ' · ' + num + ' · ' + norm(reg[0].puesto) + '</h3><table><tr><th>Curso</th><th>Vencimiento</th><th>Estatus</th></tr>' + reg.map(x => '<tr><td>' + x.curso + '</td><td>' + (x.vence instanceof Date ? x.vence.toISOString().slice(0,10) : x.vence) + '</td><td>' + norm(x.estatus) + '</td></tr>').join('') + '</table></div>';
+  }
+  document.getElementById('mx-buscar').addEventListener('click', buscarMatriz);
+  document.getElementById('mx-num').addEventListener('keydown', e => { if (e.key === 'Enter') buscarMatriz(); });
 </script>
 <script src="js/accesible.js"></script>
 <script src="js/inicio.js"></script>
