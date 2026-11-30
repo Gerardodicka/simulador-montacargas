@@ -398,3 +398,4 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-11-30 20:45 UTC | 159 | Dojo: voz neuronal opcional (ElevenLabs) y ritmo natural | Dojo IA 20/20 · validar 453/453 · prueba nueva #159 · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 20:45 UTC | 160 | Dojo: Ricardo ya no se dobla al hablar | Dojo IA 20/20 · validar 453/453 · prueba nueva #160 · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 21:50 UTC | 161 | Montacargas: «Tu recorrido» con ruta y errores | Dojo IA 20/20 · validar 454/454 · prueba nueva #161 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-11-30 22:55 UTC | 162 | Montacargas: «▶ Ver repetición» del recorrido | Dojo IA 20/20 · validar 455/455 · prueba nueva #162 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
