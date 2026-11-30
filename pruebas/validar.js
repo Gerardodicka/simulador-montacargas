@@ -18,7 +18,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
 (async () => {
   const { chromium } = require('playwright');
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
-  { const skip = () => { try { sessionStorage.setItem('dicka_id_skip', '1'); } catch (e) { } }; const nc = b.newContext.bind(b), np = b.newPage.bind(b);
+  { const skip = () => { try { sessionStorage.setItem('dicka_id_skip', '1'); } catch (e) { } }; const LA = { args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] }; var real = null; const nc = async (o) => { if (real && !real.isConnected()) real = null; if (!real) real = await chromium.launch(LA); try { return await real.newContext(o); } catch (e) { try { await real.close(); } catch (_) { } real = await chromium.launch(LA); return real.newContext(o); } };
     b.newContext = async (o) => { const id = o && o.conId; if (o) { o = { ...o }; delete o.conId; } const c = await nc(o); if (!id) await c.addInitScript(skip); return c; }; b.newPage = async (o) => { const c = await b.newContext(o); const pg = await c.newPage(); return pg; }; }
   const url = f => 'file://' + path.join(ROOT, f);
 
@@ -1167,7 +1167,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
     const a = snap(); for (let i = 0; i < 2000; i++) updateTraffic(0.05); const b = snap(); for (let i = 0; i < 2000; i++) updateTraffic(0.05); return { mov: a !== b && b !== snap() }; });
   ok('Tráfico', 'montacargas NPC sin atascos', traf ? traf.mov : true, traf ? '' : 'omitido: los avatares no cargaron en este entorno');
   ok('Simulador', 'sin errores de ejecución', !errs.length, errs[0] || '');
-  await b.close();
+  await b.close(); if (real) await real.close().catch(() => { });
 
   // Reporte
   const fallas = res.filter(r => !r.pasa); let area = '';
