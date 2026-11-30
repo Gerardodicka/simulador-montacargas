@@ -176,6 +176,8 @@ Estado: ⬜ pendiente · 🔨 en curso · ✅ en PR · 🚀 publicada
 | 146 | Mejora del portal | Continuidad de #139-145 (atender primero lo urgente) | En «Mis indicadores» los indicadores en rojo salen primero, luego los que están en meta y al final los que faltan por jugar | Prioridades claras, como en un tablero de piso | ✅ |
 | 147 | Mejora del portal | Continuidad de #139-146 (dato vigente) | Cada indicador dice cuándo fue tu último intento («hoy», «hace 3 días») | Saber si el dato está al día | ✅ |
 | 148 | Mejora del portal | Continuidad de #142-145 (liderazgo medido igual) | «Mis indicadores» suma «Liderazgo» con tu mejor puntaje del Dojo de Mando contra la meta de 80 | Ver liderazgo junto a la operación | ✅ |
+| 149 | Mejora del portal | Investigación 2026-11-30 (Gartner: la práctica frecuente acorta el tiempo a productividad; repaso espaciado) | Si un indicador no lo practicas hace 7 días o más, aparece «⏰ toca repasar» junto a la fecha | Que el conocimiento no se oxide | ✅ |
+| 150 | Mejora del portal | Investigación 2026-11-30 (WarehouseGame de Mecalux: medallas y comparación) | Medalla «🏅 Todo en meta» en «Mis indicadores» cuando tienes 4 o más indicadores medidos y todos en meta | Reconocer el logro completo | ⬜ |
 
 Pendientes que requieren decisión del usuario (no se hacen solos): tablero central con consentimiento (F3-01), voz de pago (F3-03), facilitador humano (F3-04), calibración con evaluadores de RH (F2-07).
 
@@ -371,3 +373,4 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-11-30 01:50 UTC | 146 | Portal: rojos primero en Mis indicadores | Dojo IA 20/20 · validar 433/433 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 02:50 UTC | 147 | Portal: fecha del último intento por indicador | Dojo IA 20/20 · validar 434/434 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 03:50 UTC | 148 | Portal: Liderazgo (Dojo) en Mis indicadores | Dojo IA 20/20 · validar 435/435 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-11-30 04:50 UTC | 149 | Portal: «toca repasar» a los 7 días | Dojo IA 20/20 · validar 436/436 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
