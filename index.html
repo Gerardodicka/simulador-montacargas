@@ -1120,5 +1120,11 @@ function renderLideres(){ const wh=document.getElementById('ldWh').value, d=+doc
 <div class="modal" id="fichaModal" onclick="if(event.target===this)cerrarFicha()"><div class="mcard"></div></div>
 <div class="modal" id="ayudaModal" onclick="if(event.target===this)this.classList.remove('open')"><div class="mcard"><h2>❓ Ayuda</h2><ol style="font-size:16px;line-height:1.7;padding-left:1.2rem"><li>Toca <b>🎮 Simuladores</b> y elige uno de <b>tu ruta</b> (aparecen primero).</li><li>Toca <b>📄 Ver ficha</b> para ver de qué trata, cuánto dura y con cuánto apruebas.</li><li>Toca <b>▶ Iniciar simulador</b>. Dentro, <b>▶ Ver ejemplo</b> te enseña paso a paso.</li><li>Al terminar se guarda tu resultado; envíalo a tu supervisor por WhatsApp.</li><li>En <b>🏅 Mi avance</b> ves tus logros y tu racha.</li></ol><div class="mbtns"><button class="primary" onclick="document.getElementById('ayudaModal').classList.remove('open')">Entendido</button></div></div></div>
 <script>document.body.classList.add('hasNav');</script>
+<script>/* enlace desde Universidad Dicka: abre el catálogo directamente */
+if(new URLSearchParams(location.search).get('catalogo')==='1'){ window.addEventListener('load',()=>{ try{ showSimuladores(); }catch(e){}
+  /* desde Dojo Dicka: el catálogo no muestra Construyendo Líderes (tiene su propio espacio) */
+  document.querySelectorAll('#catalogo [onclick*="play(\'dojo-de-mando\')"]').forEach(el=>{ const t=el.closest('.card,.sim,.gcard,.sc,.item,button,a,div'); (t||el).remove(); });
+}); }
+</script>
 </body>
 </html>
