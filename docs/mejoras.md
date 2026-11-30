@@ -378,3 +378,5 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-11-30 03:50 UTC | 148 | Portal: Liderazgo (Dojo) en Mis indicadores | Dojo IA 20/20 · validar 435/435 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 04:50 UTC | 149 | Portal: «toca repasar» a los 7 días | Dojo IA 20/20 · validar 436/436 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 05:50 UTC | 150 | Portal: medalla «Todo en meta» | Dojo IA 20/20 · validar 437/437 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-11-30 06:58 UTC | 151 | Dojo: autoevaluación antes del debrief | Dojo IA 20/20 · validar 438/438 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-11-30 06:58 UTC | 153 | Avatar de respaldo más humano (skill design-critique) | Dojo IA 20/20 · validar 438/438 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
