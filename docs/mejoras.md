@@ -390,3 +390,7 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-11-30 14:58 UTC | 152 | Dojo: «🔁 Intentar de nuevo ahora» al reprobar | Dojo IA 20/20 · validar 440/440 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 18:30 UTC | 155 | Dojo: «Intento anterior N → ahora M» al reintentar | Dojo IA 20/20 · validar 448/448 (446 en corrida completa + 2 de Universidad Dicka re-corridas tras agregar Aa e Inicio) · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 18:30 UTC | 157 | Texturas de Construyendo Líderes (pedido del usuario) | mismas pruebas · prueba nueva #157 · capturas 1280/390 OK | ✅ |
+| 2026-11-30 20:45 UTC | 156 | Montacargas: borde rojo y aviso a menos de 1 m (capturas 1280/390 OK) | Dojo IA 20/20 · validar 453/453 · prueba nueva #156 · 0 errores de consola · privacidad OK | ✅ |
+| 2026-11-30 20:45 UTC | 158 | Dojo: Ricardo montado en el montacargas del video | Dojo IA 20/20 · validar 453/453 · prueba nueva #158 · 0 errores de consola · privacidad OK | ✅ |
+| 2026-11-30 20:45 UTC | 159 | Dojo: voz neuronal opcional (ElevenLabs) y ritmo natural | Dojo IA 20/20 · validar 453/453 · prueba nueva #159 · 0 errores de consola · privacidad OK | ✅ |
+| 2026-11-30 20:45 UTC | 160 | Dojo: Ricardo ya no se dobla al hablar | Dojo IA 20/20 · validar 453/453 · prueba nueva #160 · 0 errores de consola · privacidad OK | ✅ |
