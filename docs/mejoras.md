@@ -178,6 +178,9 @@ Estado: ⬜ pendiente · 🔨 en curso · ✅ en PR · 🚀 publicada
 | 148 | Mejora del portal | Continuidad de #142-145 (liderazgo medido igual) | «Mis indicadores» suma «Liderazgo» con tu mejor puntaje del Dojo de Mando contra la meta de 80 | Ver liderazgo junto a la operación | ✅ |
 | 149 | Mejora del portal | Investigación 2026-11-30 (Gartner: la práctica frecuente acorta el tiempo a productividad; repaso espaciado) | Si un indicador no lo practicas hace 7 días o más, aparece «⏰ toca repasar» junto a la fecha | Que el conocimiento no se oxide | ✅ |
 | 150 | Mejora del portal | Investigación 2026-11-30 (WarehouseGame de Mecalux: medallas y comparación) | Medalla «🏅 Todo en meta» en «Mis indicadores» cuando tienes 4 o más indicadores medidos y todos en meta | Reconocer el logro completo | ✅ |
+| 151 | Mejora del Dojo de Mando | Investigación 2026-11-30 (Synthesia Roleplays: el coach pide reflexionar antes de mostrar la calificación) | En «Dos semanas después…» se pregunta «¿cómo crees que te fue?» (Mal/Regular/Bien) y el debrief compara tu percepción con la calificación; esa pantalla ya no se salta sola | Autoconciencia del líder | ✅ |
+| 152 | Mejora del Dojo de Mando | Investigación 2026-11-30 (Crucial Learning: repetir la conversación después de la retroalimentación) | En el aviso «Te faltaron N puntos» va el botón «🔁 Intentar de nuevo ahora» | Practicar justo después del feedback | ⬜ |
+| 153 | Mejora de avatares (pedido del usuario) | Crítica de diseño con la skill design:design-critique sobre capturas del Dojo | Avatar de respaldo (el que se ve si el modelo realista no carga, en Dojo, Montacargas y Turno seguro 3D): sin el barboquejo negro que parecía rayas en las mejillas, forro del casco más claro, chaleco de malla fina (antes parecía de lunares) y torso menos ovalado | Personajes más humanos y legibles en celular | ✅ |
 
 Pendientes que requieren decisión del usuario (no se hacen solos): tablero central con consentimiento (F3-01), voz de pago (F3-03), facilitador humano (F3-04), calibración con evaluadores de RH (F2-07).
 
@@ -375,3 +378,5 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-11-30 03:50 UTC | 148 | Portal: Liderazgo (Dojo) en Mis indicadores | Dojo IA 20/20 · validar 435/435 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 04:50 UTC | 149 | Portal: «toca repasar» a los 7 días | Dojo IA 20/20 · validar 436/436 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 05:50 UTC | 150 | Portal: medalla «Todo en meta» | Dojo IA 20/20 · validar 437/437 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-11-30 06:58 UTC | 151 | Dojo: autoevaluación antes del debrief | Dojo IA 20/20 · validar 439/439 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-11-30 06:58 UTC | 153 | Avatar de respaldo más humano (skill design-critique) | Dojo IA 20/20 · validar 439/439 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |

@@ -18,7 +18,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
 (async () => {
   const { chromium } = require('playwright');
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
-  { const skip = () => { try { sessionStorage.setItem('dicka_id_skip', '1'); } catch (e) { } }; const nc = b.newContext.bind(b), np = b.newPage.bind(b);
+  { const skip = () => { try { sessionStorage.setItem('dicka_id_skip', '1'); } catch (e) { } }; const LA = { args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] }; var real = null; const nc = async (o) => { if (real && !real.isConnected()) real = null; if (!real) real = await chromium.launch(LA); try { return await real.newContext(o); } catch (e) { real = await chromium.launch(LA); return real.newContext(o); } };
     b.newContext = async (o) => { const id = o && o.conId; if (o) { o = { ...o }; delete o.conId; } const c = await nc(o); if (!id) await c.addInitScript(skip); return c; }; b.newPage = async (o) => { const c = await b.newContext(o); const pg = await c.newPage(); return pg; }; }
   const url = f => 'file://' + path.join(ROOT, f);
 
@@ -107,6 +107,20 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
     ok('Dojo de Mando', '#144 al reprobar dice cuántos puntos faltaron y qué decisión restó más (y al aprobar no)', !!(bad.r && bad.r.f && bad.r.f.n == 80 - bad.r.s && /Te faltaron \d+ puntos/.test(bad.r.f.t) && /DECISIÓN \d DE \d · opción [ABC]/.test(bad.r.f.t)) && !!(good.r && good.r.f === null), JSON.stringify(bad.r && bad.r.f) + ' / ' + JSON.stringify(good.r && good.r.f));
     ok('Dojo de Mando', 'ruta C-A-A (evitar y ceder) no aprueba', !!(bad.r && !bad.r.ok), bad.r ? bad.r.s + '/100' : 'sin reporte');
     ok('Dojo de Mando', 'sin errores de ejecución', !good.e.length && !bad.e.length, good.e[0] || bad.e[0] || ''); }
+  // #151 Dojo de Mando: antes del debrief pregunta «¿cómo crees que te fue?» y luego compara tu percepción con la calificación
+  { const q = await b.newPage({ viewport: { width: 1000, height: 700 } }); const e = []; q.on('pageerror', x => e.push(x.message)); await q.goto(url('juegos/dojo-de-mando.html')); await q.waitForTimeout(800);
+    const r = await q.evaluate(async () => { const C = s => { const el = document.querySelector(s); if (el && el.offsetParent !== null) { el.click(); return true; } return false; }; const w = ms => new Promise(r => setTimeout(r, ms));
+      document.getElementById('pnom').value = 'Prueba'; document.getElementById('pape').value = 'Auto'; document.getElementById('pnum').value = '12346'; C('#goBtn'); C('#sc_mejor'); C('#bNext'); C('#bNext'); C('#bNext'); await w(400); if (typeof endIncident === 'function') endIncident(); await w(700);
+      let vio = false; for (const i of [2, 0, 0]) { document.querySelectorAll('.opt')[i].click(); await w(50); C('#talk .next'); await w(50); for (let k = 0; k < 6; k++) { if (C('.autoBtn[data-v="bien"]')) vio = true; if (!C('#evOk')) break; await w(50); } }
+      const x = document.getElementById('autoCmp'); return { vio, cmp: x ? x.textContent : null, ok: window.REPORT && REPORT.ok }; });
+    ok('Dojo de Mando', '#151 pregunta cómo crees que te fue y compara tu percepción con la calificación', r.vio && r.ok === false && /Tú pensabas que te fue bien/.test(r.cmp || '') && /Te calificaste más alto/.test(r.cmp || '') && !e.length, JSON.stringify(r) + (e[0] || '')); await q.close(); }
+  // #153 Avatar de respaldo (cuando el modelo realista no carga): sin barboquejo cruzando la cara y chaleco de malla fina
+  { const q = await b.newPage({ viewport: { width: 900, height: 700 } }); const e = []; q.on('pageerror', x => e.push(x.message)); await q.route(/\.glb/, r => r.abort()); await q.goto(url('juegos/dojo-de-mando.html')); await q.waitForTimeout(800);
+    const r = await q.evaluate(async () => { const C = s => { const el = document.querySelector(s); if (el && el.offsetParent !== null) { el.click(); return true; } return false; }; const w = ms => new Promise(r => setTimeout(r, ms));
+      document.getElementById('pnom').value = 'Prueba'; document.getElementById('pape').value = 'Avatar'; document.getElementById('pnum').value = '12347'; C('#goBtn'); C('#sc_mejor'); C('#bNext'); C('#bNext'); C('#bNext'); await w(400); if (typeof endIncident === 'function') endIncident(); await w(1500);
+      const a = AV.ricardo, cs = a && a.proc && a.proc.getObjectByName('chinStrap'); const c = drawHeight('mesh', 32).getContext('2d').getImageData(0, 0, 32, 32).data; let mn = 255, mx = 0; for (let i = 0; i < c.length; i += 4) { mn = Math.min(mn, c[i]); mx = Math.max(mx, c[i]); }
+      return { proc: !!(a && a.proc), barboquejo: cs ? cs.visible : null, contraste: mx - mn }; });
+    ok('Avatares', '#153 avatar de respaldo sin rayas en la cara (barboquejo oculto) y chaleco de malla fina de bajo contraste', r.proc && r.barboquejo === false && r.contraste <= 60 && !e.length, JSON.stringify(r) + (e[0] || '')); await q.close(); }
   // Dojo de Mando: operadores y sindicato gesticulan al hablar (no solo el personal de oficina)
   { const q = await b.newPage({ viewport: { width: 1000, height: 700 } }); const e = []; q.on('pageerror', x => e.push(x.message)); await q.goto(url('juegos/dojo-de-mando.html')); await q.waitForTimeout(1500);
     await q.evaluate(() => { const C = s => { const el = document.querySelector(s); if (el && el.offsetParent !== null) el.click(); }; document.getElementById('pnom').value = 'Prueba'; document.getElementById('pape').value = 'Dojo'; document.getElementById('pnum').value = '12345'; C('#goBtn'); C('#sc_mejor'); C('#bNext'); C('#bNext'); C('#bNext'); setTimeout(() => { if (typeof endIncident === 'function') endIncident(); }, 400); });
@@ -354,6 +368,12 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
   { const lv = await p.evaluate(() => { const set = a => { openDiag(); a.forEach((v, i) => document.querySelector(`input[name=dg${i}][value="${v}"]`).checked = true); evalDiag(); const r = document.getElementById('rNivel').value; closeDiag(); return r; };
       return [set([0, 0, 0, 0, 1]), set([1, 1, 1, 0, 1]), set([2, 1, 1, 1, 1]), set([2, 0, 1, 1, 1])]; });
     ok('Montacargas', 'diagnóstico inicial sugiere nivel', lv.join() === 'principiante,intermedio,certificacion,intermedio', lv.join()); await p.evaluate(() => { document.getElementById('rNivel').value = 'intermedio'; }); }
+  // tráfico: si los avatares cargaron, debe haber movimiento sin atascos
+  const traf = await p.evaluate(() => { if (!NPC.forks.length) return null; const snap = () => NPC.forks.map(f => f.x.toFixed(1) + ',' + f.z.toFixed(1)).join('|');
+    const a = snap(); for (let i = 0; i < 2000; i++) updateTraffic(0.05); const b = snap(); for (let i = 0; i < 2000; i++) updateTraffic(0.05); return { mov: a !== b && b !== snap() }; });
+  ok('Tráfico', 'montacargas NPC sin atascos', traf ? traf.mov : true, traf ? '' : 'omitido: los avatares no cargaron en este entorno');
+  ok('Simulador', 'sin errores de ejecución', !errs.length, errs[0] || '');
+  await p.close(); // libera el 3D del simulador: dejarlo corriendo toda la suite tumbaba Chromium
   // Dojo de Mando: micrófono robusto — errores de red, sin micrófono y voz "atorada" (Edge) se manejan con aviso y opción de escribir; el dictado llega a la plática
   { const bm = await chromium.launch(); const mk = async (mode, stuck) => { const ctx = await bm.newContext({ viewport: { width: 1000, height: 800 } }); await ctx.addInitScript(([mode, stuck]) => {
         class FakeSR { constructor() { this.lang = ''; } start() { window.__st = (window.__st || 0) + 1; setTimeout(() => { if (mode === 'ok') { if (window.__sr1) return; window.__sr1 = 1; this.onresult && this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: '¿qué pasó con el embarque?' }], { isFinal: true })] }); } else { this.onerror && this.onerror({ error: mode }); } setTimeout(() => this.onend && this.onend(), 30); }, 40); } abort() { } stop() { } }
@@ -1148,12 +1168,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
     await q.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); for (let i = 0; i < 8; i++) { decide(L[idx].t); await w(560); next(); } }); await q.waitForTimeout(1200);
     const r = await q.evaluate(() => ({ res: !!document.getElementById('dkExamRes'), n: (window.DK_EXAM || {}).n })); await cx.close();
     ok('Modo examen', '#52 casilla, cronómetro por caso y tiempos (total, promedio, más lento) en el resultado', !!box && /Caso 1/.test(pill) && r.res && r.n === 8 && !e.length, JSON.stringify({ pill, ...r }) + (e[0] || '')); }
-  // tráfico: si los avatares cargaron, debe haber movimiento sin atascos
-  const traf = await p.evaluate(() => { if (!NPC.forks.length) return null; const snap = () => NPC.forks.map(f => f.x.toFixed(1) + ',' + f.z.toFixed(1)).join('|');
-    const a = snap(); for (let i = 0; i < 2000; i++) updateTraffic(0.05); const b = snap(); for (let i = 0; i < 2000; i++) updateTraffic(0.05); return { mov: a !== b && b !== snap() }; });
-  ok('Tráfico', 'montacargas NPC sin atascos', traf ? traf.mov : true, traf ? '' : 'omitido: los avatares no cargaron en este entorno');
-  ok('Simulador', 'sin errores de ejecución', !errs.length, errs[0] || '');
-  await b.close();
+  await b.close(); if (real) await real.close().catch(() => { });
 
   // Reporte
   const fallas = res.filter(r => !r.pasa); let area = '';

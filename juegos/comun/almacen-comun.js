@@ -1225,7 +1225,7 @@ function heightToNormal(heightCanvas, strength = 2.0) { const sz = heightCanvas.
 function drawHeight(kind, size = 256) { const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'); x.fillStyle = '#808080'; x.fillRect(0, 0, size, size); x.lineWidth = 1;
           if (kind === 'twill') { for (let i = -size; i < size * 2; i += 4) { x.strokeStyle = 'rgba(255,255,255,.30)'; x.beginPath(); x.moveTo(i, 0); x.lineTo(i + size, size); x.stroke(); x.strokeStyle = 'rgba(0,0,0,.22)'; x.beginPath(); x.moveTo(i + 2, 0); x.lineTo(i + 2 + size, size); x.stroke(); } }
           else if (kind === 'weave') { for (let i = 0; i < size; i += 3) { x.strokeStyle = 'rgba(255,255,255,.22)'; x.beginPath(); x.moveTo(i, 0); x.lineTo(i, size); x.stroke(); x.strokeStyle = 'rgba(0,0,0,.18)'; x.beginPath(); x.moveTo(0, i + 1); x.lineTo(size, i + 1); x.stroke(); } }
-          else if (kind === 'mesh') { x.fillStyle = '#b8b8b8'; x.fillRect(0, 0, size, size); x.fillStyle = '#3a3a3a'; for (let j = 0; j < size; j += 8) for (let i = 0; i < size; i += 8) { x.beginPath(); x.arc(i + 4, j + 4, 2.1, 0, 6.2832); x.fill(); } }
+          else if (kind === 'mesh') { x.fillStyle = '#b4b4b4'; x.fillRect(0, 0, size, size); x.fillStyle = '#8c8c8c'; for (let j = 0; j < size; j += 5) for (let i = 0; i < size; i += 5) { x.beginPath(); x.arc(i + 2.5, j + 2.5, 1.1, 0, 6.2832); x.fill(); } }
           else if (kind === 'leather') { for (let n = 0; n < 2600; n++) { const r = 1 + Math.random() * 2.2; x.fillStyle = `rgba(${Math.random() > .5 ? 255 : 0},${Math.random() > .5 ? 255 : 0},255,.05)`; x.beginPath(); x.arc(Math.random() * size, Math.random() * size, r, 0, 6.2832); x.fill(); } }
           return c; }
 
@@ -1274,14 +1274,14 @@ function buildBody(look, opts, FD) {
             if (opts.seated) { hip.rotation.x = -1.5; knee.rotation.x = 1.45; } });
 
           // ---- Torso torneado + pelvis + cinturón ----
-          const perfil = []; for (let i = 0; i <= Math.round(18 * FD); i++) { const t = i / Math.round(18 * FD); const r = (0.215 - 0.06 * Math.pow(t - 0.28, 2) * 6 + (t > 0.85 ? (t - 0.85) * 0.25 : 0)) * bodyScale; perfil.push(new THREE.Vector2(Math.max(0.13, r) * (t < 0.04 ? 0.75 : 1), t * 0.56)); }
+          const perfil = []; for (let i = 0; i <= Math.round(18 * FD); i++) { const t = i / Math.round(18 * FD); const r = (0.215 - 0.06 * Math.pow(t - 0.28, 2) * 3.4 + (t > 0.85 ? (t - 0.85) * 0.25 : 0)) * bodyScale; perfil.push(new THREE.Vector2(Math.max(0.13, r) * (t < 0.04 ? 0.75 : 1), t * 0.56)); }
           const torso = new THREE.Mesh(new THREE.LatheGeometry(perfil, Math.round(24 * FD)), shirt); torso.position.y = hipY - 0.03; torso.scale.set(1, 1, 0.64); body.add(torso);
           const pelvis = new THREE.Mesh(new THREE.SphereGeometry(.2 * bodyScale, Math.round(18 * FD), Math.round(12 * FD)), pants); pelvis.scale.set(1, .55, .65); pelvis.position.y = hipY - .03; body.add(pelvis);
           const belt = new THREE.Mesh(new THREE.TorusGeometry(.20 * bodyScale, .016, Math.round(8 * FD), Math.round(28 * FD)), M(0x1a1a1a)); belt.rotation.x = Math.PI / 2; belt.position.y = hipY + 0.03; belt.scale.set(1, .66, 1); body.add(belt);
           const buckle = new THREE.Mesh(new THREE.BoxGeometry(.04, .03, .012), M(0x9a9a9a, { metalness: .8, roughness: .3 })); buckle.position.set(0, hipY + .03, .135 * bodyScale); body.add(buckle);
 
           // ---- Chaleco torneado con bandas curvas ----
-          const vperf = []; for (let i = 0; i <= Math.round(12 * FD); i++) { const t = i / Math.round(12 * FD); vperf.push(new THREE.Vector2((0.232 - 0.045 * Math.pow(t - 0.3, 2) * 5) * bodyScale, 0.05 + t * 0.50)); }
+          const vperf = []; for (let i = 0; i <= Math.round(12 * FD); i++) { const t = i / Math.round(12 * FD); vperf.push(new THREE.Vector2((0.232 - 0.045 * Math.pow(t - 0.3, 2) * 2.6) * bodyScale, 0.05 + t * 0.50)); }
           const vestM = new THREE.Mesh(new THREE.LatheGeometry(vperf, Math.round(26 * FD), Math.PI * 0.07, Math.PI * 0.86), vest); vestM.position.y = hipY - 0.03; vestM.scale.set(1, 1, 0.68); body.add(vestM);
           const vestB = vestM.clone(); vestB.rotation.y = Math.PI; body.add(vestB);
           const vestS1 = new THREE.Mesh(new THREE.LatheGeometry(vperf, Math.round(8 * FD), Math.PI * 0.93, Math.PI * 0.14), vest); vestS1.position.y = hipY - .03; vestS1.scale.set(1, 1, .68); body.add(vestS1); const vestS2 = vestS1.clone(); vestS2.rotation.y = Math.PI; body.add(vestS2);
@@ -1345,8 +1345,8 @@ function buildBody(look, opts, FD) {
               for (let r = -1; r <= 1; r++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(.128, .006, Math.round(6 * FD), Math.round(24 * FD), Math.PI), helmetMat); rib.position.set(r * .04, .04, 0); rib.rotation.y = Math.PI / 2; rib.scale.set(1, .82, 1); head.add(rib); }
               const brim = new THREE.Mesh(new THREE.TorusGeometry(.14, .012, Math.round(8 * FD), Math.round(36 * FD)), helmetMat); brim.rotation.x = Math.PI / 2; brim.position.y = .04; head.add(brim);
               const peak = new THREE.Mesh(new THREE.SphereGeometry(.09, Math.round(16 * FD), Math.round(8 * FD)), helmetMat); peak.scale.set(1.1, .12, .9); peak.position.set(0, .04, .16); head.add(peak);
-              const inner = new THREE.Mesh(new THREE.SphereGeometry(.128, Math.round(16 * FD), Math.round(16 * FD), 0, Math.PI * 2, 0, Math.PI / 2), M(0x2b2b2b, { side: THREE.BackSide })); inner.position.y = .04; inner.scale.set(1, .82, 1.05); head.add(inner);
-              const chinStrap = new THREE.Mesh(new THREE.TorusGeometry(.10, .004, Math.round(6 * FD), Math.round(20 * FD), Math.PI), M(0x222222)); chinStrap.position.set(0, -.05, 0); chinStrap.rotation.set(Math.PI / 2 - .3, 0, 0); head.add(chinStrap);
+              const inner = new THREE.Mesh(new THREE.SphereGeometry(.128, Math.round(16 * FD), Math.round(16 * FD), 0, Math.PI * 2, 0, Math.PI / 2), M(0x6b6f76, { side: THREE.BackSide })); inner.position.y = .04; inner.scale.set(1, .82, 1.05); head.add(inner);
+              const chinStrap = new THREE.Mesh(new THREE.TorusGeometry(.10, .004, Math.round(6 * FD), Math.round(20 * FD), Math.PI), M(0x222222)); chinStrap.position.set(0, -.05, 0); chinStrap.rotation.set(Math.PI / 2 - .3, 0, 0); chinStrap.name = 'chinStrap'; chinStrap.visible = false; head.add(chinStrap);
               if (look.glasses) { const lens = new THREE.Mesh(new THREE.CylinderGeometry(.118, .118, .032, Math.round(24 * FD), 1, true, -Math.PI * .42, Math.PI * .84), lensMat); lens.position.set(0, .012, -.01); head.add(lens); [-1, 1].forEach(sd => { const temple = capsule(.003, .003, .11, frameMat, 6); temple.position.set(sd * .105, .015, .1); temple.rotation.x = Math.PI / 2; head.add(temple); }); }
   
             return head; };
