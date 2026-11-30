@@ -368,6 +368,12 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
   { const lv = await p.evaluate(() => { const set = a => { openDiag(); a.forEach((v, i) => document.querySelector(`input[name=dg${i}][value="${v}"]`).checked = true); evalDiag(); const r = document.getElementById('rNivel').value; closeDiag(); return r; };
       return [set([0, 0, 0, 0, 1]), set([1, 1, 1, 0, 1]), set([2, 1, 1, 1, 1]), set([2, 0, 1, 1, 1])]; });
     ok('Montacargas', 'diagnóstico inicial sugiere nivel', lv.join() === 'principiante,intermedio,certificacion,intermedio', lv.join()); await p.evaluate(() => { document.getElementById('rNivel').value = 'intermedio'; }); }
+  // tráfico: si los avatares cargaron, debe haber movimiento sin atascos
+  const traf = await p.evaluate(() => { if (!NPC.forks.length) return null; const snap = () => NPC.forks.map(f => f.x.toFixed(1) + ',' + f.z.toFixed(1)).join('|');
+    const a = snap(); for (let i = 0; i < 2000; i++) updateTraffic(0.05); const b = snap(); for (let i = 0; i < 2000; i++) updateTraffic(0.05); return { mov: a !== b && b !== snap() }; });
+  ok('Tráfico', 'montacargas NPC sin atascos', traf ? traf.mov : true, traf ? '' : 'omitido: los avatares no cargaron en este entorno');
+  ok('Simulador', 'sin errores de ejecución', !errs.length, errs[0] || '');
+  await p.close(); // libera el 3D del simulador: dejarlo corriendo toda la suite tumbaba Chromium
   // Dojo de Mando: micrófono robusto — errores de red, sin micrófono y voz "atorada" (Edge) se manejan con aviso y opción de escribir; el dictado llega a la plática
   { const bm = await chromium.launch(); const mk = async (mode, stuck) => { const ctx = await bm.newContext({ viewport: { width: 1000, height: 800 } }); await ctx.addInitScript(([mode, stuck]) => {
         class FakeSR { constructor() { this.lang = ''; } start() { window.__st = (window.__st || 0) + 1; setTimeout(() => { if (mode === 'ok') { if (window.__sr1) return; window.__sr1 = 1; this.onresult && this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: '¿qué pasó con el embarque?' }], { isFinal: true })] }); } else { this.onerror && this.onerror({ error: mode }); } setTimeout(() => this.onend && this.onend(), 30); }, 40); } abort() { } stop() { } }
@@ -1162,11 +1168,6 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
     await q.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); for (let i = 0; i < 8; i++) { decide(L[idx].t); await w(560); next(); } }); await q.waitForTimeout(1200);
     const r = await q.evaluate(() => ({ res: !!document.getElementById('dkExamRes'), n: (window.DK_EXAM || {}).n })); await cx.close();
     ok('Modo examen', '#52 casilla, cronómetro por caso y tiempos (total, promedio, más lento) en el resultado', !!box && /Caso 1/.test(pill) && r.res && r.n === 8 && !e.length, JSON.stringify({ pill, ...r }) + (e[0] || '')); }
-  // tráfico: si los avatares cargaron, debe haber movimiento sin atascos
-  const traf = await p.evaluate(() => { if (!NPC.forks.length) return null; const snap = () => NPC.forks.map(f => f.x.toFixed(1) + ',' + f.z.toFixed(1)).join('|');
-    const a = snap(); for (let i = 0; i < 2000; i++) updateTraffic(0.05); const b = snap(); for (let i = 0; i < 2000; i++) updateTraffic(0.05); return { mov: a !== b && b !== snap() }; });
-  ok('Tráfico', 'montacargas NPC sin atascos', traf ? traf.mov : true, traf ? '' : 'omitido: los avatares no cargaron en este entorno');
-  ok('Simulador', 'sin errores de ejecución', !errs.length, errs[0] || '');
   await b.close(); if (real) await real.close().catch(() => { });
 
   // Reporte
