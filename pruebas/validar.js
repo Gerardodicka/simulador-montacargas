@@ -30,7 +30,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
     ok('Carga', `${f} · ${vp.n}`, !errs.length && !hs, errs[0] || (hs ? 'desplazamiento horizontal' : '')); await p.close(); }
 
   // 3 · Simulador
-  const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const bSim = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] }); const p = await (await bSim.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); await p.addInitScript(() => { try { sessionStorage.setItem('dicka_id_skip', '1'); } catch (e) { } }); const errs = [];   // navegador propio: si el 3D del simulador tumba Chromium no arrastra al resto p.on('pageerror', e => errs.push(e.message));
   await p.goto(url('juegos/simulador-montacarga.html')); await p.waitForTimeout(1500);
   await p.evaluate(() => { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById('simulatorScreen').classList.add('active'); initSimulator(); });
   await p.waitForTimeout(6000);
@@ -393,7 +393,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
     const a = snap(); for (let i = 0; i < 2000; i++) updateTraffic(0.05); const b = snap(); for (let i = 0; i < 2000; i++) updateTraffic(0.05); return { mov: a !== b && b !== snap() }; });
   ok('Tráfico', 'montacargas NPC sin atascos', traf ? traf.mov : true, traf ? '' : 'omitido: los avatares no cargaron en este entorno');
   ok('Simulador', 'sin errores de ejecución', !errs.length, errs[0] || '');
-  await p.close(); // libera el 3D del simulador: dejarlo corriendo toda la suite tumbaba Chromium
+  await bSim.close(); // libera el 3D del simulador: dejarlo corriendo toda la suite tumbaba Chromium
   // Dojo de Mando: micrófono robusto — errores de red, sin micrófono y voz "atorada" (Edge) se manejan con aviso y opción de escribir; el dictado llega a la plática
   { const bm = await chromium.launch(); const mk = async (mode, stuck) => { const ctx = await bm.newContext({ viewport: { width: 1000, height: 800 } }); await ctx.addInitScript(([mode, stuck]) => {
         class FakeSR { constructor() { this.lang = ''; } start() { window.__st = (window.__st || 0) + 1; setTimeout(() => { if (mode === 'ok') { if (window.__sr1) return; window.__sr1 = 1; this.onresult && this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: '¿qué pasó con el embarque?' }], { isFinal: true })] }); } else { this.onerror && this.onerror({ error: mode }); } setTimeout(() => this.onend && this.onend(), 30); }, 40); } abort() { } stop() { } }
