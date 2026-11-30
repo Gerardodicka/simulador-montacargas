@@ -30,7 +30,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
     ok('Carga', `${f} · ${vp.n}`, !errs.length && !hs, errs[0] || (hs ? 'desplazamiento horizontal' : '')); await p.close(); }
 
   // 3 · Simulador
-  const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const bSim = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] }); const p = await (await bSim.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); await p.addInitScript(() => { try { sessionStorage.setItem('dicka_id_skip', '1'); } catch (e) { } }); const errs = [];   // navegador propio: si el 3D del simulador tumba Chromium no arrastra al resto p.on('pageerror', e => errs.push(e.message));
   await p.goto(url('juegos/simulador-montacarga.html')); await p.waitForTimeout(1500);
   await p.evaluate(() => { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById('simulatorScreen').classList.add('active'); initSimulator(); });
   await p.waitForTimeout(6000);
@@ -116,6 +116,23 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
     await Promise.all([q.waitForNavigation({ timeout: 15000 }).catch(() => { }), q.evaluate(() => document.getElementById('retryNow').click())]); await q.waitForTimeout(1500);
     const r2 = await q.evaluate(() => ({ sim: !document.getElementById('sim').classList.contains('hidden'), brief: document.getElementById('brief').classList.contains('hidden'), nom: document.getElementById('pnom').value, flag: sessionStorage.getItem('dicka_dojo_auto') }));
     ok('Dojo de Mando', '#152 al reprobar, «🔁 Intentar de nuevo ahora» (letra ≥ 17 px) vuelve directo al piso con tu nombre', r1.ok === false && r1.btn && r1.fs >= 17 && r2.sim && r2.brief && r2.nom === 'Prueba' && r2.flag === null && !e.length, JSON.stringify([r1, r2]) + (e[0] || '')); await q.close(); }
+  // #155 Dojo de Mando: al reintentar, el resultado muestra «Intento anterior N → ahora M» con la diferencia
+  { const q = await b.newPage({ viewport: { width: 1000, height: 700 } }); const e = []; q.on('pageerror', x => e.push(x.message)); await q.goto(url('juegos/dojo-de-mando.html')); await q.waitForTimeout(800);
+    const play = path => q.evaluate(async path => { const C = s => { const el = document.querySelector(s); if (el && el.offsetParent !== null) { el.click(); return true; } return false; }; const w = ms => new Promise(r => setTimeout(r, ms));
+      if (!document.getElementById('brief').classList.contains('hidden') || document.getElementById('sim').classList.contains('hidden')) { document.getElementById('pnom').value = 'Prueba'; document.getElementById('pape').value = 'Progreso'; document.getElementById('pnum').value = '12345'; C('#goBtn'); C('#sc_mejor'); C('#bNext'); C('#bNext'); C('#bNext'); }
+      await w(400); if (typeof endIncident === 'function') endIncident(); await w(700);
+      for (const i of path) { document.querySelectorAll('.opt')[i].click(); await w(50); C('#talk .next'); await w(50); while (C('#evOk')) await w(50); }
+      const g = document.getElementById('progreso'); return { s: window.REPORT && REPORT.score, g: g ? { a: +g.dataset.a, b: +g.dataset.b, t: g.textContent } : null }; }, path);
+    const r1 = await play([2, 0, 0]);
+    await Promise.all([q.waitForNavigation({ timeout: 15000 }).catch(() => { }), q.evaluate(() => document.getElementById('retryNow').click())]); await q.waitForTimeout(1500);
+    const r2 = await play([1, 1, 1]);
+    ok('Dojo de Mando', '#155 al reintentar muestra «Intento anterior N → ahora M ▲ +D» (y no aparece en el primer intento)', r1.g === null && !!r2.g && r2.g.a === r1.s && r2.g.b === r2.s && r2.s > r1.s && new RegExp('▲ \\+' + (r2.s - r1.s)).test(r2.g.t) && !e.length, JSON.stringify([r1, r2]) + (e[0] || '')); await q.close(); }
+  // #157 Construyendo Líderes: el almacén GLB ya no se ve negro (normales + acero mate), andenes con cortina y letreros nítidos
+  { const q = await b.newPage({ viewport: { width: 1280, height: 720 } }); const e = []; q.on('pageerror', x => e.push(x.message)); await q.goto(url('juegos/construyendo-lideres.html'));
+    const okGlb = await q.waitForFunction(() => window.GLB_ALMACEN ? GLB_ALMACEN.ok : (typeof GLB_ALMACEN !== 'undefined' && GLB_ALMACEN.ok), { timeout: 30000 }).then(() => true).catch(() => false);
+    const r = await q.evaluate(() => { const v = []; let cort = 0, prot = 0; escena.traverse(o => { if (!o.isMesh || !o.visible) return; if (/^(COLUMNA_ESTRUCTURAL|MARCO_ANDEN)/.test(o.name)) v.push(!!o.geometry.attributes.normal && o.material.metalness <= 0.3); if (o.name === 'cortina_anden') cort++; if (o.name === 'protector_columna') prot++; });
+      const av = []; escena.traverse(o => { if (/^aviso_m/.test(o.name)) av.push(o.material.map.image.width); }); return { n: v.length, ok: v.every(Boolean), cort, prot, av, let: LETREROS.length }; });
+    ok('Construyendo Líderes', '#157 almacén GLB sin paneles negros (normales y acero mate), 4 andenes con cortina, protectores en columnas y letreros de 1024 px', okGlb && r.n >= 20 && r.ok && r.cort === 4 && r.prot >= 16 && r.av.length === 3 && r.av.every(w => w === 1024) && r.let >= 7 && !e.length, JSON.stringify(r) + (e[0] || '')); await q.close(); }
   // #151 Dojo de Mando: antes del debrief pregunta «¿cómo crees que te fue?» y luego compara tu percepción con la calificación
   { const q = await b.newPage({ viewport: { width: 1000, height: 700 } }); const e = []; q.on('pageerror', x => e.push(x.message)); await q.goto(url('juegos/dojo-de-mando.html')); await q.waitForTimeout(800);
     const r = await q.evaluate(async () => { const C = s => { const el = document.querySelector(s); if (el && el.offsetParent !== null) { el.click(); return true; } return false; }; const w = ms => new Promise(r => setTimeout(r, ms));
@@ -382,7 +399,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
     const a = snap(); for (let i = 0; i < 2000; i++) updateTraffic(0.05); const b = snap(); for (let i = 0; i < 2000; i++) updateTraffic(0.05); return { mov: a !== b && b !== snap() }; });
   ok('Tráfico', 'montacargas NPC sin atascos', traf ? traf.mov : true, traf ? '' : 'omitido: los avatares no cargaron en este entorno');
   ok('Simulador', 'sin errores de ejecución', !errs.length, errs[0] || '');
-  await p.close(); // libera el 3D del simulador: dejarlo corriendo toda la suite tumbaba Chromium
+  await bSim.close(); // libera el 3D del simulador: dejarlo corriendo toda la suite tumbaba Chromium
   // Dojo de Mando: micrófono robusto — errores de red, sin micrófono y voz "atorada" (Edge) se manejan con aviso y opción de escribir; el dictado llega a la plática
   { const bm = await chromium.launch(); const mk = async (mode, stuck) => { const ctx = await bm.newContext({ viewport: { width: 1000, height: 800 } }); await ctx.addInitScript(([mode, stuck]) => {
         class FakeSR { constructor() { this.lang = ''; } start() { window.__st = (window.__st || 0) + 1; setTimeout(() => { if (mode === 'ok') { if (window.__sr1) return; window.__sr1 = 1; this.onresult && this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: '¿qué pasó con el embarque?' }], { isFinal: true })] }); } else { this.onerror && this.onerror({ error: mode }); } setTimeout(() => this.onend && this.onend(), 30); }, 40); } abort() { } stop() { } }

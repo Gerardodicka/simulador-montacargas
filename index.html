@@ -596,8 +596,8 @@ function closePlayer(){ document.getElementById('player').classList.remove('open
 function openExternal(){ if(current) window.open(current.url,'_blank'); }
 
 // ====== Mostrar catálogo al presionar "Elegir simulador" ======
-function showSimuladores(){ const c=document.getElementById('catalogo'); const b=document.getElementById('btnElegir'); if(c.classList.contains('hidden')){ c.classList.remove('hidden'); b.textContent='▲ Ocultar simuladores'; sessionStorage.setItem('dojo_catalogo','1'); setTimeout(()=>document.getElementById('simuladores').scrollIntoView({behavior:'smooth',block:'start'}),60); } else { c.classList.add('hidden'); b.textContent='▶ Elegir simulador'; sessionStorage.removeItem('dojo_catalogo'); } }
-if(sessionStorage.getItem('dojo_catalogo')){ document.getElementById('catalogo').classList.remove('hidden'); document.getElementById('btnElegir').textContent='▲ Ocultar simuladores'; }
+function showSimuladores(){ const c=document.getElementById('catalogo'); const b=document.getElementById('btnElegir')||{}; if(c.classList.contains('hidden')){ c.classList.remove('hidden'); b.textContent='▲ Ocultar simuladores'; sessionStorage.setItem('dojo_catalogo','1'); setTimeout(()=>document.getElementById('simuladores').scrollIntoView({behavior:'smooth',block:'start'}),60); } else { c.classList.add('hidden'); b.textContent='▶ Elegir simulador'; sessionStorage.removeItem('dojo_catalogo'); } }
+if(sessionStorage.getItem('dojo_catalogo')){ document.getElementById('catalogo').classList.remove('hidden'); const bE=document.getElementById('btnElegir'); if(bE) bE.textContent='▲ Ocultar simuladores'; }
 // ====== Administración ======
 let admin=false;
 function toggleAdmin(){
