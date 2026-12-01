@@ -411,3 +411,4 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-12-01 02:50 UTC | 166 | 14 Recorridos 3D: «🏅 Tu mejor puntaje» y nuevo récord | Dojo IA 20/20 · validar 459/459 · prueba nueva #166 (los 14) · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-12-01 03:50 UTC | 167 | Dojo: «🏅 Tu mejor en este escenario» | Dojo IA 20/20 · validar 460/460 · prueba nueva #167 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-12-01 04:50 UTC | 168 | «🏅 Tu mejor puntaje» en 19 juegos más | Dojo IA 20/20 · validar 461/461 · prueba nueva #168 (19 juegos) · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-12-01 05:50 UTC | 169 | Portal: «🔥 Racha de días seguidos» | Dojo IA 20/20 · validar 462/462 (incluye los cambios recientes del Dojo de otra sesión) · prueba nueva #169 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
