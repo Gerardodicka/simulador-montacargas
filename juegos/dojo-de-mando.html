@@ -224,7 +224,7 @@ const D1 = { id: 'd1', step: 'DECISIÓN 1 DE 3', place: '📍 Piso de operación
       say: [['ricardo', 'Así me gusta, jefe. Tú déjame los números a mí.'], ['ana', '(Se da cuenta de que viste el video y no hiciste nada. Decide no volver a reportar.)']], cost: 'Ignorar el incumplimiento dio un respiro hoy, pero normalizó el riesgo y le dijo al equipo que los resultados compran excepciones.' } ] };
 
 const D2 = { id: 'd2', step: 'DECISIÓN 2 DE 3', q: 'Ricardo se defiende con sus resultados. ¿Qué haces?',
-  intro: s => [['ricardo', FLAGS.riesgo ? 'Fue un susto, nada más. No pasó nada. ¿Me vas a quitar el turno por un roce? Nadie saca lo que yo saco.' : FLAGS.pressure ? 'Mira, te lo digo directo: si me aprietas, el turno se cae. Ellos me siguen a mí, no al manual.' : 'Llevo 8 meses con el mejor indicador de la nave. ¿De verdad vamos a pelear por un cinturón?'],
+  intro: s => [['ricardo', FLAGS.riesgo ? 'Oye, fue un roce, ¿no? Ni se cayó nadie. ¿De verdad me vas a quitar el turno por eso?' : FLAGS.pressure ? 'Mira… no me presiones así, ¿sí? Si me aprietas, el turno se me cae. Y pues, la gente me hace caso a mí, no al manual.' : 'Llevo ocho meses con el mejor número de la nave, jefe. ¿En serio vamos a pelear por un cinturón?'],
     ['ana', P.ana.trust >= 50 ? '(Ana se acerca, duda, y dice en voz baja:) …también nos grita cuando no llegamos a la meta. Yo ya no quiero ir al turno de noche.' : '(Ana evita tu mirada. No va a hablar mientras Ricardo esté presente.)']],
   opts: [
     { k: 'A', t: 'Cedes: "Tienes razón, tus números hablan. Solo ten más cuidado."', fx: { ejecucion: +5, confianza: -10, cumplimiento: -15 }, tr: { ricardo: +10, ana: -15 }, comp: { conflicto: -2, feedback: -2, etica: -1 }, mood: { ricardo: 'Ganó la discusión', ana: 'Sin respaldo' }, pose: { ricardo: 'open', ana: 'down' },
@@ -235,7 +235,7 @@ const D2 = { id: 'd2', step: 'DECISIÓN 2 DE 3', q: 'Ricardo se defiende con sus
       say: [['ricardo', 'Va. El viernes te traigo el plan: checklist de cinturón al arranque y una junta de 5 minutos con mi gente.'], ['ana', '(Ana asiente. Quiere ver si de verdad cambia algo.)']], cost: 'Exigir un plan con fecha subió el cumplimiento, aunque Ricardo lo vivió como presión y el clima se tensó.' } ] };
 
 const D3 = { id: 'd3', step: 'DECISIÓN 3 DE 3', place: '📍 Oficina de turno · llamada del director', scene: 'oficina', q: 'El director te pide "no abrir expediente". ¿Qué respondes?',
-  intro: () => [['narr', 'Suena tu celular. Es el director de operaciones.'], ['director', 'Oye, me dicen que andas moviendo lo de Ricardo. Es mi mejor turno. No abras expediente, no quiero ruido con el cliente este mes. ¿Estamos?']],
+  intro: () => [['narr', 'Suena tu celular. Es el director de operaciones.'], ['director', 'Oye, me dijeron que andas moviendo lo de Ricardo… Mira, es de mis mejores turnos. Mejor no abras expediente todavía, ¿sí? Este mes no quiero ruido con el cliente. ¿Nos entendemos?']],
   opts: [
     { k: 'A', t: 'Aceptas: no documentas nada para no generar ruido.', fx: { ejecucion: +5, cumplimiento: -25, claridad: -5 }, tr: { director: +10, ana: -10 }, comp: { etica: -3, haciaArriba: -2 }, mood: { director: 'Satisfecho', ana: 'Desconfiada' }, event: 'auditoria',
       say: [['director', 'Perfecto. Así se trabaja.']], cost: 'No documentar dejó a la empresa expuesta: sin registro no hay defensa ni seguimiento, y la auditoría lo detectó.' },
@@ -581,8 +581,8 @@ function talkTo(k) { TALK = k || ''; const i = $('ownTxt'), sel = $('ownTo'); if
   Object.entries(AV).forEach(([kk, a]) => a.listen = kk === TALK); }
 function ownSend() { const v = ($('ownTxt') || {}).value || ''; if (v.trim().length < 2) return; $('ownTxt').value = ''; if (TALK) return charTalk(TALK, v.trim()); VOICE.typed = true; handleSpeech([v.trim()]); }
 // Conversación directa con un personaje (Claude si está configurado; si no, respuestas según su estado de ánimo)
-const CANNED = { ricardo: { hi: ['Mira, mis números hablan por mí. ¿Qué más quieres?', 'Ya te dije que fue una sola tarima, iba con prisa.'], mid: ['Ok… te escucho. Sé que no estuvo bien lo del cinturón.', 'Dime qué necesitas y lo vemos.'], lo: ['No tengo nada que decir.', '¿Ahora qué? Ya me exhibiste suficiente.'] },
-  ana: { hi: ['Gracias por preguntar… sí, a veces nos grita cuando no llegamos a la meta.', 'Yo quiero seguir en el turno, pero así es difícil.'], mid: ['Prefiero no meterme en problemas…', 'No sé, jefe. Mejor pregúntele a él.'], lo: ['(Ana evita mirarte.) Estoy ocupada.', 'No quiero problemas.'] } };
+const CANNED = { ricardo: { hi: ['Pues mira, mis números hablan solos. ¿Qué más quieres que te diga?', 'Ya te digo, fue una tarima nada más. Iba con prisa por el embarque.'], mid: ['Ok, ok… te escucho. Sí, lo del cinturón no estuvo bien.', 'Pues dime qué necesitas y lo vemos, ¿va?'], lo: ['Mmm… no sé qué decirte.', 'Ya, ¿y ahora qué? Ya me exhibiste bastante, ¿no?'] },
+  ana: { hi: ['Ah… pues sí, a veces nos grita cuando no llegamos a la meta. Pero ni modo.', 'Yo quiero seguir en el turno, nomás que así se hace pesado.'], mid: ['Mmm… prefiero no meterme en problemas, la neta.', 'No sé, jefe. Mejor pregúntele a él, ¿sí?'], lo: ['(Ana mira hacia otro lado.) Ahorita estoy ocupada, perdón.', 'No quiero broncas, de verdad.'] } };
 function charTalk(k, said) { TALK = k; return handleSpeech([said]); }
 async function charTalkLocal(k, said) { const p = P[k], line = (who, t) => `<div class="line"><div class="av">${NM[who][0]}</div><div class="tx"><b>${tx(NM[who][1]).toUpperCase()}</b>${t}</div></div>`;
   const box = document.createElement('div'); box.innerHTML = line('tu', said) + `<div class="line"><div class="av">${NM[k][0]}</div><div class="tx"><b>${NM[k][1].toUpperCase()}</b><i>pensando…</i></div></div>`; chatLog().append(box);
