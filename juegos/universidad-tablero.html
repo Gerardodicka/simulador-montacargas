@@ -188,6 +188,7 @@
       </label>
       <button type="button" id="mx-cargar" style="background:#2e9e5b;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer">Cargar</button>
       <button type="button" id="csv-plantilla" style="padding:9px 14px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;font-weight:700;cursor:pointer">Descargar plantilla</button>
+      <button type="button" id="mx-olvidar" style="padding:9px 14px;background:transparent;color:#fff;border:1px dashed rgba(255,255,255,.4);border-radius:10px;cursor:pointer">Olvidar matriz guardada</button>
       <label>Número de empleado
         <span style="display:flex;gap:8px">
           <input id="mx-num" type="text" inputmode="numeric" placeholder="Ej. 10457" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:9px 10px;font-size:14px;min-width:160px">
@@ -418,6 +419,7 @@
         ws['!ref'] = XLSX.utils.encode_range(rango);
         const filas = XLSX.utils.sheet_to_json(ws, { defval: '' });
         procesarMatriz(filas);
+        guardarMatriz(f.name, filas);
       } catch (err) { document.getElementById('mx-msg').textContent = 'No se pudo leer el archivo: ' + (err && err.message ? err.message : err); }
     };
     r.readAsArrayBuffer(f);
@@ -458,6 +460,23 @@
     if (MX.filas || PERSONAL.length) { out.innerHTML = '<p class="sub">No hay registros para el número ' + num + ' en lo cargado.</p>'; return; }
     out.innerHTML = '<p class="sub">Primero carga la matriz o el listado de personal (archivo .xlsx o .csv) y luego busca el número.</p>';
   }
+  // Recordar la última matriz cargada en ESTE navegador (no se comparte con otros equipos)
+  const CLAVE_MATRIZ = 'dicka-matriz-2026';
+  function guardarMatriz(nombre, filas) {
+    try { localStorage.setItem(CLAVE_MATRIZ, JSON.stringify({ nombre: nombre, fecha: new Date().toISOString(), filas: filas })); } catch (e) { /* sin espacio o bloqueado: solo no se recuerda */ }
+  }
+  (function restaurarMatriz() {
+    let g = null;
+    try { g = JSON.parse(localStorage.getItem(CLAVE_MATRIZ) || 'null'); } catch (e) { g = null; }
+    if (!g || !Array.isArray(g.filas) || !g.filas.length) return;
+    g.filas.forEach(fila => Object.keys(fila).forEach(k => { const v = fila[k]; if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(v)) fila[k] = new Date(v); }));
+    procesarMatriz(g.filas);
+    document.getElementById('mx-msg').textContent = 'Matriz recordada de tu última carga (' + g.nombre + ', ' + new Date(g.fecha).toLocaleDateString('es-MX') + '). ' + document.getElementById('mx-msg').textContent;
+  })();
+  document.getElementById('mx-olvidar').addEventListener('click', () => {
+    try { localStorage.removeItem(CLAVE_MATRIZ); } catch (e) {}
+    location.reload();
+  });
   document.getElementById('mx-buscar').addEventListener('click', buscarMatriz);
   document.getElementById('mx-num').addEventListener('keydown', e => { if (e.key === 'Enter') buscarMatriz(); });
 </script>
