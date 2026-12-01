@@ -1659,7 +1659,7 @@ function actEvent(ev) { const a = ACTS[actIdx]; if (!a) return; if (a.type === '
 
 function showChecklist() {
             const sp = spec(); CK = CK_COMMON.concat(CK_BY_TYPE[sp.type] || []);
-            ckDefect = Math.floor(Math.random() * CK.length); ckAns = Array(CK.length).fill(null); CKREV = Array(CK.length).fill(false); ckBlocked = false; ckReleased = false; lotoReset();
+            CKDEF = ckSortearFallas(CK.length); ckDefect = CKDEF.length ? CKDEF[0] : -1; ckAns = Array(CK.length).fill(null); CKREV = Array(CK.length).fill(false); ckBlocked = false; ckReleased = false; lotoReset();
             document.getElementById('ckEquipo').textContent = 'Raymond ' + sp.code + ' · ' + sp.name;
             document.getElementById('ckItems').innerHTML = CK.map((it, i) => `<div class="ck-item"><div class="ck-num">${i + 1}</div><div class="txt"><b>${it.t}</b><button class="ck-rev" data-i="${i}" onclick="ckRevisar(${i},this)" style="margin-top:6px;min-height:34px;padding:.35rem .8rem;border-radius:9px;border:2px solid #2138D3;background:#eef1fb;color:#1D2586;font:800 12.5px Poppins,Arial;cursor:pointer">🔍 Revisar</button><span class="ck-obs" hidden></span></div><div class="bt"><button onclick="ckMark(${i},'ok',this)">✓ Cumple</button><button onclick="ckMark(${i},'bad',this)">✗ No cumple</button><button onclick="ckMark(${i},'na',this)" title="Solo si el punto no aplica a este equipo">N/A</button></div></div>`).join(''); ckProgress();
             document.getElementById('ckDone').disabled = true; document.getElementById('ckDone').textContent = 'CONTINUAR'; document.getElementById('ckBlock').classList.add('hidden'); document.getElementById('checklist').classList.add('show');
@@ -1671,8 +1671,11 @@ function instructorRelease() { if (LOTO.step < 4) { toast('Primero completa el b
 function ckProgress() { const n = ckAns.filter(a => a !== null).length; document.getElementById('ckBar').style.width = (CK.length ? n / CK.length * 100 : 0) + '%'; document.getElementById('ckCount').textContent = n + ' / ' + CK.length + ' revisados'; }
 
 /* #174 Inspección realista: la falla no se ve hasta revisar cada punto (como en la inspección física) */
-var CKREV = [];
-function ckRevisar(i, btn) { CKREV[i] = true; const o = btn.parentElement.querySelector('.ck-obs'); const mal = i === ckDefect;
+var CKREV = [], CKDEF = [];
+/* #175 la cantidad de fallas varía (0, 1 o 2) para no «buscar la falla que siempre hay»; window.CK_FORZAR fija la cantidad (pruebas) */
+function ckSortearFallas(n) { const f = window.CK_FORZAR; const k = Number.isInteger(f) ? Math.max(0, Math.min(f, n)) : (r => r < .2 ? 0 : r < .8 ? 1 : 2)(Math.random());
+            const idx = [...Array(n).keys()].sort(() => Math.random() - .5); return idx.slice(0, k).sort((a, b) => a - b); }
+function ckRevisar(i, btn) { CKREV[i] = true; const o = btn.parentElement.querySelector('.ck-obs'); const mal = CKDEF.includes(i);
             o.innerHTML = mal ? `<small>⚠ Observación: ${CK[i].d}</small>` : '<small style="background:#e6f6ea;color:#1b7a3d">✔ Sin novedad a la vista</small>'; o.hidden = false; btn.remove(); }
 function ckMark(i, v, btn) { if (CKREV[i] === false) { toast('🔍 Primero toca «Revisar» en el punto ' + (i + 1) + ' para inspeccionarlo'); return; } ckAns[i] = v; const bts = btn.parentElement.children; bts[0].className = v === 'ok' ? 'on-ok' : ''; bts[1].className = v === 'bad' ? 'on-bad' : ''; bts[2].className = v === 'na' ? 'on-na' : ''; btn.parentElement.parentElement.className = 'ck-item st-' + v; ckProgress();
             const complete = !ckAns.some(a => a === null); const anyBad = ckAns.some(a => a === 'bad');
@@ -1682,11 +1685,11 @@ function ckMark(i, v, btn) { if (CKREV[i] === false) { toast('🔍 Primero toca 
 function finishChecklist() {
             if (ckBlocked) return;
             document.getElementById('checklist').classList.remove('show');
-            let correct = 0; ckAns.forEach((a, i) => { if (i === ckDefect ? a === 'bad' : a === 'ok') correct++; });
-            try { const L = JSON.parse(localStorage.getItem('dicka_inspecciones') || '[]'); const u = (typeof currentUser !== 'undefined' && currentUser) || {}; L.push({ fecha: new Date().toLocaleString('es-MX'), operador: u.name, num: u.num, equipo: 'Raymond ' + spec().code, puntos: CK.length, falla: CK[ckDefect] && CK[ckDefect].t, detectada: ckAns[ckDefect] === 'bad' ? 'sí' : 'no', bloqueo: (typeof LOTO !== 'undefined' && LOTO.step >= 4) ? 'completo' : 'no', liberado: ckReleased ? 'instructor' : 'no', resultado: Math.round(correct / CK.length * 100) + '%' }); localStorage.setItem('dicka_inspecciones', JSON.stringify(L.slice(-500))); } catch (e) { }   // bitácora diaria de inspección
+            let correct = 0; ckAns.forEach((a, i) => { if (CKDEF.includes(i) ? a === 'bad' : a === 'ok') correct++; }); const todas = CKDEF.every(i => ckAns[i] === 'bad');
+            try { const L = JSON.parse(localStorage.getItem('dicka_inspecciones') || '[]'); const u = (typeof currentUser !== 'undefined' && currentUser) || {}; L.push({ fecha: new Date().toLocaleString('es-MX'), operador: u.name, num: u.num, equipo: 'Raymond ' + spec().code, puntos: CK.length, falla: CKDEF.length ? CKDEF.map(i => CK[i].t).join(' · ') : 'ninguna', detectada: !CKDEF.length ? 'n/a' : todas ? 'sí' : 'no', bloqueo: (typeof LOTO !== 'undefined' && LOTO.step >= 4) ? 'completo' : 'no', liberado: ckReleased ? 'instructor' : 'no', resultado: Math.round(correct / CK.length * 100) + '%' }); localStorage.setItem('dicka_inspecciones', JSON.stringify(L.slice(-500))); } catch (e) { }   // bitácora diaria de inspección
             const score = Math.round(correct / CK.length * 100);
-            if (ckAns[ckDefect] !== 'bad') { registerFault('inspeccion'); completeAct(Math.min(score, PASS_SCORE - 1)); return; }   // no detectar la falla (Cumple o N/A) = crítico: nunca aprueba
-            const falseNa = ckAns.filter((a, i) => a === 'na' && i !== ckDefect).length; if (falseNa) toast('⚠️ ' + falseNa + ' punto(s) marcados N/A que sí aplican a este equipo');
+            if (!todas) { registerFault('inspeccion'); toast('⚠️ Se te pasó ' + (CKDEF.length - CKDEF.filter(i => ckAns[i] === 'bad').length) + ' falla(s): revisa con más cuidado'); completeAct(Math.min(score, PASS_SCORE - 1)); return; }   // no detectar la falla (Cumple o N/A) = crítico: nunca aprueba
+            const falseNa = ckAns.filter((a, i) => a === 'na' && !CKDEF.includes(i)).length; if (!CKDEF.length) toast('✅ Equipo sin fallas: bien revisado punto por punto'); if (falseNa) toast('⚠️ ' + falseNa + ' punto(s) marcados N/A que sí aplican a este equipo');
             completeAct(score);
         }
 
