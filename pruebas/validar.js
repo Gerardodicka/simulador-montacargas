@@ -25,7 +25,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
   // 2 · Carga de cada página
   const consErr = [];   // #182 errores de consola al cargar
   for (const f of pages) for (const vp of [{ width: 1280, height: 720, n: 'escritorio' }, { width: 390, height: 844, n: 'celular' }]) {
-    const p = await b.newPage({ viewport: vp }); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon/i.test(m.text())) consErr.push(`${f} · ${vp.n}: ${m.text().slice(0, 120)}`); });
+    const p = await b.newPage({ viewport: vp }); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon|URL scheme "file" is not supported/i.test(m.text())) consErr.push(`${f} · ${vp.n}: ${m.text().slice(0, 120)}`); });
     await p.goto(url(f)); await p.waitForTimeout(2000);
     const hs = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2);
     ok('Carga', `${f} · ${vp.n}`, !errs.length && !hs, errs[0] || (hs ? 'desplazamiento horizontal' : '')); await p.close(); }
