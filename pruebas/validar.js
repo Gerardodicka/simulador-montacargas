@@ -23,11 +23,13 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
   const url = f => 'file://' + path.join(ROOT, f);
 
   // 2 · Carga de cada página
+  const consErr = [];   // #182 errores de consola al cargar
   for (const f of pages) for (const vp of [{ width: 1280, height: 720, n: 'escritorio' }, { width: 390, height: 844, n: 'celular' }]) {
-    const p = await b.newPage({ viewport: vp }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+    const p = await b.newPage({ viewport: vp }); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon/i.test(m.text())) consErr.push(`${f} · ${vp.n}: ${m.text().slice(0, 120)}`); });
     await p.goto(url(f)); await p.waitForTimeout(2000);
     const hs = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2);
     ok('Carga', `${f} · ${vp.n}`, !errs.length && !hs, errs[0] || (hs ? 'desplazamiento horizontal' : '')); await p.close(); }
+  ok('Carga', `#182 0 errores de consola al cargar las ${pages.length} páginas (escritorio y celular)`, !consErr.length, consErr.length + ' · ' + consErr.slice(0, 2).join(' | '));
 
   // 3 · Simulador
   const bSim = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] }); const p = await (await bSim.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); await p.addInitScript(() => { try { sessionStorage.setItem('dicka_id_skip', '1'); } catch (e) { } }); const errs = [];   // navegador propio: si el 3D del simulador tumba Chromium no arrastra al resto p.on('pageerror', e => errs.push(e.message));
@@ -128,7 +130,9 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
         const bt = document.getElementById('btnCsRepaso'), txt = bt ? bt.textContent : '', n1 = JSON.parse(localStorage.getItem(k) || '[]').length; csRepaso(); const ini = CS.idx, rep = (CS.rep || []).join(',');
         CS.scores = [{ id: CS_SCENES[1].id, title: 'a', score: 90, found: CS_SCENES[1].need, need: CS_SCENES[1].need, q: 1 }, { id: CS_SCENES[3].id, title: 'b', score: 40, found: 0, need: CS_SCENES[3].need, q: 1 }]; CS.idx = 3; csNext(); const panel = document.getElementById('csPanel').innerText, n2 = JSON.parse(localStorage.getItem(k) || '[]').length, b2 = document.getElementById('btnCsRepaso');
         return { txt, ini, rep, oficial: n1 === n0 + 1, sinGuardar: n2 === n1, fin: /RESULTADO DEL REPASO/.test(panel) && /1\s*\/\s*2/.test(panel), otra: !!b2 && /REPASAR 1 ESCENARIO/.test(b2.textContent) }; } catch (e) { return { err: e.message }; } });
-    ok('Turno seguro 3D', '#181 «🔁 Repasar escenarios» vuelve solo a los que tenían riesgos pendientes y no cambia el resultado oficial', /REPASAR 2 ESCENARIOS/.test(pr.txt) && pr.ini === 1 && pr.rep === '1,3' && pr.oficial && pr.sinGuardar && pr.fin && pr.otra && !e2.length, JSON.stringify(pr)); await q.close(); }
+    ok('Turno seguro 3D', '#181 «🔁 Repasar escenarios» vuelve solo a los que tenían riesgos pendientes y no cambia el resultado oficial', /REPASAR 2 ESCENARIOS/.test(pr.txt) && pr.ini === 1 && pr.rep === '1,3' && pr.oficial && pr.sinGuardar && pr.fin && pr.otra && !e2.length, JSON.stringify(pr));
+    const hf = await q.evaluate(() => { const v = () => ['csAsk', 'csCount', 'csStep'].map(id => getComputedStyle(document.getElementById(id)).visibility); const fin = v(), sc = document.getElementById('csScore').textContent; CS.rep = null; csStart(); const juego = v(); return { fin, juego, sc }; });   // #182 pantalla final limpia
+    ok('Turno seguro 3D', '#182 el resultado final oculta los letreros del escenario y vuelven al empezar', hf.fin.every(x => x === 'hidden') && hf.juego.every(x => x === 'visible') && /⭐ \d+ \/ 100/.test(hf.sc), JSON.stringify(hf)); await q.close(); }
   // Dojo de Mando: la ruta recomendada aprueba y la de evitar el problema no
   { const play = async path => { const q = await b.newPage({ viewport: { width: 1000, height: 700 } }); const e = []; q.on('pageerror', x => e.push(x.message)); await q.goto(url('juegos/dojo-de-mando.html')); await q.waitForTimeout(800);
       const r = await q.evaluate(async path => { const C = s => { const el = document.querySelector(s); if (el && el.offsetParent !== null) { el.click(); return true; } return false; }; const w = ms => new Promise(r => setTimeout(r, ms));
