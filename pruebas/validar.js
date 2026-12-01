@@ -79,6 +79,10 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
       it.forEach((x, i) => ckMark(i, i === CKDEF[1] ? 'na' : 'ok', x.querySelectorAll('.bt button')[i === CKDEF[1] ? 2 : 0])); const n0 = faultLog.length, cA = completeAct; completeAct = () => {}; finishChecklist(); completeAct = cA; delete window.CK_FORZAR;
       const P = window.CK_PASADAS || [], h = ckPasadasHTML(), falta = faultLog.slice(n0).some(f => f.code === 'inspeccion'); faultLog.length = n0; window.CK_PASADAS = []; const vacio = ckPasadasHTML() === '';
       add('Seguridad', '#176 el resumen lista las fallas de inspección que se pasaron', P.length === 2 && malas.every(m => h.includes(m)) && /marcaste N\/A/.test(h) && /marcaste Cumple/.test(h) && falta && vacio, `pasadas=${P.length} falta=${falta}`); }
+    { const k = 'dicka_inspecciones', prev = localStorage.getItem(k), uPrev = typeof currentUser !== 'undefined' ? currentUser : null; currentUser = { name: 'Prueba Ojo', num: '77177' };   // #177 ojo de inspector
+      localStorage.setItem(k, JSON.stringify([{ num: '77177', fallas: 2, vistas: 1 }, { num: '77177', fallas: 0, vistas: 0 }, { num: '99999', fallas: 2, vistas: 0 }, { num: '77177', fallas: 1, vistas: 1 }])); const D = ckOjoDatos(), h = ckOjoHTML();
+      localStorage.setItem(k, '[]'); const vacio = ckOjoHTML() === ''; if (prev === null) localStorage.removeItem(k); else localStorage.setItem(k, prev); currentUser = uPrev;
+      add('Seguridad', '#177 «Tu ojo de inspector» suma las fallas detectadas solo del operador', D.n === 2 && D.fallas === 3 && D.vistas === 2 && D.pct === 67 && /2 de 3/.test(h) && /67 %/.test(h) && vacio, JSON.stringify(D)); }
     // cámara: un rack entre el equipo y la cámara la acerca
     const RX = RACK_LAYOUT.xs[2], L = new THREE.Vector3(AISLES[1].x, 6, -20), T = new THREE.Vector3(RX - 1.9, 7, -20); camUnblock(L, T, true); add('Cámara', 'no queda detrás de un rack', T.x > RX + 1.3 && camLineFree(L, T.x, T.y, T.z, true), 'x=' + T.x.toFixed(2) + ' y=' + T.y.toFixed(2));
     return R; });
