@@ -534,8 +534,8 @@
         .ck-item button.on-ok { background:#d4edda; border-color:#28a745; color:#155724; }
         .ck-item button.on-bad { background:#f8d7da; border-color:#dc3545; color:#721c24; }
         .summary-acts { text-align:left; font-size:12px; margin-top:.6rem; }
-        .summary-acts div { display:flex; justify-content:space-between; padding:.35rem 0; border-bottom:1px solid #eee; }
-        .summary-acts b.ok { color:#155724; } .summary-acts b.bad { color:#721c24; }
+        .summary-acts div { display:flex; flex-wrap:wrap; justify-content:space-between; padding:.35rem 0; border-bottom:1px solid #eee; }
+        .summary-acts div > b { margin-left:auto; } .summary-acts b.ok { color:#155724; } .summary-acts b.bad { color:#721c24; }
         .mission { cursor:pointer; }
         .impact{position:absolute;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse at center, rgba(255,255,255,0) 40%, rgba(200,16,46,calc(.35 * var(--i))) 100%);animation:impactAnim .45s ease-out forwards}
         @keyframes impactAnim{0%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1)}}
@@ -2396,7 +2396,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.11.30 · v39.1 Tu progreso';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.11.30 · v39.2 Récord por actividad';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -2652,6 +2652,14 @@
             const sc = t('sumScore'), rp = /^(\d+)\/(\d+)$/.exec(sc); const partes = [rp ? 'En el repaso superaste ' + rp[1] + ' de ' + rp[2] + ' actividades.' : 'Tu cumplimiento es ' + sc.replace('%', ' por ciento') + '.', t('sumGrade').replace(/[✓✗🎯]/gu, '') + '.', n ? 'Cometiste ' + n + (n === 1 ? ' error: ' : ' errores: ') + Object.entries(tipos).map(([k, v]) => k.toLowerCase() + (v > 1 ? ', ' + v + ' veces' : '')).join('; ') + '.' : 'No cometiste errores. ¡Muy bien!'];
             const a = document.getElementById('sumAntes'); if (a) partes.push(a.textContent.replace(/📊|🎉/g, '').replace(/→/g, 'a').replace(/[▲▼]/g, '').replace(/·/g, ',').replace(/\s+/g, ' ').trim());
             const txt = partes.join(' '); window.OIR_TXT = txt; try { const ss = window.speechSynthesis; if (!ss) return; ss.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'es-MX'; ss.speak(u); } catch (e) { } }
+        /* #184 «🏆 Récord por actividad»: tu mejor tiempo (actividad aprobada) en este equipo, del historial del dispositivo */
+        function recordsDatos() { let H = []; try { H = JSON.parse(localStorage.getItem('dicka_practicas') || '[]'); } catch (e) { } const eq = 'Raymond ' + spec().code, yo = currentUser && (currentUser.num || currentUser.name); const best = {};
+            H.filter(h => h.equipo === eq && (h.num || h.nombre) === yo && Array.isArray(h.actividades)).forEach(h => h.actividades.forEach((r, i) => { if (r && r.ok && r.secs > 0 && (!(i in best) || r.secs < best[i])) best[i] = r.secs; })); return best; }
+        function recordsActs() { const box = document.getElementById('sumActs'); if (!box || window.REPASO) return; const best = recordsDatos(); const rows = box.querySelectorAll(':scope > div'); let nuevos = 0;
+            rows.forEach((row, i) => { const r = results[i]; if (!r || row.querySelector('.rec')) return; const b = best[i]; let html = '';
+                if (r.ok && r.secs > 0 && b !== undefined && r.secs < b) { html = `🏆 ¡nuevo récord! (antes ${fmtT(b)})`; nuevos++; } else if (b !== undefined) html = `récord ${fmtT(b)}`; else if (r.ok && r.secs > 0) html = 'primer récord';
+                if (html) row.insertAdjacentHTML('beforeend', `<small class="rec" style="flex-basis:100%;text-align:right;font-size:12.5px;color:${/nuevo/.test(html) ? '#a06a00' : '#555'};font-weight:${/nuevo/.test(html) ? 800 : 600}">${html}</small>`); });
+            box.dataset.nuevos = nuevos; }
         /* #183 «📈 Tu progreso»: calificación de tus últimas prácticas en este equipo (historial solo en este dispositivo) */
         function progresoDatos() { let H = []; try { H = JSON.parse(localStorage.getItem('dicka_practicas') || '[]'); } catch (e) { } const eq = 'Raymond ' + spec().code, yo = currentUser && (currentUser.num || currentUser.name);
             const prev = H.filter(h => h.equipo === eq && (h.num || h.nombre) === yo && typeof h.score === 'number').slice(-4).map(h => ({ s: h.score, f: h.fecha, ok: !!h.aprobado }));
@@ -2670,7 +2678,7 @@
               const prev = H.filter(h => h.equipo === eq && (h.num || h.nombre) === yo).pop(); if (prev) { const sNow = parseInt(document.getElementById('sumScore').textContent) || 0, eNow = (faultLog || []).length, ePrev = (prev.errores || []).length;
                 const flecha = (d, menosEsMejor) => d === 0 ? '<b style="color:#555">= igual</b>' : `<b style="color:${(d < 0) === menosEsMejor ? '#2e9e5b' : '#c62828'}">${d < 0 ? '▼' : '▲'} ${Math.abs(d)}</b>`;
                 antes = `<div id="sumAntes" data-e="${ePrev}-${eNow}" data-s="${prev.score}-${sNow}" style="background:#fff;border:2px solid #2138D3;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:16px;line-height:1.5">📊 <b>Contra tu práctica anterior</b> en este equipo (${new Date(prev.fecha).toLocaleDateString('es-MX')}):<br>Errores <b>${ePrev}</b> → <b>${eNow}</b> ${flecha(eNow - ePrev, true)} · Calificación <b>${prev.score}%</b> → <b>${sNow}%</b> ${flecha(sNow - prev.score, false)}${eNow < ePrev && sNow >= prev.score ? '<br>🎉 ¡Vas mejorando!' : ''}</div>`; } } catch (e) { }
-            box.innerHTML = antes + progresoHTML() + '<b style="font-size:17px">🗺️ Tu recorrido</b> <span style="font-size:14px;color:#555">· línea azul: tu ruta · ● verde: inicio · <b style="color:#c62828">⚠ rojo</b>: dónde cometiste cada error</span>';
+            recordsActs(); box.innerHTML = antes + progresoHTML() + '<b style="font-size:17px">🗺️ Tu recorrido</b> <span style="font-size:14px;color:#555">· línea azul: tu ruta · ● verde: inicio · <b style="color:#c62828">⚠ rojo</b>: dónde cometiste cada error</span>';
             const c = document.createElement('canvas'); c.width = W; c.height = H; c.style.cssText = 'width:100%;max-width:640px;display:block;margin-top:6px;border-radius:8px;background:#e9edf3'; box.appendChild(c); const g = c.getContext('2d');
             g.fillStyle = '#b9c0cc'; O.forEach(o => { const x0 = X(o.minX), y0 = Y(o.minZ), w = (o.maxX - o.minX) * sc, h = (o.maxZ - o.minZ) * sc; if (x0 + w < 0 || y0 + h < 0 || x0 > W || y0 > H) return; g.fillRect(x0, y0, w, h); });
             if (P.length > 1) { g.strokeStyle = '#2138D3'; g.lineWidth = 7; g.lineJoin = 'round'; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke(); }
