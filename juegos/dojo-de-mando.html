@@ -453,8 +453,11 @@ function cineUpdate(dt) { const C = CINE; C.t += dt; const t = C.t;
   if (AV.ricardo) { AV.ricardo.to = new THREE.Vector3(fx, .32, fz - .75); AV.ricardo.ry = 0; AV.ricardo.cineRide = true; }
   if (AV.ana) { const a = AV.ana; if (t < 7) { a.to = new THREE.Vector3(5.5, 0, 1.2); a.ry = -Math.PI / 2; a.cineWalk = false; } else if (t < 9.6) { const k = (t - 7) / 2.6; a.to = new THREE.Vector3(5.5 - k * 3.8, 0, 1.2); a.ry = -Math.PI / 2; a.cineWalk = true; } else { a.to = new THREE.Vector3(2.4, 0, 1.6); a.ry = -Math.PI / 2 - .5; a.cineWalk = false; a.pose = 'down'; } }
   camLookTo.set(fx * .6 + 1, .8, Math.min(fz + 2, 3));
-  for (let i = CINE_LINES.length - 1; i >= 0; i--) if (t >= CINE_LINES[i][0]) { if (C.said < i) { C.said = i; const cc = $('cineCC'); if (cc) cc.textContent = CINE_LINES[i][2]; sayLines([['narr', CINE_LINES[i][1]]]); } break; }
-  if (t > 16.5) endIncident(); }
+  /* La narración va en orden y cada frase se termina antes de empezar la siguiente (no se corta a mitad de frase) */
+  if (!C.busy && C.said + 1 < CINE_LINES.length && t >= CINE_LINES[C.said + 1][0]) { const i = ++C.said, me = C; C.busy = true; const cc = $('cineCC'); if (cc) cc.textContent = CINE_LINES[i][2];
+    sayLines([['narr', CINE_LINES[i][1]]], () => { if (CINE === me) me.busy = false; }); }
+  /* El video termina cuando ya se dijo todo (con un margen); si la voz no avisa, cierra a los 90 s */
+  if ((t > 16.5 && !C.busy && C.said >= CINE_LINES.length - 1) || t > 90) endIncident(); }
 function endIncident() { if (!CINE) return; const d = CINE.done; CINE.ov.remove(); CINE = null; $('stage').classList.remove('cctv'); if (window.speechSynthesis) speechSynthesis.cancel();
   if (FK) { FK.g.position.copy(FK.home.p); FK.g.rotation.y = FK.home.r; FK.load.position.y = .1; } Object.values(AV).forEach(a => { a.cineRide = false; a.cineWalk = false; });
   document.querySelectorAll('.who,.place').forEach(e => e.style.visibility = ''); const st = $('stage'); st.classList.add('fade'); setTimeout(() => { place('piso', true); setPose('ricardo', 'open'); setPose('ana', 'neutral'); st.classList.remove('fade'); $('place').textContent = '📍 Hoy · 02:40 · Piso de operación · Turno nocturno'; d && d(); }, 450); }
