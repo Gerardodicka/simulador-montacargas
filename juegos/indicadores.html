@@ -239,6 +239,7 @@ function finish(){ score=Math.max(0,Math.min(MAX,Math.round(score))); $('game').
   if(errors.length){ $('review').classList.remove('hidden'); /* #116 final simple: el primer error a la vista, los demás plegados */ $('review').innerHTML='<b>Para repasar:</b><br>• '+errors[0]+(errors.length>1?`<details class="lecmas"><summary>Ver los otros ${errors.length-1}</summary>${errors.slice(1).map(e=>'• '+e).join('<br>')}</details>`:'')+`<br><button type="button" id="repBtn" class="btn" style="margin-top:10px" onclick="repasar()">🔁 Repasar los ${FALLA.length} que fallé</button>`; }
   $('ecode').textContent='Código de verificación: '+REG;
   if(G3){ $('estats').before($('ger')); G3.fit(); gerSay(ok?`🏆 <b>Buen análisis, ${who.name.split(' ')[0]}.</b> Atacaste la causa en ${decOk} de 8 tableros.`:`📚 <b>Repasemos:</b> acertaste ${decOk} de 8. Recuerda: primero ubica el indicador en rojo y luego busca en la pista la <b>causa</b>, no el síntoma.`); }
+  try{ if(window.dkMejor) dkMejor(GAME_NAME,who.name,score,MAX); }catch(e){}
   try{ const k='dicka_console_results', l=JSON.parse(localStorage.getItem(k)||'[]'); l.push({juego:GAME_NAME,nombre:who.name,num:who.num,puesto:who.puesto,area:'Operaciones',almacen:who.wh,score:`${score}/${MAX}`,aprobado:ok,fecha:date.toISOString(),reg:REG}); localStorage.setItem(k,JSON.stringify(l)); }catch(e){}
   try{ parent.postMessage({type:'dicka-result',juego:GAME_NAME,nombre:who.name,score:`${score}/${MAX}`,aprobado:ok},'*'); }catch(e){} }
 function txt(){ return `📋 ${GAME_NAME.toUpperCase()} - DICKA LOGISTICS\nNombre: ${who.name}${who.num?'\nNo. empleado: '+who.num:''}\nPuesto: ${who.puesto}\nAlmacén: ${who.wh}\nPuntaje: ${score}/${MAX}\nEstado: ${score>=PASS?'✓ APROBADO':'✗ NO APROBADO'}\n\n${REG}`; }
@@ -251,6 +252,7 @@ function copyRes(){ navigator.clipboard.writeText(txt()); alert('Resultado copia
 <script src="js/dicka-avatar.js"></script>
 <script src="js/dicka-sync.js"></script>
 <script src="js/accesible.js"></script>
+<script src="js/mejor.js"></script>
 <script src="js/perfil.js"></script>
 <script src="js/adapt.js"></script>
 <script src="js/aprendiz.js"></script>
