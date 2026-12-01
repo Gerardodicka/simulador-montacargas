@@ -101,6 +101,13 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
       localStorage.setItem(k, '[]'); results.length = 0; ACTS.forEach((a, i) => results[i] = { score: 95, ok: true, secs: 20 }); finishPractice(); const sin = !document.getElementById('sumProgreso');
       if (prev === null) localStorage.removeItem(k); else localStorage.setItem(k, prev); currentUser = uPrev; document.getElementById('summary').classList.remove('show');
       add('Montacargas', '#183 «📈 Tu progreso» muestra tus últimas 4 prácticas + hoy en este equipo (solo las tuyas)', !!box && /hoy/.test(txt) && /70%/.test(txt) && !/50%|60%|10%/.test(txt) && /▲ \d+ puntos/.test(txt) && sin, txt.replace(/\s+/g, ' ').slice(0, 160)); }
+    { const k = 'dicka_practicas', prev = localStorage.getItem(k), uPrev = currentUser; currentUser = Object.assign({}, uPrev, { name: 'Prueba Record', num: '18484' }); const eq = 'Raymond ' + spec().code;   // #184 récord por actividad
+      const mk = (a0, a1) => ACTS.map((a, i) => i === 0 ? { ok: true, secs: a0 } : i === 1 ? { ok: true, secs: a1 } : { ok: false, secs: 10 });
+      localStorage.setItem(k, JSON.stringify([{ equipo: eq, num: '18484', score: 80, actividades: mk(60, 40) }, { equipo: eq, num: '18484', score: 82, actividades: mk(50, 45) }, { equipo: eq, num: '99999', score: 90, actividades: mk(5, 5) }]));
+      results.length = 0; ACTS.forEach((a, i) => results[i] = i === 0 ? { score: 95, ok: true, secs: 30 } : i === 1 ? { score: 95, ok: true, secs: 55 } : { score: 95, ok: true, secs: 20 }); finishPractice();
+      const rows = [...document.querySelectorAll('#sumActs > div')].map(r => (r.querySelector('.rec') || {}).textContent || ''), nuevos = document.getElementById('sumActs').dataset.nuevos;
+      if (prev === null) localStorage.removeItem(k); else localStorage.setItem(k, prev); currentUser = uPrev; document.getElementById('summary').classList.remove('show');
+      add('Montacargas', '#184 «🏆 Récord por actividad» marca nuevo récord y muestra tu mejor tiempo (solo tus prácticas aprobadas)', /nuevo récord.*0:50/.test(rows[0]) && /récord 0:40/.test(rows[1]) && /primer récord/.test(rows[2]) && nuevos === '1', rows.slice(0, 3).join(' | ')); }
     // cámara: un rack entre el equipo y la cámara la acerca
     const RX = RACK_LAYOUT.xs[2], L = new THREE.Vector3(AISLES[1].x, 6, -20), T = new THREE.Vector3(RX - 1.9, 7, -20); camUnblock(L, T, true); add('Cámara', 'no queda detrás de un rack', T.x > RX + 1.3 && camLineFree(L, T.x, T.y, T.z, true), 'x=' + T.x.toFixed(2) + ' y=' + T.y.toFixed(2));
     return R; });
