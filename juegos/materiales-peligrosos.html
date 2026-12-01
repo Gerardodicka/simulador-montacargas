@@ -223,6 +223,7 @@ function finish(){ score=Math.max(0,Math.min(MAX,Math.round(score))); $('game').
   $('estats').innerHTML=`<div><span>Auditor</span><b>${who.name}</b></div>${who.num?`<div><span>No. empleado</span><b>${who.num}</b></div>`:''}<div><span>Almacén</span><b>${who.wh}</b></div><div><span>Hallazgos correctos</span><b>${decOk}/10</b></div><div><span>Acción más débil</span><b>${debil()}</b></div><div id="accFin" class="${decOk>=10?'accOk':'accMal'}"><span>⚠️ Tus riesgos de accidente</span><b>${10-decOk} de 10 · meta 0</b><small>${decOk>=10?'¡En verde! Ningún material peligroso quedó en riesgo de derrame, incendio o intoxicación.':'En rojo: '+(10-decOk)+' situación(es) podrían causar un derrame, incendio o intoxicación. En el Tablero del Gerente, cada accidente resta puntos.'}</small></div><div><span>Tiempo</span><b>${Math.round((Date.now()-t0)/1000)} s</b></div>`;
   if(errors.length){ $('review').classList.remove('hidden'); $('review').innerHTML='<b>Para repasar:</b><br>'+errors.map(e=>'• '+e).join('<br>'); }
   $('ecode').textContent='Código de verificación: '+REG;
+  try{ if(window.dkMejor) dkMejor(GAME_NAME,who.name,score,MAX); }catch(e){}
   try{ const k='dicka_console_results', l=JSON.parse(localStorage.getItem(k)||'[]'); l.push({juego:GAME_NAME,nombre:who.name,num:who.num,puesto:who.puesto,area:'Seguridad',almacen:who.wh,score:`${score}/${MAX}`,aprobado:ok,fecha:date.toISOString(),reg:REG}); localStorage.setItem(k,JSON.stringify(l)); }catch(e){}
   try{ parent.postMessage({type:'dicka-result',juego:GAME_NAME,nombre:who.name,score:`${score}/${MAX}`,aprobado:ok},'*'); }catch(e){} }
 function txt(){ return `📋 ${GAME_NAME.toUpperCase()} - DICKA LOGISTICS\nNombre: ${who.name}${who.num?'\nNo. empleado: '+who.num:''}\nPuesto: ${who.puesto}\nAlmacén: ${who.wh}\nPuntaje: ${score}/${MAX}\nEstado: ${score>=PASS?'✓ APROBADO':'✗ NO APROBADO'}\n\n${REG}`; }
@@ -231,6 +232,7 @@ function copyRes(){ navigator.clipboard.writeText(txt()); alert('Resultado copia
 </script>
 <script src="js/dicka-sync.js"></script>
 <script src="js/accesible.js"></script>
+<script src="js/mejor.js"></script>
 <script src="js/perfil.js"></script>
 <script src="js/adapt.js"></script>
 <script src="js/aprendiz.js"></script>

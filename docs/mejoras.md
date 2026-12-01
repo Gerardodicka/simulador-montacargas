@@ -193,6 +193,7 @@ Estado: ⬜ pendiente · 🔨 en curso · ✅ en PR · 🚀 publicada
 | 163 | Mejora del Montacargas | Investigación 2026-11-30 (CM Labs: comparar el desempeño entre sesiones) | El resumen compara contra tu práctica anterior en este equipo: «Antes N errores → ahora M» (solo en este dispositivo) | Ver tu avance práctica a práctica | ✅ |
 | 164 | Mejora del Dojo de Mando | Investigación 2026-11-30 (Mind Tools AI Conversations / roleplays con IA: repetir lo que dijo el personaje ayuda a quien lee poco) | Botón «🔊 Escuchar otra vez» que repite en voz la última frase del personaje con quien hablas | Accesible para operadores que leen poco | ✅ |
 | 165 | Mejora del Dojo de Mando | Investigación 2026-11-30 (plataformas de coaching con IA miden cuánto habla el líder vs. cuánto escucha) | En el resultado, barra «Hablaste X% · Escuchaste Y%» según las palabras de cada quien en la plática, con consejo si hablaste demasiado | Aprender a escuchar más | ✅ |
+| 166 | Mejora de los 14 Recorridos 3D | Investigación 2026-12-01 (CM Labs / simuladores de capacitación: comparar contra tu mejor marca motiva a repetir) | Al terminar cualquier recorrido 3D aparece «🏅 Tu mejor puntaje»: «Primer intento», tu mejor marca, o «🎉 ¡Nuevo récord! 60 → 90» (historial solo en el dispositivo; archivo compartido js/mejor.js) | Motivación para repetir y mejorar | ✅ |
 
 Pendientes que requieren decisión del usuario (no se hacen solos): tablero central con consentimiento (F3-01), voz de pago (F3-03), facilitador humano (F3-04), calibración con evaluadores de RH (F2-07).
 
@@ -404,3 +405,4 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-11-30 23:50 UTC | 163 | Montacargas: comparación con tu práctica anterior | Dojo IA 20/20 · validar 456/456 · prueba nueva #163 · capturas 1280/390 OK · 0 errores de consola · privacidad OK (historial solo en el dispositivo) | ✅ |
 | 2026-12-01 00:50 UTC | 164 | Dojo: «🔊 Escuchar otra vez» | Dojo IA 20/20 · validar 457/457 · prueba nueva #164 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-12-01 01:50 UTC | 165 | Dojo: «Hablaste / Escuchaste» en el resultado | Dojo IA 20/20 · validar 458/458 · prueba nueva #165 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-12-01 02:50 UTC | 166 | 14 Recorridos 3D: «🏅 Tu mejor puntaje» y nuevo récord | Dojo IA 20/20 · validar 459/459 · prueba nueva #166 (los 14) · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
