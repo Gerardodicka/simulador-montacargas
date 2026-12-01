@@ -191,6 +191,8 @@ Estado: ⬜ pendiente · 🔨 en curso · ✅ en PR · 🚀 publicada
 | 161 | Mejora del Montacargas | Investigación 2026-11-30 (Tenstar: grabar y repetir el recorrido; CM Labs: métricas con lugar del error) | Al terminar la práctica, «🗺️ Tu recorrido» dibuja tu ruta sobre los racks y marca con número dónde cometiste cada error, con su lista | Ver dónde fallaste para corregirlo | ✅ |
 | 162 | Mejora del Montacargas | Investigación 2026-11-30 (Tenstar: «Record and Replay» para revisar la sesión en cámara lenta) | En «Tu recorrido», botón «▶ Ver repetición»: un punto recorre tu ruta y se detiene un momento en cada error con su nombre | Revivir la práctica para entender cada error | ✅ |
 | 163 | Mejora del Montacargas | Investigación 2026-11-30 (CM Labs: comparar el desempeño entre sesiones) | El resumen compara contra tu práctica anterior en este equipo: «Antes N errores → ahora M» (solo en este dispositivo) | Ver tu avance práctica a práctica | ✅ |
+| 164 | Mejora del Dojo de Mando | Investigación 2026-11-30 (Mind Tools AI Conversations / roleplays con IA: repetir lo que dijo el personaje ayuda a quien lee poco) | Botón «🔊 Escuchar otra vez» que repite en voz la última frase del personaje con quien hablas | Accesible para operadores que leen poco | ✅ |
+| 165 | Mejora del Dojo de Mando | Investigación 2026-11-30 (plataformas de coaching con IA miden cuánto habla el líder vs. cuánto escucha) | En el resultado, barra «Hablaste X% · Escuchaste Y%» según las palabras de cada quien en la plática, con consejo si hablaste demasiado | Aprender a escuchar más | ⬜ |
 
 Pendientes que requieren decisión del usuario (no se hacen solos): tablero central con consentimiento (F3-01), voz de pago (F3-03), facilitador humano (F3-04), calibración con evaluadores de RH (F2-07).
 
@@ -400,3 +402,4 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-11-30 21:50 UTC | 161 | Montacargas: «Tu recorrido» con ruta y errores | Dojo IA 20/20 · validar 454/454 · prueba nueva #161 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 22:55 UTC | 162 | Montacargas: «▶ Ver repetición» del recorrido | Dojo IA 20/20 · validar 455/455 · prueba nueva #162 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 23:50 UTC | 163 | Montacargas: comparación con tu práctica anterior | Dojo IA 20/20 · validar 456/456 · prueba nueva #163 · capturas 1280/390 OK · 0 errores de consola · privacidad OK (historial solo en el dispositivo) | ✅ |
+| 2026-12-01 00:50 UTC | 164 | Dojo: «🔊 Escuchar otra vez» | Dojo IA 20/20 · validar 457/457 · prueba nueva #164 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
