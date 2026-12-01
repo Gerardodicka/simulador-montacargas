@@ -262,7 +262,7 @@ let renderer, cam, AV = {}, camTo = null, camLook = new THREE.Vector3(0, 1.2, 0)
 window.scene = null;
 const POSES = {
   neutral: { armL: [0, 0, 0], elbowL: [0, 0, 0], armR: [0, 0, 0], elbowR: [0, 0, 0], head: [0, 0, 0] },
-  cross: { armL: [-0.5, 0.4, 0], elbowL: [-1.6, 0, 0.8], armR: [-0.5, -0.4, 0], elbowR: [-1.6, 0, -0.8], head: [-0.08, 0, 0] },
+  cross: { armL: [-0.45, 0.22, 0.05], elbowL: [-1.3, 0.12, 0.5], armR: [-0.45, -0.22, -0.05], elbowR: [-1.3, -0.12, -0.5], head: [-0.06, 0, 0] },
   open: { armL: [-0.35, 0, -0.15], elbowL: [-1.9, 0.9, 0], armR: [-0.35, 0, 0.15], elbowR: [-1.9, -0.9, 0], head: [-0.05, 0, 0] },
   talk: { armL: [0, 0, 0], elbowL: [0, 0, 0], armR: [-0.7, 0, 0.25], elbowR: [-0.9, 0, 0], head: [0, 0, 0] },
   down: { armL: [0, 0, -0.05], elbowL: [-0.3, 0, 0], armR: [0, 0, 0.05], elbowR: [-0.3, 0, 0], head: [0.42, 0.35, 0] },
@@ -520,7 +520,7 @@ function reEscucharUI() { const st = document.getElementById('stage'); if (!st |
 function unirFragmentos(items) { const out = []; items.forEach(([k, t]) => { const last = out[out.length - 1]; if (last && last[0] === k && last[1].length + t.length < 180) last[1] += ' ' + t; else out.push([k, t]); }); return out; }
 /* Solo para la voz del navegador: quita muletillas sonoras ("Mmm", "Ah", "Ay", "eh") que el navegador lee robotizadas.
    El texto de la pantalla no cambia. */
-function limpiaVoz(t) { const r = String(t).replace(/(^|[\s,])(m+h*|e+h+|a+h+|u+h+|ay+)(?=[.…,!?\s]|$)[.…,!?]*\s*/gi, '$1').replace(/^[\s,.…]+/, '').replace(/\s{2,}/g, ' ').trim(); return r.length > 1 ? r : t; }
+function limpiaVoz(t) { const r = String(t).replace(/(^|[\s,¿¡])(m+h*|e+h+|a+h+|u+h+|ay+)(?=[.…,!?\s]|$)[.…,!?]*\s*/gi, '$1').replace(/(^|[.!?…]\s*|[¿¡])pues(?=[\s,.…!?]|$)[,.…]*\s*/gi, '$1').replace(/\s*\bpues(?=[…,])[,…]*\s*/gi, ' ').replace(/\s*,\s*,/g, ',').replace(/^[\s,.…]+/, '').replace(/[\s,]+$/, '').replace(/\s{2,}/g, ' ').trim(); return r.length > 1 ? r : t; }
 function sayLines(L, done) { if (!sayLines.repite) (L || []).forEach(([k, t]) => { if (k !== 'narr' && k !== 'tu' && NM[k]) HABLA.otros += palabras(tx(String(t)).replace(/<[^>]+>/g, '')); }); if (!VOICE.on || !window.speechSynthesis) { if (done) setTimeout(done, 300); return; } if (TTS_AUD) ttsStop(); const wasBusy = speechSynthesis.speaking || speechSynthesis.pending; if (wasBusy) speechSynthesis.cancel(); const items = unirFragmentos(L.map(([k, t]) => [k, tx(String(t)).replace(/<[^>]+>/g, '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()]).filter(x => x[1].length > 1).flatMap(([k, t]) => (t.match(/[^.!?…]+[.!?…]*\s*/g) || [t]).map(x => [k, x.trim()]).filter(x => x[1].length > 1)));
   if (!items.length) { if (done) setTimeout(done, 300); return; } const my = ++VOICE.queue;
   { const per = L.filter(([k]) => k !== 'narr' && k !== 'tu' && NM[k]); if (per.length && !sayLines.repite) { const kk = per[per.length - 1][0]; window.ULTIMA = [kk, per.filter(x => x[0] === kk).slice(-2).map(x => x[1]).join(' ')]; reEscucharUI(); } }
