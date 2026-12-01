@@ -841,8 +841,23 @@ function checkFaults(fwd, turn, mastHeightM, reachM) {
             if (moving && forkPosition.z > 40.5 && forkPosition.z < 43.5 && speedKmh > 3) registerFault('peatonal');
         }
 
+/* #178 «🎯 Repasar solo lo que fallé»: practica únicamente las actividades no aprobadas; no cuenta para autorización ni historial */
+function sigAct(i) { if (window.REPASO) { const n = window.REPASO.find(j => j > i); return n === undefined ? -1 : n; } return i + 1 < ACTS.length ? i + 1 : -1; }
+function repasoLista() { return ACTS.map((a, i) => i).filter(i => !(results[i] && results[i].ok)); }
+function repasoBtnHTML(lista) { const L = lista || repasoLista(); if (!L.length || L.length === ACTS.length) return '';
+            return `<div id="repasoBox" style="margin-top:8px;text-align:left;font-size:13px;line-height:1.5;background:#fff8e1;border-left:4px solid #f5a000;border-radius:8px;padding:7px 9px;color:#3a2a00"><b>🎯 Repasa solo lo que fallaste:</b> ${L.map(i => ACTS[i].icon + ' ' + ACTS[i].name).join(' · ')}<button id="btnRepaso" class="btn-next" style="display:block;width:100%;margin-top:6px;background:#f5a000;color:#011131;font-weight:800" onclick="startRepaso()">🎯 REPASAR ${L.length} ACTIVIDAD${L.length > 1 ? 'ES' : ''}</button><small>El repaso es práctica: no cuenta para tu autorización.</small></div>`; }
+function startRepaso() { const L = window.REPASO_RESTA || repasoLista(); window.REPASO_RESTA = null; if (!L.length) return; window.REPASO_PEND = L; resetPractice(); toast('🎯 Repaso: ' + L.length + ' actividad(es) que fallaste'); }
+function finishRepaso() { practiceDone = true; const L = window.REPASO; window.REPASO = null; const t = Math.floor((Date.now() - practiceStart) / 1000); const sup = L.filter(i => results[i] && results[i].ok).length;
+            document.getElementById('sumScore').textContent = sup + '/' + L.length; { const sb = document.querySelector('#summary .summary-sub'); if (sb) { if (!sb.dataset.orig) sb.dataset.orig = sb.textContent; sb.textContent = 'actividades superadas en el repaso'; } } const g = document.getElementById('sumGrade'); g.textContent = sup === L.length ? '🎯 REPASO SUPERADO' : '🎯 REPASO · sigue practicando'; g.className = 'summary-grade ' + (sup === L.length ? 'ok' : 'bad');
+            document.getElementById('sumStats').innerHTML = `🎯 <b>Repaso</b> de ${L.length} actividad(es) que fallaste · ⏱️ ${fmtT(t)}<br>✅ Superadas: <b>${sup}/${L.length}</b> · ⚠️ Errores: <b>${faultLog.length}</b><br><small>El repaso no cuenta para la autorización: haz la práctica completa para certificarte.</small>`;
+            document.getElementById('sumActs').innerHTML = '<b>Actividades repasadas:</b>' + L.map(i => { const a = ACTS[i], r = results[i]; return `<div><span>${a.icon} ${i + 1}. ${a.name}</span><b class="${r && r.ok ? 'ok' : 'bad'}">${r ? r.score + '% · ' + fmtT(r.secs) : '—'}</b></div>`; }).join('');
+            const byType = {}; faultLog.forEach(f => byType[f.label] = (byType[f.label] || 0) + 1); document.getElementById('sumErrors').innerHTML = faultLog.length ? '<b>Detalle de errores:</b><br>' + Object.entries(byType).map(([k, v]) => `• ${k} ×${v}`).join('<br>') : '<b>🎉 Repaso sin errores</b>';
+            ['safeReport', 'ckPasadas', 'ckOjo', 'repasoBox', 'sumAntes', 'sumMapa'].forEach(id => { const j = document.getElementById(id); if (j) j.remove(); }); { const se = document.getElementById('sumErrors'); if (se) { const resta = L.filter(i => !(results[i] && results[i].ok)); window.REPASO_RESTA = resta.length ? resta : null; se.insertAdjacentHTML('afterend', ckPasadasHTML() + (resta.length ? repasoBtnHTML(resta) : '')); } }
+            document.getElementById('summary').classList.add('show'); }
+
 function finishPractice() {
-            practiceDone = true;
+            if (window.REPASO) return finishRepaso();   // #178 el repaso no cuenta para autorización ni historial
+            practiceDone = true; window.REPASO_RESTA = null; { const sb = document.querySelector('#summary .summary-sub'); if (sb && sb.dataset.orig) sb.textContent = sb.dataset.orig; }
             const t = Math.floor((Date.now() - practiceStart) / 1000);
             const penal = faultLog.reduce((a, f) => a + f.pts, 0);
             const done = results.filter(Boolean);
@@ -853,7 +868,7 @@ function finishPractice() {
             document.getElementById('sumStats').innerHTML = `⏱️ Tiempo total: <b>${fmtT(t)}</b><br>✅ Actividades cumplidas (≥80%): <b>${done.filter(r => r.ok).length}/${ACTS.length}</b><br>⚠️ Errores: <b>${faultLog.length}</b> (−${penal} pts)<br>💥 Colisiones: <b>${faultLog.filter(f => f.code === 'colision').length}</b><br>Criterio: cumplimiento ≥80% y 0 colisiones`;
             document.getElementById('sumActs').innerHTML = '<b>Cumplimiento por actividad:</b>' + ACTS.map((a, i) => { const r = results[i]; return `<div><span>${a.icon} ${i + 1}. ${a.name}</span><b class="${r && r.ok ? 'ok' : 'bad'}">${r ? r.score + '% · ' + fmtT(r.secs) + (r.faults ? ' · ' + r.faults + ' err' : '') : '—'}</b></div>`; }).join('');
             const byType = {}; faultLog.forEach(f => byType[f.label] = (byType[f.label] || 0) + 1);
-            document.getElementById('sumErrors').innerHTML = (faultLog.length ? '<b>Detalle de errores:</b><br>' + Object.entries(byType).map(([k, v]) => `• ${k} ×${v}`).join('<br>') : '<b>🎉 Práctica sin errores</b>'); { const se = document.getElementById('sumErrors'), o = document.getElementById('ckPasadas'); if (o) o.remove(); { const j = document.getElementById('ckOjo'); if (j) j.remove(); } if (se) se.insertAdjacentHTML('afterend', ckPasadasHTML() + ckOjoHTML()); /* #176 · #177 */ } { const se = document.getElementById('sumErrors'), old = document.getElementById('safeReport'); if (old) old.remove(); if (se) se.insertAdjacentHTML('beforebegin', safetyReportHTML()); }
+            document.getElementById('sumErrors').innerHTML = (faultLog.length ? '<b>Detalle de errores:</b><br>' + Object.entries(byType).map(([k, v]) => `• ${k} ×${v}`).join('<br>') : '<b>🎉 Práctica sin errores</b>'); { const se = document.getElementById('sumErrors'), o = document.getElementById('ckPasadas'); if (o) o.remove(); ['ckOjo', 'repasoBox'].forEach(id => { const j = document.getElementById(id); if (j) j.remove(); }); if (se) se.insertAdjacentHTML('afterend', ckPasadasHTML() + ckOjoHTML() + repasoBtnHTML()); /* #176 · #177 · #178 */ } { const se = document.getElementById('sumErrors'), old = document.getElementById('safeReport'); if (old) old.remove(); if (se) se.insertAdjacentHTML('beforebegin', safetyReportHTML()); }
             document.getElementById('summary').classList.add('show');
             try { if (typeof onPracticeSummary === 'function') onPracticeSummary(); } catch (e) { }
             try {
@@ -881,7 +896,8 @@ function resetPractice() {
             forkPosition = { x: 0, y: 0, z: 30 }; forkRotation = { y: Math.PI };
             results.length = 0; ACTS.forEach(a => delete a._flag); actBusy = false;
             document.getElementById('summary').classList.remove('show'); renderLog();
-            beginAct(0);
+            window.REPASO = window.REPASO_PEND || null; window.REPASO_PEND = null;   // #178
+            beginAct(window.REPASO ? window.REPASO[0] : 0);
         }
 
 function initEngineSound() { try { const ctx = audioCtx(); if (SND.on) return; SND.on = true;
@@ -1652,7 +1668,7 @@ function completeAct(extraScore) {
             results[actIdx] = { name: a.name, icon: a.icon, score: Math.round(score), ok: score >= PASS_SCORE && critical.length === 0, faults: fl.length, critical: critical.map(f => f.label), secs };
             showBanner(results[actIdx].ok ? `✅ ${a.name}: ${Math.round(score)}%` : `❌ ${a.name}: ${Math.round(score)}% · NO APROBADA${critical.length ? ' · error crítico: ' + critical[0].label : ''}`);
             try { if (typeof showReplay === 'function') showReplay(a); } catch (e) { }
-            if (actIdx + 1 < ACTS.length) setTimeout(() => beginAct(actIdx + 1), 1200); else { slotMarker.visible = false; setTimeout(finishPractice, 900); }
+            const sig = sigAct(actIdx); if (sig >= 0) setTimeout(() => beginAct(sig), 1200); else { slotMarker.visible = false; setTimeout(finishPractice, 900); }
         }
 
 function actEvent(ev) { const a = ACTS[actIdx]; if (!a) return; if (a.type === 'move' && ev === 'grab') missionStep = 2; if (a.type === 'move' && ev === 'drop') completeAct(); }
