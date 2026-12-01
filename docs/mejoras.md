@@ -197,6 +197,7 @@ Estado: ⬜ pendiente · 🔨 en curso · ✅ en PR · 🚀 publicada
 | 167 | Mejora del Dojo de Mando | Investigación 2026-12-01 (mismo principio que #166: comparar contra tu mejor marca) | El resultado muestra «🏅 Tu mejor en este escenario (nivel X)»: primer intento, tu mejor, o «🎉 ¡Nuevo récord! 60 → 84» (progreso solo en el dispositivo) | Motivación para repetir el Dojo | ✅ |
 | 168 | Mejora de 19 juegos más | Extensión de #166 | «🏅 Tu mejor puntaje» y «🎉 ¡Nuevo récord!» también en Cadena de frío, Kitting, Picking guiado, Turno seguro, Tablero del Gerente y 14 juegos más (33 en total); no se muestra si no hay puntaje válido | Motivación para repetir en todo el catálogo | ✅ |
 | 169 | Mejora del portal (Mis indicadores) | Investigación 2026-12-01 (plataformas de microaprendizaje: las rachas de días seguidos aumentan la práctica constante) | «🔥 Racha: N días seguidos practicando» en Mis indicadores (2+ días seguidos que terminan hoy o ayer; datos del dispositivo) | Hábito de práctica diaria | ✅ |
+| 170 | Mejora del Dojo de Mando (accesibilidad) | Mismo principio que #164: apoyo en voz para quien lee poco | Botón «🔊 Escuchar mi resultado» que lee en voz la calificación, si aprobaste, los puntos que faltaron y lo que más restó, cuánto hablaste/escuchaste y tu mejor marca (funciona aunque la voz esté apagada) | Resultado comprensible sin leer | ✅ |
 
 Pendientes que requieren decisión del usuario (no se hacen solos): tablero central con consentimiento (F3-01), voz de pago (F3-03), facilitador humano (F3-04), calibración con evaluadores de RH (F2-07).
 
@@ -412,3 +413,4 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-12-01 03:50 UTC | 167 | Dojo: «🏅 Tu mejor en este escenario» | Dojo IA 20/20 · validar 460/460 · prueba nueva #167 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-12-01 04:50 UTC | 168 | «🏅 Tu mejor puntaje» en 19 juegos más | Dojo IA 20/20 · validar 461/461 · prueba nueva #168 (19 juegos) · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-12-01 05:50 UTC | 169 | Portal: «🔥 Racha de días seguidos» | Dojo IA 20/20 · validar 462/462 (incluye los cambios recientes del Dojo de otra sesión) · prueba nueva #169 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-12-01 06:50 UTC | 170 | Dojo: «🔊 Escuchar mi resultado» | Dojo IA 20/20 · validar 463/463 · prueba nueva #170 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
