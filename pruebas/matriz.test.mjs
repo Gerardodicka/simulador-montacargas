@@ -16,10 +16,13 @@ const res = []; const t = async (name, fn) => { try { await fn(); res.push([true
 const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m || ''} esperado ${JSON.stringify(b)}, obtenido ${JSON.stringify(a)}`); };
 
 await t('consulta con base vacía', async () => { fresh(); const r = await call('GET'); eq(r.status, 200); eq(r.j.count, 0); });
-await t('carga sin clave o con clave incorrecta → 401', async () => { fresh();
+await t('sin ADMIN_MATRIZ_KEY configurada, la carga no pide clave', async () => { fresh(); deps.env = () => ({});
+  eq((await call('POST', { filas: [F()] })).status, 200, 'sin clave configurada');
+  eq((await call('GET')).j.requiereClave, false); eq((await call('GET')).j.count, 1); fresh(); });
+await t('con ADMIN_MATRIZ_KEY, la carga sin clave o con clave incorrecta → 401', async () => { fresh();
   eq((await call('POST', { filas: [F()] })).status, 401, 'sin clave');
   eq((await call('POST', { clave: 'mala', filas: [F()] })).status, 401, 'clave mala');
-  eq((await call('GET')).j.count, 0, 'no debe guardar'); });
+  eq((await call('GET')).j.count, 0, 'no debe guardar'); eq((await call('GET')).j.requiereClave, true); });
 await t('con la clave correcta agrega los registros', async () => { fresh();
   const r = await call('POST', { clave: CLAVE, filas: [F(), F({ '# EMPLEADO': 1002, CURSO: 'Patineta eléctrica' })] });
   eq(r.j.agregados, 2); eq(r.j.actualizados, 0); eq((await call('GET')).j.count, 2); });

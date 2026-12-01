@@ -2,7 +2,7 @@
 // GET  /.netlify/functions/matriz  → { ok, filas:[...], count, actualizado }   (público: el listado es visible para todos)
 // POST /.netlify/functions/matriz  body: { clave, filas:[...] }  → agrega o actualiza registros (solo administradores)
 //      Un registro se identifica por # EMPLEADO + CURSO + CUENTA. Lo que ya estaba y no viene en la carga se conserva.
-// La clave de administrador se configura en Netlify como ADMIN_MATRIZ_KEY.
+// La clave de administrador se configura en Netlify como ADMIN_MATRIZ_KEY. Si no existe, cualquiera puede cargar.
 import { getStore } from "@netlify/blobs";
 
 // Punto de inyección para las pruebas internas (pruebas/matriz.test.mjs usa un almacén en memoria y una clave de prueba)
@@ -21,13 +21,14 @@ export default async function handler(req) {
   if (req.method === "GET") {
     const filas = await leer(store);
     const meta = await store.get("matriz/meta", { type: "json" }).catch(() => null);
-    return json(200, { ok: true, count: filas.length, filas, actualizado: meta && meta.actualizado || null });
+    return json(200, { ok: true, count: filas.length, filas, actualizado: meta && meta.actualizado || null, requiereClave: !!deps.env().ADMIN_MATRIZ_KEY });
   }
   if (req.method !== "POST") return json(405, { ok: false, error: "metodo_no_permitido" });
 
   let body; try { body = await req.json(); } catch (e) { return json(400, { ok: false, error: "json_invalido" }); }
+  // Si no hay ADMIN_MATRIZ_KEY configurada en Netlify, la carga no pide clave
   const clave = deps.env().ADMIN_MATRIZ_KEY;
-  if (!clave || !body || body.clave !== clave) return json(401, { ok: false, error: "clave_incorrecta" });
+  if (clave && (!body || body.clave !== clave)) return json(401, { ok: false, error: "clave_incorrecta" });
   if (!Array.isArray(body.filas)) return json(400, { ok: false, error: "sin_filas" });
   if (body.filas.length > MAX) return json(413, { ok: false, error: "demasiadas_filas" });
 
