@@ -356,6 +356,7 @@ function finish(){ localStorage.removeItem(AV); const R=calc(H), otif=R.otif, cp
   if(tips.length){ $('review').classList.remove('hidden'); $('review').innerHTML='<b>Tu lección más importante:</b><br>'+tips[0]+(tips.length>1?`<details class="lecmas"><summary>Ver las otras ${tips.length-1} lecciones</summary>${tips.slice(1).map(t=>'• '+t).join('<br>')}</details>`:''); }
   $('ecode').textContent='Código de verificación: '+REG;
   if(G3){ window.H_=H; $('estats').before($('ger')); G3.fit(); G3.drawB(); gerSay(ok?`🏆 <b>Buen trimestre, ${who.name.split(' ')[0]}.</b> OTIF promedio ${(otif*100).toFixed(1)}%, costo $${cpc.toFixed(2)} por caja y ${acc} accidente${acc===1?'':'s'}.`:`📚 <b>Revisemos el trimestre:</b> ${otif<.97?'el OTIF quedó bajo la meta; ':''}${cpc>CMETA?'el costo por caja quedó alto; ':''}${acc?'hubo accidentes; ':''}${ira<IRAM?'el inventario no cuadró; ':''}${ila<ILAM?'hubo producto fuera de su lugar; ':''}abajo están las lecciones.`); }
+  try{ if(window.dkMejor) dkMejor(GAME_NAME,who.name,score,MAX); }catch(e){}
   try{ const k='dicka_console_results', l=JSON.parse(localStorage.getItem(k)||'[]'); l.push({juego:GAME_NAME,nombre:who.name,num:who.num,puesto:who.puesto,area:'Liderazgo',almacen:who.wh,score:`${score}/${MAX}`,aprobado:ok,fecha:date.toISOString(),reg:REG}); localStorage.setItem(k,JSON.stringify(l)); }catch(e){}
   try{ parent.postMessage({type:'dicka-result',juego:GAME_NAME,nombre:who.name,score:`${score}/${MAX}`,aprobado:ok},'*'); }catch(e){} }
 function txt(){ return `📋 ${GAME_NAME.toUpperCase()} - DICKA LOGISTICS\nNombre: ${who.name}${who.num?'\nNo. empleado: '+who.num:''}\nPuesto: ${who.puesto}\nAlmacén: ${who.wh}\nPuntaje: ${score}/${MAX}\nEstado: ${score>=PASS?'✓ APROBADO':'✗ NO APROBADO'}\n\n${REG}`; }
@@ -369,6 +370,7 @@ function copyRes(){ const s=txt(), ok=()=>toastMsg('Resultado copiado ✓',true)
 <script src="js/dicka-avatar.js"></script>
 <script src="js/dicka-sync.js"></script>
 <script src="js/accesible.js"></script>
+<script src="js/mejor.js"></script>
 <script src="js/perfil.js"></script>
 <script src="js/adapt.js"></script>
 <script src="js/aprendiz.js"></script>

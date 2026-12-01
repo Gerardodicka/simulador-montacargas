@@ -123,6 +123,7 @@ function finish(){ document.getElementById('game').classList.add('hidden'); docu
   document.getElementById('estats').innerHTML=`<div><span>Operario</span><b>${who.name}</b></div><div><span>Puesto</span><b>${who.puesto}</b></div><div><span>Área</span><b>${who.area}</b></div><div><span>Almacén</span><b>${who.wh}</b></div><div><span>Correctas</span><b>${good}/${Q.length}</b></div><div><span>Porcentaje</span><b>${Math.round(score/MAX*100)}%</b></div><div><span>Tiempo</span><b>${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}</b></div><div><span>Fecha</span><b>${ds} ${ts}</b></div>`;
   const bad=ans.filter(a=>!a.ok); if(bad.length){ document.getElementById('review').classList.remove('hidden'); document.getElementById('review').innerHTML='<b>Temas a repasar:</b><br>'+bad.map(b=>'• '+b.q).join('<br>'); }
   document.getElementById('ecode').textContent='Código de verificación: '+REG;
+  try{ if(window.dkMejor) dkMejor(GAME_NAME,who.name,score,MAX); }catch(e){}
   try{ const k='dicka_console_results', l=JSON.parse(localStorage.getItem(k)||'[]'); l.push({juego:GAME_NAME,nombre:who.name,puesto:who.puesto,area:who.area,almacen:who.wh,score:`${score}/${MAX}`,aprobado:ok,fecha:date.toISOString(),reg:REG}); localStorage.setItem(k,JSON.stringify(l)); }catch(e){}
   try{ parent.postMessage({type:'dicka-result',juego:GAME_NAME,nombre:who.name,score:`${score}/${MAX}`,aprobado:ok},'*'); }catch(e){}
 }
@@ -132,6 +133,7 @@ function copyRes(){ navigator.clipboard.writeText(txt()); alert('Resultado copia
 </script>
 <script src="js/dicka-sync.js"></script>
 <script src="js/accesible.js"></script>
+<script src="js/mejor.js"></script>
 <script src="js/perfil.js"></script>
 <script src="js/adapt.js"></script>
 <script src="js/aprendiz.js"></script>

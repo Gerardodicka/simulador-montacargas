@@ -116,6 +116,7 @@ function finish(extraStats){ score=Math.max(0,Math.min(MAX,Math.round(score))); 
   $('estats').innerHTML=`<div><span>Operario</span><b>${who.name}</b></div><div><span>Puesto</span><b>${who.puesto}</b></div><div><span>Área</span><b>${who.area}</b></div><div><span>Almacén</span><b>${who.wh}</b></div>${extraStats||''}<div><span>Tiempo</span><b>${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}</b></div><div><span>Fecha</span><b>${date.toLocaleDateString('es-MX')} ${date.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}</b></div>`;
   if(errors.length){ const by={}; errors.forEach(e=>by[e]=(by[e]||0)+1); $('review').classList.remove('hidden'); $('review').innerHTML='<b>Errores cometidos:</b><br>'+Object.entries(by).map(([k,v])=>`• ${k} ×${v}`).join('<br>'); }
   $('ecode').textContent='Código de verificación: '+REG;
+  try{ if(window.dkMejor) dkMejor(GAME_NAME,who.name,score,MAX); }catch(e){}
   try{ const k='dicka_console_results', l=JSON.parse(localStorage.getItem(k)||'[]'); l.push({juego:GAME_NAME,nombre:who.name,puesto:who.puesto,area:who.area,almacen:who.wh,score:`${score}/${MAX}`,aprobado:ok,fecha:date.toISOString(),reg:REG}); localStorage.setItem(k,JSON.stringify(l)); }catch(e){}
   try{ parent.postMessage({type:'dicka-result',juego:GAME_NAME,nombre:who.name,score:`${score}/${MAX}`,aprobado:ok},'*'); }catch(e){}
 }
@@ -183,6 +184,7 @@ function evaluate(){ let pts=0, notes=[];
 <script src="js/three.min.js"></script>
 <script src="js/dicka-sync.js"></script>
 <script src="js/accesible.js"></script>
+<script src="js/mejor.js"></script>
 <script src="js/perfil.js"></script>
 <script src="js/adapt.js"></script>
 <script src="js/aprendiz.js"></script>

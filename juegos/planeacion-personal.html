@@ -203,6 +203,7 @@ function finish(){ score=Math.max(0,Math.min(MAX,Math.round(score))); $('game').
   $('review').classList.remove('hidden'); /* #117 final simple: el consejo principal y la tabla a la vista; los demás consejos plegados */ $('review').innerHTML=(tips.length?'<b>Lo más importante:</b><br>• '+tips[0]+(tips.length>1?`<details class="lecmas"><summary>Ver ${tips.length-1} consejo${tips.length>2?'s':''} más</summary>${tips.slice(1).map(t=>'• '+t).join('<br>')}</details>`:'')+'<br>':'')+`<b>Tu plan contra el plan óptimo, día por día:</b>${cmp}`;
   $('ecode').textContent='Código de verificación: '+REG;
   if(G3){ const g=$('ger'); $('estats').before(g); G3.fit(); gerSay(ok?`🏆 <b>Buen plan, ${who.name.split(' ')[0]}.</b> Servicio ${Math.round(R.service*100)}% con costo de ${money(R.cost)} contra ${money(O.cost)} del óptimo.`:`📚 <b>Revisemos juntos:</b> ${R.service<.999?'quedó volumen sin salir a tiempo; ':''}${!R.legal?'te pasaste del tiempo extra legal; ':''}${R.cost>O.cost*1.05?'gastaste más que el plan óptimo; ':''}abajo te dejo el plan óptimo para compararlo.`); }
+  try{ if(window.dkMejor) dkMejor(GAME_NAME,who.name,score,MAX); }catch(e){}
   try{ const k='dicka_console_results', l=JSON.parse(localStorage.getItem(k)||'[]'); l.push({juego:GAME_NAME,nombre:who.name,num:who.num,puesto:who.puesto,area:'Operaciones',almacen:who.wh,score:`${score}/${MAX}`,aprobado:ok,fecha:date.toISOString(),reg:REG}); localStorage.setItem(k,JSON.stringify(l)); }catch(e){}
   try{ parent.postMessage({type:'dicka-result',juego:GAME_NAME,nombre:who.name,score:`${score}/${MAX}`,aprobado:ok},'*'); }catch(e){} }
 function txt(){ return `📋 ${GAME_NAME.toUpperCase()} - DICKA LOGISTICS\nNombre: ${who.name}${who.num?'\nNo. empleado: '+who.num:''}\nPuesto: ${who.puesto}\nAlmacén: ${who.wh}\nPuntaje: ${score}/${MAX}\nEstado: ${score>=PASS?'✓ APROBADO':'✗ NO APROBADO'}\n\n${REG}`; }
@@ -215,6 +216,7 @@ function copyRes(){ navigator.clipboard.writeText(txt()); alert('Resultado copia
 <script src="js/dicka-avatar.js"></script>
 <script src="js/dicka-sync.js"></script>
 <script src="js/accesible.js"></script>
+<script src="js/mejor.js"></script>
 <script src="js/perfil.js"></script>
 <script src="js/adapt.js"></script>
 <script src="js/aprendiz.js"></script>

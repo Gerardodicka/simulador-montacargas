@@ -195,6 +195,7 @@ Estado: ⬜ pendiente · 🔨 en curso · ✅ en PR · 🚀 publicada
 | 165 | Mejora del Dojo de Mando | Investigación 2026-11-30 (plataformas de coaching con IA miden cuánto habla el líder vs. cuánto escucha) | En el resultado, barra «Hablaste X% · Escuchaste Y%» según las palabras de cada quien en la plática, con consejo si hablaste demasiado | Aprender a escuchar más | ✅ |
 | 166 | Mejora de los 14 Recorridos 3D | Investigación 2026-12-01 (CM Labs / simuladores de capacitación: comparar contra tu mejor marca motiva a repetir) | Al terminar cualquier recorrido 3D aparece «🏅 Tu mejor puntaje»: «Primer intento», tu mejor marca, o «🎉 ¡Nuevo récord! 60 → 90» (historial solo en el dispositivo; archivo compartido js/mejor.js) | Motivación para repetir y mejorar | ✅ |
 | 167 | Mejora del Dojo de Mando | Investigación 2026-12-01 (mismo principio que #166: comparar contra tu mejor marca) | El resultado muestra «🏅 Tu mejor en este escenario (nivel X)»: primer intento, tu mejor, o «🎉 ¡Nuevo récord! 60 → 84» (progreso solo en el dispositivo) | Motivación para repetir el Dojo | ✅ |
+| 168 | Mejora de 19 juegos más | Extensión de #166 | «🏅 Tu mejor puntaje» y «🎉 ¡Nuevo récord!» también en Cadena de frío, Kitting, Picking guiado, Turno seguro, Tablero del Gerente y 14 juegos más (33 en total); no se muestra si no hay puntaje válido | Motivación para repetir en todo el catálogo | ✅ |
 
 Pendientes que requieren decisión del usuario (no se hacen solos): tablero central con consentimiento (F3-01), voz de pago (F3-03), facilitador humano (F3-04), calibración con evaluadores de RH (F2-07).
 
@@ -408,3 +409,4 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-12-01 01:50 UTC | 165 | Dojo: «Hablaste / Escuchaste» en el resultado | Dojo IA 20/20 · validar 458/458 · prueba nueva #165 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-12-01 02:50 UTC | 166 | 14 Recorridos 3D: «🏅 Tu mejor puntaje» y nuevo récord | Dojo IA 20/20 · validar 459/459 · prueba nueva #166 (los 14) · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-12-01 03:50 UTC | 167 | Dojo: «🏅 Tu mejor en este escenario» | Dojo IA 20/20 · validar 460/460 · prueba nueva #167 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-12-01 04:50 UTC | 168 | «🏅 Tu mejor puntaje» en 19 juegos más | Dojo IA 20/20 · validar 461/461 · prueba nueva #168 (19 juegos) · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
