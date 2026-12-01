@@ -1,0 +1,54 @@
+// DICKA · Pruebas internas de la base compartida de la matriz (netlify/functions/matriz.mjs)
+// Corre antes de publicar: si alguna falla, Netlify NO despliega el cambio.
+// Uso: node pruebas/matriz.test.mjs   (usa un almacén en memoria y una clave de prueba; no toca la base real)
+import handler, { deps } from '../netlify/functions/matriz.mjs';
+
+function memStore() { const m = new Map();
+  return { async get(k, o) { if (!m.has(k)) return null; const v = m.get(k); return o && o.type === 'json' ? JSON.parse(v) : v; },
+           async setJSON(k, v) { m.set(k, JSON.stringify(v)); }, async set(k, v) { m.set(k, String(v)); } }; }
+const CLAVE = 'clave-de-prueba';
+let store; const fresh = () => { store = memStore(); deps.getStore = () => store; deps.env = () => ({ ADMIN_MATRIZ_KEY: CLAVE }); };
+const URL0 = 'https://ejemplo.netlify.app/.netlify/functions/matriz';
+const call = async (method, body, raw) => { const r = await handler(new Request(URL0, { method, headers: { 'content-type': 'application/json' }, body: raw !== undefined ? raw : (body ? JSON.stringify(body) : undefined) })); return { status: r.status, j: await r.json() }; };
+const F = (o = {}) => Object.assign({ STATUS: 'ACTIVO', '# EMPLEADO': 1001, NOMBRE: 'PERSONA PRUEBA', PUESTO: 'MONTACARGUISTA A', SITIO: 'AGAVE 1', CUENTA: 'CUENTA X', CURSO: 'Trabajos en alturas', ESTATUS: 'VIGENTE', VENCIMIENTO: '2027-01-10T00:00:00.000Z' }, o);
+
+const res = []; const t = async (name, fn) => { try { await fn(); res.push([true, name]); } catch (e) { res.push([false, name, e.message]); } };
+const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m || ''} esperado ${JSON.stringify(b)}, obtenido ${JSON.stringify(a)}`); };
+
+await t('consulta con base vacía', async () => { fresh(); const r = await call('GET'); eq(r.status, 200); eq(r.j.count, 0); });
+await t('carga sin clave o con clave incorrecta → 401', async () => { fresh();
+  eq((await call('POST', { filas: [F()] })).status, 401, 'sin clave');
+  eq((await call('POST', { clave: 'mala', filas: [F()] })).status, 401, 'clave mala');
+  eq((await call('GET')).j.count, 0, 'no debe guardar'); });
+await t('con la clave correcta agrega los registros', async () => { fresh();
+  const r = await call('POST', { clave: CLAVE, filas: [F(), F({ '# EMPLEADO': 1002, CURSO: 'Patineta eléctrica' })] });
+  eq(r.j.agregados, 2); eq(r.j.actualizados, 0); eq((await call('GET')).j.count, 2); });
+await t('una carga repetida actualiza en vez de duplicar', async () => { fresh();
+  await call('POST', { clave: CLAVE, filas: [F({ ESTATUS: 'VIGENTE' })] });
+  const r = await call('POST', { clave: CLAVE, filas: [F({ ESTATUS: 'VENCIDO' })] });
+  eq(r.j.actualizados, 1); eq(r.j.agregados, 0);
+  const g = await call('GET'); eq(g.j.count, 1); eq(g.j.filas[0].ESTATUS, 'VENCIDO'); });
+await t('un curso nuevo se suma sin borrar el anterior', async () => { fresh();
+  await call('POST', { clave: CLAVE, filas: [F()] });
+  const r = await call('POST', { clave: CLAVE, filas: [F({ CURSO: 'Supervisor de seguridad' })] });
+  eq(r.j.agregados, 1); eq((await call('GET')).j.count, 2); });
+await t('lo que no viene en la nueva carga se conserva', async () => { fresh();
+  await call('POST', { clave: CLAVE, filas: [F(), F({ '# EMPLEADO': 1002 })] });
+  await call('POST', { clave: CLAVE, filas: [F({ ESTATUS: 'PROXIMO A VENCER' })] });
+  const g = await call('GET'); eq(g.j.count, 2, 'debe seguir teniendo a 1002'); });
+await t('mismo empleado y curso en otra cuenta es otro registro', async () => { fresh();
+  await call('POST', { clave: CLAVE, filas: [F({ CUENTA: 'A' }), F({ CUENTA: 'B' })] });
+  eq((await call('GET')).j.count, 2); });
+await t('filas sin número de empleado se descartan', async () => { fresh();
+  const r = await call('POST', { clave: CLAVE, filas: [F(), F({ '# EMPLEADO': '' }), {}] });
+  eq(r.j.recibidas, 1); eq((await call('GET')).j.count, 1); });
+await t('más de 20 000 filas → 413', async () => { fresh();
+  const grande = Array.from({ length: 20001 }, (_, i) => F({ '# EMPLEADO': i + 1 }));
+  eq((await call('POST', { clave: CLAVE, filas: grande })).status, 413); });
+await t('la fecha de actualización queda guardada', async () => { fresh();
+  await call('POST', { clave: CLAVE, filas: [F()] }); const g = await call('GET'); eq(typeof g.j.actualizado, 'string'); });
+
+const fallos = res.filter(r => !r[0]);
+res.forEach(r => console.log(r[0] ? '✓' : '✗', r[1], r[2] || ''));
+console.log(fallos.length ? `\n${fallos.length} prueba(s) fallaron` : `\nTodas las pruebas pasaron (${res.length})`);
+if (fallos.length) process.exit(1);
