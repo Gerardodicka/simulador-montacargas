@@ -190,7 +190,7 @@
       <label>Número de empleado
         <span style="display:flex;gap:8px">
           <input id="mx-num" type="text" inputmode="numeric" placeholder="Ej. 10457" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:9px 10px;font-size:14px;min-width:160px">
-          <button id="mx-buscar" type="button" class="tab on" style="padding:9px 14px">Buscar</button>
+          <button id="mx-buscar" type="button" style="background:#f5c400;color:#1a1a2e;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer">Buscar</button>
         </span>
       </label>
     </div>
@@ -325,6 +325,7 @@
     const caja = (t, v) => '<div class="kpi"><b>' + v + '</b><span>' + t + '</span></div>';
     document.getElementById('csv-resumen').innerHTML = caja('PERSONAL CARGADO', ok.length) + caja('OPERATIVO', op.length) + caja('ADMINISTRATIVO', ok.length - op.length) + caja('FILAS CON ERROR', invalidas.length);
     PERSONAL.splice(0, PERSONAL.length, ...ok);
+    filtrarListado(norm(document.getElementById('mx-num').value));
     document.getElementById('csv-vista').innerHTML = ok.length ? '<div style="max-height:420px;overflow:auto"><table><tr><th>Número</th><th>Nombre</th><th>Población</th><th>Sitio</th><th>Cuenta</th><th>Puesto</th><th>Capacitación</th><th>Estatus</th></tr>' + ok.map(f => '<tr><td>' + f.numero_empleado + '</td><td>' + f.nombre + '</td><td>' + f.poblacion + '</td><td>' + f.sitio + '</td><td>' + f.cuenta + '</td><td>' + f.puesto + '</td><td>' + f.capacitacion + '</td><td>' + f.estatus + '</td></tr>').join('') + '</table></div>' : '';
     document.getElementById('csv-msg').textContent = invalidas.length ? invalidas.length + ' fila(s) con datos incompletos o estatus no válido; no se cuentan.' : 'Archivo revisado: sin errores.';
   }
@@ -391,7 +392,8 @@
     // cursos top 8
     agg.cursos = Object.fromEntries(Object.entries(agg.cursos).sort((a,b)=>b[1]-a[1]).slice(0,8));
     pintarMatriz(agg);
-    pintarListado(reg.map(f => ({ num: f[c('# EMPLEADO')] || f[c('EMPLEADO')], nombre: norm(f[c('NOMBRE')]), puesto: norm(f[c('PUESTO')]), sitio: norm(f[c('SITIO')]), cuenta: norm(f[c('CUENTA')]), curso: f[c('CURSO')], vence: f[c('VENCIMIENTO')] instanceof Date ? f[c('VENCIMIENTO')].toISOString().slice(0,10) : f[c('VENCIMIENTO')], estatus: norm(f[c('ESTATUS')]) })));
+    LISTADO_MX = reg.map(f => ({ num: norm(f[c('# EMPLEADO')] || f[c('EMPLEADO')]), nombre: norm(f[c('NOMBRE')]), puesto: norm(f[c('PUESTO')]), sitio: norm(f[c('SITIO')]), cuenta: norm(f[c('CUENTA')]), curso: f[c('CURSO')], vence: f[c('VENCIMIENTO')] instanceof Date ? f[c('VENCIMIENTO')].toISOString().slice(0,10) : f[c('VENCIMIENTO')], estatus: norm(f[c('ESTATUS')]) }));
+    filtrarListado(norm(document.getElementById('mx-num').value));
     document.getElementById('mx-msg').textContent = 'Matriz cargada en tu navegador: ' + reg.length + ' registros de ' + Object.keys(porEmp).length + ' personas. Escribe un número de empleado para filtrar.';
   }
   document.getElementById('mx-archivo').addEventListener('change', e => {
@@ -407,14 +409,27 @@
     };
     r.readAsArrayBuffer(f);
   });
-  function pintarListado(filas) {
+  // Listado de personal: se alimenta de la matriz o, si no hay matriz, del CSV de personal
+  let LISTADO_MX = [];
+  function listadoBase() {
+    if (LISTADO_MX.length) return LISTADO_MX;
+    return PERSONAL.map(x => ({ num: x.numero_empleado, nombre: norm(x.nombre), puesto: norm(x.puesto), sitio: norm(x.sitio), cuenta: norm(x.cuenta), curso: x.capacitacion, vence: '', estatus: norm(x.estatus) }));
+  }
+  // Muestra en el listado solo al colaborador buscado (todas sus capacitaciones); vacío = listado completo
+  function filtrarListado(num) {
+    const base = listadoBase();
+    const filas = num ? base.filter(f => norm(f.num) === num) : base;
+    pintarListado(filas, num ? 'No hay registros para el número ' + num + ' en lo cargado.' : null);
+  }
+  function pintarListado(filas, vacio) {
     const cont = document.getElementById('mx-listado');
-    if (!filas.length) { cont.innerHTML = '<p class="sub">Aún no hay personal cargado.</p>'; return; }
+    if (!filas.length) { cont.innerHTML = '<p class="sub">' + (vacio || 'Aún no hay personal cargado.') + '</p>'; return; }
     cont.innerHTML = '<table><tr><th>Número</th><th>Nombre</th><th>Puesto</th><th>Sitio</th><th>Cuenta</th><th>Curso</th><th>Vencimiento</th><th>Estatus</th></tr>' + filas.map(f => '<tr><td>' + (f.num || '') + '</td><td>' + (f.nombre || '') + '</td><td>' + (f.puesto || '') + '</td><td>' + (f.sitio || '') + '</td><td>' + (f.cuenta || '') + '</td><td>' + (f.curso || '') + '</td><td>' + (f.vence || '') + '</td><td>' + (f.estatus || '') + '</td></tr>').join('') + '</table>';
   }
   function buscarMatriz() {
     const num = norm(document.getElementById('mx-num').value);
     const out = document.getElementById('mx-persona');
+    filtrarListado(num);
     if (!num) { out.innerHTML = '<p class="sub">Escribe un número de empleado.</p>'; return; }
     const reg = MX.filas && MX.filas[num];
     if (reg) {
