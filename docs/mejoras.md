@@ -199,6 +199,7 @@ Estado: ⬜ pendiente · 🔨 en curso · ✅ en PR · 🚀 publicada
 | 169 | Mejora del portal (Mis indicadores) | Investigación 2026-12-01 (plataformas de microaprendizaje: las rachas de días seguidos aumentan la práctica constante) | «🔥 Racha: N días seguidos practicando» en Mis indicadores (2+ días seguidos que terminan hoy o ayer; datos del dispositivo) | Hábito de práctica diaria | ✅ |
 | 170 | Mejora del Dojo de Mando (accesibilidad) | Mismo principio que #164: apoyo en voz para quien lee poco | Botón «🔊 Escuchar mi resultado» que lee en voz la calificación, si aprobaste, los puntos que faltaron y lo que más restó, cuánto hablaste/escuchaste y tu mejor marca (funciona aunque la voz esté apagada) | Resultado comprensible sin leer | ✅ |
 | 171 | Mejora de 33 juegos (accesibilidad) | Extensión de #170 al catálogo | Botón «🔊 Escuchar mi resultado» bajo el sello de aprobado en los 33 juegos con pantalla final: lee el título, el puntaje, si aprobaste, tu mejor marca y hasta 3 puntos para repasar (js/mejor.js) | Resultado comprensible sin leer en todo el catálogo | ✅ |
+| 172 | Mejora del Montacargas (accesibilidad) | Extensión de #170/#171 | En el resumen de la práctica, «🔊 Escuchar mi resultado» lee el cumplimiento, si aprobaste, los errores por tipo y la comparación con tu práctica anterior | Resultado comprensible sin leer | ✅ |
 
 Pendientes que requieren decisión del usuario (no se hacen solos): tablero central con consentimiento (F3-01), voz de pago (F3-03), facilitador humano (F3-04), calibración con evaluadores de RH (F2-07).
 
@@ -416,3 +417,4 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-12-01 05:50 UTC | 169 | Portal: «🔥 Racha de días seguidos» | Dojo IA 20/20 · validar 462/462 (incluye los cambios recientes del Dojo de otra sesión) · prueba nueva #169 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-12-01 06:50 UTC | 170 | Dojo: «🔊 Escuchar mi resultado» | Dojo IA 20/20 · validar 463/463 · prueba nueva #170 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-12-01 07:50 UTC | 171 | «🔊 Escuchar mi resultado» en 33 juegos | Dojo IA 20/20 · validar 464/464 · prueba nueva #171 (33 juegos) · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-12-01 08:50 UTC | 172 | Montacargas: «🔊 Escuchar mi resultado» | Dojo IA 20/20 · validar 465/465 · prueba nueva #172 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
