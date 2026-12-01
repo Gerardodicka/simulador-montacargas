@@ -444,14 +444,17 @@
   // Guarda la carga en la base compartida: agrega y actualiza; lo existente no se borra
   async function subirMatriz(filas, nombre) {
     const msg = document.getElementById('mx-msg');
-    const clave = prompt('Clave de administrador para guardar "' + nombre + '" en la base compartida:');
+    // La clave se pide una sola vez por navegador; después se usa la guardada (si cambia, se vuelve a pedir)
+    let clave = ''; try { clave = localStorage.getItem('dicka-matriz-clave') || ''; } catch (e) { }
+    if (!clave) clave = prompt('Clave de administrador para guardar "' + nombre + '" en la base compartida:') || '';
     if (!clave) { msg.textContent = 'Carga cancelada: falta la clave de administrador.'; return; }
     msg.textContent = 'Guardando ' + filas.length + ' registros en la base compartida…';
     try {
       const r = await fetch(API_MATRIZ, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave, filas }) });
       const j = await r.json();
-      if (r.status === 401) { msg.textContent = 'Clave incorrecta. No se guardó nada.'; return; }
+      if (r.status === 401) { try { localStorage.removeItem('dicka-matriz-clave'); } catch (e) { } msg.textContent = 'Clave incorrecta. No se guardó nada.'; return; }
       if (!j.ok) { msg.textContent = 'No se guardó: ' + (j.error || r.status); return; }
+      try { localStorage.setItem('dicka-matriz-clave', clave); } catch (e) { }
       await cargarBaseCompartida();
       msg.textContent = 'Guardado: ' + j.agregados + ' nuevos y ' + j.actualizados + ' actualizados. ' + msg.textContent;
     } catch (e) { msg.textContent = 'No se pudo guardar (revisa la conexión).'; }
