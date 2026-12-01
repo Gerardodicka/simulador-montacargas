@@ -192,7 +192,7 @@ Estado: ⬜ pendiente · 🔨 en curso · ✅ en PR · 🚀 publicada
 | 162 | Mejora del Montacargas | Investigación 2026-11-30 (Tenstar: «Record and Replay» para revisar la sesión en cámara lenta) | En «Tu recorrido», botón «▶ Ver repetición»: un punto recorre tu ruta y se detiene un momento en cada error con su nombre | Revivir la práctica para entender cada error | ✅ |
 | 163 | Mejora del Montacargas | Investigación 2026-11-30 (CM Labs: comparar el desempeño entre sesiones) | El resumen compara contra tu práctica anterior en este equipo: «Antes N errores → ahora M» (solo en este dispositivo) | Ver tu avance práctica a práctica | ✅ |
 | 164 | Mejora del Dojo de Mando | Investigación 2026-11-30 (Mind Tools AI Conversations / roleplays con IA: repetir lo que dijo el personaje ayuda a quien lee poco) | Botón «🔊 Escuchar otra vez» que repite en voz la última frase del personaje con quien hablas | Accesible para operadores que leen poco | ✅ |
-| 165 | Mejora del Dojo de Mando | Investigación 2026-11-30 (plataformas de coaching con IA miden cuánto habla el líder vs. cuánto escucha) | En el resultado, barra «Hablaste X% · Escuchaste Y%» según las palabras de cada quien en la plática, con consejo si hablaste demasiado | Aprender a escuchar más | ⬜ |
+| 165 | Mejora del Dojo de Mando | Investigación 2026-11-30 (plataformas de coaching con IA miden cuánto habla el líder vs. cuánto escucha) | En el resultado, barra «Hablaste X% · Escuchaste Y%» según las palabras de cada quien en la plática, con consejo si hablaste demasiado | Aprender a escuchar más | ✅ |
 
 Pendientes que requieren decisión del usuario (no se hacen solos): tablero central con consentimiento (F3-01), voz de pago (F3-03), facilitador humano (F3-04), calibración con evaluadores de RH (F2-07).
 
