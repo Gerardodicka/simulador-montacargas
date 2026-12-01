@@ -403,3 +403,4 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-11-30 22:55 UTC | 162 | Montacargas: «▶ Ver repetición» del recorrido | Dojo IA 20/20 · validar 455/455 · prueba nueva #162 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-11-30 23:50 UTC | 163 | Montacargas: comparación con tu práctica anterior | Dojo IA 20/20 · validar 456/456 · prueba nueva #163 · capturas 1280/390 OK · 0 errores de consola · privacidad OK (historial solo en el dispositivo) | ✅ |
 | 2026-12-01 00:50 UTC | 164 | Dojo: «🔊 Escuchar otra vez» | Dojo IA 20/20 · validar 457/457 · prueba nueva #164 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-12-01 01:50 UTC | 165 | Dojo: «Hablaste / Escuchaste» en el resultado | Dojo IA 20/20 · validar 458/458 · prueba nueva #165 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
