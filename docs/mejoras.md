@@ -407,3 +407,4 @@ Una mejora no se marca ✅ ni se sube al PR si falla cualquier paso.
 | 2026-12-01 00:50 UTC | 164 | Dojo: «🔊 Escuchar otra vez» | Dojo IA 20/20 · validar 457/457 · prueba nueva #164 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-12-01 01:50 UTC | 165 | Dojo: «Hablaste / Escuchaste» en el resultado | Dojo IA 20/20 · validar 458/458 · prueba nueva #165 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
 | 2026-12-01 02:50 UTC | 166 | 14 Recorridos 3D: «🏅 Tu mejor puntaje» y nuevo récord | Dojo IA 20/20 · validar 459/459 · prueba nueva #166 (los 14) · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
+| 2026-12-01 03:50 UTC | 167 | Dojo: «🏅 Tu mejor en este escenario» | Dojo IA 20/20 · validar 460/460 · prueba nueva #167 · capturas 1280/390 OK · 0 errores de consola · privacidad OK | ✅ |
