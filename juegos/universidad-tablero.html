@@ -145,13 +145,13 @@
   <section id="ejec" class="oculto">
     <div class="filtros">
       <label>Periodo
-        <select><option>Mes actual</option><option>Trimestre</option><option>Año</option></select>
+        <select id="ej-periodo"><option>Mes actual</option><option>Trimestre</option><option>Año</option></select>
       </label>
       <label>Sitio
-        <select><option>Todos</option><option>AGAVE 1</option><option>AGAVE 3</option><option>APODACA</option><option>CELAYA</option><option>ESCOBEDO</option><option>GUADALAJARA</option><option>MERIDA</option><option>MEZQUITE 1</option><option>MEZQUITE 2</option><option>TEPOTZOTLAN</option><option>TLALNEPANTLA</option><option>TOLUCA</option><option>VILLAHERMOSA</option></select>
+        <select id="ej-sitio"><option>Todos</option><option>AGAVE 1</option><option>AGAVE 3</option><option>APODACA</option><option>CELAYA</option><option>ESCOBEDO</option><option>GUADALAJARA</option><option>MERIDA</option><option>MEZQUITE 1</option><option>MEZQUITE 2</option><option>TEPOTZOTLAN</option><option>TLALNEPANTLA</option><option>TOLUCA</option><option>VILLAHERMOSA</option></select>
       </label>
       <label>Cuenta
-        <select><option>Todas</option><option>ALMIDONES</option><option>ALPURA</option><option>AVIENT</option><option>BIC</option><option>CCM</option><option>CHUPA CHUPS</option><option>COSMETICOS TRUJILLO</option><option>ECOLAB</option><option>EDGEWELL</option><option>EPSON</option><option>FARELL</option><option>HERDEZ CONGELADO</option><option>HERDEZ SECO</option><option>ICL FOSFATOS</option><option>IFF</option><option>JTI</option><option>KRAFT FOODS</option><option>MULTICUENTAS</option><option>NAOS</option><option>PALMEX</option><option>PEPSICO</option><option>PISA</option><option>PORTEOS</option><option>RAGASA</option><option>SABRITAS</option><option>SAPORIS</option><option>TATE Y LYLE</option><option>UNILEVER</option><option>WHIRPOOL</option><option>CALIDAD Y MEJORA CONTINUA</option><option>COMERCIAL</option><option>CONTABILIDAD Y FINANZAS</option><option>COSTOS</option><option>DIRECCION GENERAL</option><option>DISTRIBUCION</option><option>OPERACIONES</option><option>SEGURIDAD</option><option>TALENTO Y CULTURA</option><option>TECNOLOGIA DE LA INFORMACION</option></select>
+        <select id="ej-cuenta"><option>Todas</option><option>ALMIDONES</option><option>ALPURA</option><option>AVIENT</option><option>BIC</option><option>CCM</option><option>CHUPA CHUPS</option><option>COSMETICOS TRUJILLO</option><option>ECOLAB</option><option>EDGEWELL</option><option>EPSON</option><option>FARELL</option><option>HERDEZ CONGELADO</option><option>HERDEZ SECO</option><option>ICL FOSFATOS</option><option>IFF</option><option>JTI</option><option>KRAFT FOODS</option><option>MULTICUENTAS</option><option>NAOS</option><option>PALMEX</option><option>PEPSICO</option><option>PISA</option><option>PORTEOS</option><option>RAGASA</option><option>SABRITAS</option><option>SAPORIS</option><option>TATE Y LYLE</option><option>UNILEVER</option><option>WHIRPOOL</option><option>CALIDAD Y MEJORA CONTINUA</option><option>COMERCIAL</option><option>CONTABILIDAD Y FINANZAS</option><option>COSTOS</option><option>DIRECCION GENERAL</option><option>DISTRIBUCION</option><option>OPERACIONES</option><option>SEGURIDAD</option><option>TALENTO Y CULTURA</option><option>TECNOLOGIA DE LA INFORMACION</option></select>
       </label>
       <label>Población
         <select><option>Todas</option><option>Operativo</option><option>Administrativo</option></select>
@@ -320,10 +320,13 @@
     const ok = filas.filter(f => !invalidas.includes(f));
     const op = ok.filter(f => f.poblacion.toLowerCase() === 'operativo');
     const cnt = e => op.filter(f => f.estatus.toLowerCase() === e).length;
-    const pct = op.length ? Math.round(cnt('vigente') / op.length * 100) + ' %' : '—';
-    document.getElementById('kpi-vigente').textContent = pct;
-    document.getElementById('kpi-proximo').textContent = cnt('proximo');
-    document.getElementById('kpi-vencido').textContent = cnt('vencido');
+    // Si hay matriz cargada, las tarjetas de arriba las calcula la matriz (no el CSV)
+    if (!LISTADO_MX.length) {
+      const pct = op.length ? Math.round(cnt('vigente') / op.length * 100) + ' %' : '—';
+      document.getElementById('kpi-vigente').textContent = pct;
+      document.getElementById('kpi-proximo').textContent = cnt('proximo');
+      document.getElementById('kpi-vencido').textContent = cnt('vencido');
+    }
     const caja = (t, v) => '<div class="kpi"><b>' + v + '</b><span>' + t + '</span></div>';
     document.getElementById('csv-resumen').innerHTML = caja('PERSONAL CARGADO', ok.length) + caja('OPERATIVO', op.length) + caja('ADMINISTRATIVO', ok.length - op.length) + caja('FILAS CON ERROR', invalidas.length);
     PERSONAL.splice(0, PERSONAL.length, ...ok);
@@ -396,6 +399,8 @@
     pintarMatriz(agg);
     LISTADO_MX = reg.map(f => ({ num: norm(f[c('# EMPLEADO')] || f[c('EMPLEADO')]), nombre: norm(f[c('NOMBRE')]), puesto: norm(f[c('PUESTO')]), sitio: norm(f[c('SITIO')]), cuenta: norm(f[c('CUENTA')]), curso: f[c('CURSO')], vence: f[c('VENCIMIENTO')] instanceof Date ? f[c('VENCIMIENTO')].toISOString().slice(0,10) : f[c('VENCIMIENTO')], estatus: norm(f[c('ESTATUS')]) }));
     filtrarListado(norm(document.getElementById('mx-num').value));
+    llenarFiltrosMatriz();
+    pintarKpisMatriz();
     document.getElementById('mx-msg').textContent = 'Matriz cargada en tu navegador: ' + reg.length + ' registros de ' + Object.keys(porEmp).length + ' personas. Escribe un número de empleado para filtrar.';
   }
   document.getElementById('mx-archivo').addEventListener('change', e => {
@@ -426,6 +431,29 @@
   });
   // Listado de personal: se alimenta de la matriz o, si no hay matriz, del CSV de personal
   let LISTADO_MX = [];
+  // Tarjetas del tablero ejecutivo calculadas desde la matriz, según sitio y cuenta
+  // (las horas de vuelo y los avances LAPZO/Dojo no vienen en la matriz: quedan en —)
+  function pintarKpisMatriz() {
+    if (!LISTADO_MX.length) return;
+    const s = document.getElementById('ej-sitio').value, c = document.getElementById('ej-cuenta').value;
+    const filas = LISTADO_MX.filter(r => (s === 'Todos' || sitioNorm(r.sitio) === s.toUpperCase()) && (c === 'Todas' || norm(r.cuenta) === norm(c)));
+    const est = r => ESTADO[norm(r.estatus)] || 'sin_dato';
+    const emps = new Set(filas.map(r => r.num));
+    const conVigente = new Set(filas.filter(r => est(r) === 'vigente').map(r => r.num));
+    document.getElementById('kpi-vigente').textContent = emps.size ? Math.round(conVigente.size * 100 / emps.size) + ' %' : '—';
+    document.getElementById('kpi-proximo').textContent = filas.filter(r => est(r) === 'proximo').length;
+    document.getElementById('kpi-vencido').textContent = filas.filter(r => est(r) === 'vencido').length;
+  }
+  // Sitios y cuentas que existen en la matriz cargada (se agregan a los filtros)
+  function llenarFiltrosMatriz() {
+    const selS = document.getElementById('ej-sitio'), selC = document.getElementById('ej-cuenta');
+    const sitios = [...new Set(LISTADO_MX.map(r => sitioNorm(r.sitio)))].filter(Boolean).sort();
+    const cuentas = [...new Set(LISTADO_MX.map(r => norm(r.cuenta)))].filter(Boolean).sort();
+    const opciones = (sel, base, lista) => { const previo = sel.value; sel.innerHTML = base.concat(lista.filter(x => !base.includes(x))).map(x => '<option>' + x + '</option>').join(''); if ([...sel.options].some(o => o.value === previo)) sel.value = previo; };
+    opciones(selS, ['Todos'], sitios);
+    opciones(selC, ['Todas'], cuentas);
+  }
+  ['ej-sitio', 'ej-cuenta'].forEach(id => document.getElementById(id).addEventListener('change', pintarKpisMatriz));
   function listadoBase() {
     if (LISTADO_MX.length) return LISTADO_MX;
     return PERSONAL.map(x => ({ num: x.numero_empleado, nombre: norm(x.nombre), puesto: norm(x.puesto), sitio: norm(x.sitio), cuenta: norm(x.cuenta), curso: x.capacitacion, vence: '', estatus: norm(x.estatus) }));
