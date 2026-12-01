@@ -2396,7 +2396,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.11.30 · v38.4 Fallas en el resumen';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.11.30 · v38.5 Ojo de inspector';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -3482,7 +3482,7 @@
               <div class=firma><div>Instructor o tutor</div><div>Patrón o representante legal</div><div>Representante de los trabajadores</div></div>
               <p class=nota>Documento auxiliar con los datos para llenar el formato oficial DC-3 de la STPS. Los campos en blanco los completa el área de Capacitación.</p>`); w.document.close(); }
         function downloadBitacora() { let L = []; try { L = JSON.parse(localStorage.getItem('dicka_inspecciones') || '[]'); } catch (e) { } if (!L.length) { alert('Aún no hay inspecciones registradas en este equipo.'); return; }
-            const cols = ['fecha', 'operador', 'num', 'equipo', 'puntos', 'falla', 'detectada', 'bloqueo', 'liberado', 'resultado']; const q = v => '"' + String(v === undefined ? '' : v).replace(/"/g, '""') + '"';
+            const cols = ['fecha', 'operador', 'num', 'equipo', 'puntos', 'falla', 'fallas', 'vistas', 'detectada', 'bloqueo', 'liberado', 'resultado']; const q = v => '"' + String(v === undefined ? '' : v).replace(/"/g, '""') + '"';
             const csv = '﻿' + cols.join(',') + '\n' + L.map(r => cols.map(c => q(r[c])).join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'bitacora-inspeccion-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click(); }
 
         // ===== Seguridad del operador (NOM-006-STPS-2014): llave, cinturón, freno de estacionamiento e inclinación del mástil =====
