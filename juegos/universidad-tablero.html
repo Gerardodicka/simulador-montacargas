@@ -194,6 +194,21 @@
         </span>
       </label>
     </div>
+    <details style="margin:0 0 12px">
+      <summary style="cursor:pointer;font-weight:700;color:#fff">➕ Agregar un registro a mano</summary>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:flex-end">
+        <label style="font-size:12px">Número de empleado<br><input id="rm-num" type="text"  style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label>
+        <label style="font-size:12px">Nombre completo<br><input id="rm-nombre" type="text"  style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label>
+        <label style="font-size:12px">Puesto<br><input id="rm-puesto" type="text"  style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label>
+        <label style="font-size:12px">Sitio<br><input id="rm-sitio" type="text"  style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label>
+        <label style="font-size:12px">Cuenta<br><input id="rm-cuenta" type="text"  style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label>
+        <label style="font-size:12px">Curso<br><input id="rm-curso" type="text"  style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label>
+        <label style="font-size:12px">Vencimiento<br><input id="rm-venc" type="date"  style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label>
+        <label style="font-size:12px">Estatus<br><select id="rm-est" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"><option>VIGENTE</option><option>PROXIMO A VENCER</option><option>VENCIDO</option></select></label>
+        <button type="button" id="rm-guardar" style="background:#2e9e5b;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer">Guardar registro</button>
+      </div>
+      <p class="sub" style="margin:8px 0 0">Se guarda en la base compartida. Si ya existe ese número con el mismo curso y cuenta, se actualiza.</p>
+    </details>
     <p id="mx-msg" class="sub" style="margin:6px 0 12px;min-height:18px"></p>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
       <div class="card" style="--c:#2e9e5b"><h3>ESTATUS DE CERTIFICACIONES</h3><div id="mx-donut"></div></div>
@@ -462,6 +477,14 @@
     } catch (e) { msg.textContent = 'No se pudo guardar (revisa la conexión).'; }
   }
   cargarBaseCompartida();
+  // Registro a mano: arma una fila igual a las de la matriz y la guarda con la misma ruta que la carga de Excel
+  document.getElementById('rm-guardar').addEventListener('click', () => {
+    const v = id => document.getElementById(id).value.trim();
+    const msg = document.getElementById('mx-msg');
+    if (!v('rm-num') || !v('rm-nombre') || !v('rm-curso') || !v('rm-venc')) { msg.textContent = 'Para guardar falta el número de empleado, el nombre, el curso o el vencimiento.'; return; }
+    const fila = { STATUS: 'ACTIVO', '# EMPLEADO': v('rm-num'), NOMBRE: v('rm-nombre'), PUESTO: v('rm-puesto'), SITIO: v('rm-sitio'), CUENTA: v('rm-cuenta'), CURSO: v('rm-curso'), VENCIMIENTO: v('rm-venc') + 'T00:00:00.000Z', ESTATUS: document.getElementById('rm-est').value };
+    subirMatriz([fila], 'registro manual ' + v('rm-num'));
+  });
   document.getElementById('mx-buscar').addEventListener('click', buscarMatriz);
   document.getElementById('mx-num').addEventListener('keydown', e => { if (e.key === 'Enter') buscarMatriz(); });
 </script>
