@@ -853,7 +853,7 @@ function finishPractice() {
             document.getElementById('sumStats').innerHTML = `⏱️ Tiempo total: <b>${fmtT(t)}</b><br>✅ Actividades cumplidas (≥80%): <b>${done.filter(r => r.ok).length}/${ACTS.length}</b><br>⚠️ Errores: <b>${faultLog.length}</b> (−${penal} pts)<br>💥 Colisiones: <b>${faultLog.filter(f => f.code === 'colision').length}</b><br>Criterio: cumplimiento ≥80% y 0 colisiones`;
             document.getElementById('sumActs').innerHTML = '<b>Cumplimiento por actividad:</b>' + ACTS.map((a, i) => { const r = results[i]; return `<div><span>${a.icon} ${i + 1}. ${a.name}</span><b class="${r && r.ok ? 'ok' : 'bad'}">${r ? r.score + '% · ' + fmtT(r.secs) + (r.faults ? ' · ' + r.faults + ' err' : '') : '—'}</b></div>`; }).join('');
             const byType = {}; faultLog.forEach(f => byType[f.label] = (byType[f.label] || 0) + 1);
-            document.getElementById('sumErrors').innerHTML = (faultLog.length ? '<b>Detalle de errores:</b><br>' + Object.entries(byType).map(([k, v]) => `• ${k} ×${v}`).join('<br>') : '<b>🎉 Práctica sin errores</b>'); { const se = document.getElementById('sumErrors'), old = document.getElementById('safeReport'); if (old) old.remove(); if (se) se.insertAdjacentHTML('beforebegin', safetyReportHTML()); }
+            document.getElementById('sumErrors').innerHTML = (faultLog.length ? '<b>Detalle de errores:</b><br>' + Object.entries(byType).map(([k, v]) => `• ${k} ×${v}`).join('<br>') : '<b>🎉 Práctica sin errores</b>'); { const se = document.getElementById('sumErrors'), o = document.getElementById('ckPasadas'); if (o) o.remove(); if (se) se.insertAdjacentHTML('afterend', ckPasadasHTML()); /* #176 */ } { const se = document.getElementById('sumErrors'), old = document.getElementById('safeReport'); if (old) old.remove(); if (se) se.insertAdjacentHTML('beforebegin', safetyReportHTML()); }
             document.getElementById('summary').classList.add('show');
             try { if (typeof onPracticeSummary === 'function') onPracticeSummary(); } catch (e) { }
             try {
@@ -874,7 +874,7 @@ function copyPractice() {
 
 function resetPractice() {
             velKmh = 0; simSpeed = 0; if (document.getElementById('needle')) updateSpeedo(0, spec().maxSpeed);
-            faultLog = []; faultCooldown = {}; practiceStart = Date.now(); practiceDone = false; SAFEM = { honks: 0, maxSpeed: 0, maxCurve: 0 };
+            faultLog = []; faultCooldown = {}; window.CK_PASADAS = []; practiceStart = Date.now(); practiceDone = false; SAFEM = { honks: 0, maxSpeed: 0, maxCurve: 0 };
             simScore = 0; simSafety = 100; simCollisions = 0; hasLoad = false; missionStep = 1; reachOut = false;
             document.getElementById('reachLbl').textContent = 'EXTENDER';
             ['mastHeight', 'reach1', 'reach2'].forEach(id => document.getElementById(id).value = 0);
@@ -1659,7 +1659,7 @@ function actEvent(ev) { const a = ACTS[actIdx]; if (!a) return; if (a.type === '
 
 function showChecklist() {
             const sp = spec(); CK = CK_COMMON.concat(CK_BY_TYPE[sp.type] || []);
-            CKDEF = ckSortearFallas(CK.length); ckDefect = CKDEF.length ? CKDEF[0] : -1; ckAns = Array(CK.length).fill(null); CKREV = Array(CK.length).fill(false); ckBlocked = false; ckReleased = false; lotoReset();
+            CKDEF = ckSortearFallas(CK.length); window.CK_PASADAS = []; ckDefect = CKDEF.length ? CKDEF[0] : -1; ckAns = Array(CK.length).fill(null); CKREV = Array(CK.length).fill(false); ckBlocked = false; ckReleased = false; lotoReset();
             document.getElementById('ckEquipo').textContent = 'Raymond ' + sp.code + ' · ' + sp.name;
             document.getElementById('ckItems').innerHTML = CK.map((it, i) => `<div class="ck-item"><div class="ck-num">${i + 1}</div><div class="txt"><b>${it.t}</b><button class="ck-rev" data-i="${i}" onclick="ckRevisar(${i},this)" style="margin-top:6px;min-height:34px;padding:.35rem .8rem;border-radius:9px;border:2px solid #2138D3;background:#eef1fb;color:#1D2586;font:800 12.5px Poppins,Arial;cursor:pointer">🔍 Revisar</button><span class="ck-obs" hidden></span></div><div class="bt"><button onclick="ckMark(${i},'ok',this)">✓ Cumple</button><button onclick="ckMark(${i},'bad',this)">✗ No cumple</button><button onclick="ckMark(${i},'na',this)" title="Solo si el punto no aplica a este equipo">N/A</button></div></div>`).join(''); ckProgress();
             document.getElementById('ckDone').disabled = true; document.getElementById('ckDone').textContent = 'CONTINUAR'; document.getElementById('ckBlock').classList.add('hidden'); document.getElementById('checklist').classList.add('show');
@@ -1672,6 +1672,9 @@ function ckProgress() { const n = ckAns.filter(a => a !== null).length; document
 
 /* #174 Inspección realista: la falla no se ve hasta revisar cada punto (como en la inspección física) */
 var CKREV = [], CKDEF = [];
+/* #176 en el resumen: qué fallas de la inspección se pasaron y qué se veía al revisarlas */
+function ckPasadasHTML() { const P = window.CK_PASADAS || []; if (!P.length) return ''; const e = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+            return `<div id="ckPasadas" style="margin-top:8px;text-align:left;font-size:13px;line-height:1.5;background:#fdecee;border-left:4px solid #c8102e;border-radius:8px;padding:6px 9px;color:#5a0d14"><b>🔍 Fallas que se te pasaron en la inspección:</b>` + P.map(x => `<br>• ${e(x.t)} — <i>${e(x.d)}</i> (marcaste ${x.m})`).join('') + `<br><span style="font-size:12px">Toca «Revisar» y lee la observación antes de marcar.</span></div>`; }
 /* #175 la cantidad de fallas varía (0, 1 o 2) para no «buscar la falla que siempre hay»; window.CK_FORZAR fija la cantidad (pruebas) */
 function ckSortearFallas(n) { const f = window.CK_FORZAR; const k = Number.isInteger(f) ? Math.max(0, Math.min(f, n)) : (r => r < .2 ? 0 : r < .8 ? 1 : 2)(Math.random());
             const idx = [...Array(n).keys()].sort(() => Math.random() - .5); return idx.slice(0, k).sort((a, b) => a - b); }
@@ -1688,7 +1691,7 @@ function finishChecklist() {
             let correct = 0; ckAns.forEach((a, i) => { if (CKDEF.includes(i) ? a === 'bad' : a === 'ok') correct++; }); const todas = CKDEF.every(i => ckAns[i] === 'bad');
             try { const L = JSON.parse(localStorage.getItem('dicka_inspecciones') || '[]'); const u = (typeof currentUser !== 'undefined' && currentUser) || {}; L.push({ fecha: new Date().toLocaleString('es-MX'), operador: u.name, num: u.num, equipo: 'Raymond ' + spec().code, puntos: CK.length, falla: CKDEF.length ? CKDEF.map(i => CK[i].t).join(' · ') : 'ninguna', detectada: !CKDEF.length ? 'n/a' : todas ? 'sí' : 'no', bloqueo: (typeof LOTO !== 'undefined' && LOTO.step >= 4) ? 'completo' : 'no', liberado: ckReleased ? 'instructor' : 'no', resultado: Math.round(correct / CK.length * 100) + '%' }); localStorage.setItem('dicka_inspecciones', JSON.stringify(L.slice(-500))); } catch (e) { }   // bitácora diaria de inspección
             const score = Math.round(correct / CK.length * 100);
-            if (!todas) { registerFault('inspeccion'); toast('⚠️ Se te pasó ' + (CKDEF.length - CKDEF.filter(i => ckAns[i] === 'bad').length) + ' falla(s): revisa con más cuidado'); completeAct(Math.min(score, PASS_SCORE - 1)); return; }   // no detectar la falla (Cumple o N/A) = crítico: nunca aprueba
+            if (!todas) { window.CK_PASADAS = CKDEF.filter(i => ckAns[i] !== 'bad').map(i => ({ t: CK[i].t, d: CK[i].d, m: ckAns[i] === 'na' ? 'N/A' : 'Cumple' })); registerFault('inspeccion'); toast('⚠️ Se te pasó ' + (CKDEF.length - CKDEF.filter(i => ckAns[i] === 'bad').length) + ' falla(s): revisa con más cuidado'); completeAct(Math.min(score, PASS_SCORE - 1)); return; }   // no detectar la falla (Cumple o N/A) = crítico: nunca aprueba
             const falseNa = ckAns.filter((a, i) => a === 'na' && !CKDEF.includes(i)).length; if (!CKDEF.length) toast('✅ Equipo sin fallas: bien revisado punto por punto'); if (falseNa) toast('⚠️ ' + falseNa + ' punto(s) marcados N/A que sí aplican a este equipo');
             completeAct(score);
         }

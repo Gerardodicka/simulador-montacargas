@@ -2396,7 +2396,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.11.30 · v38.3 Fallas variables';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.11.30 · v38.4 Fallas en el resumen';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -3133,12 +3133,12 @@
         const K = (kb, scr, joy) => `<kbd>${kb}</kbd> · pantalla <kbd>${scr}</kbd>${joy ? ' · joystick <kbd>' + joy + '</kbd>' : ''}`;
         const CTL = { fwd: K('W', 'palanca ↑', 'palanca adelante'), back: K('S', 'palanca ↓', 'palanca atrás'), turn: K('A / D', 'palanca ← →', 'palanca lados'), up: K('Q', '▲', 'botón 5'), down: K('E', '▼', 'botón 6'), reach: K('X', 'EXTENDER / RETRAER', 'botón 3 / 4'), grab: K('Espacio', 'AGARRAR / SOLTAR', 'botón pulgar'), horn: K('H', '📣 claxon', 'gatillo'), cam: '<kbd>C</kbd> cambia de cámara' };
         const BRIEF = {
-            inspeccion: { goal: 'Revisar el montacargas ANTES de usarlo y detectar la falla que tiene hoy.', steps: [
+            inspeccion: { goal: 'Revisar el montacargas ANTES de usarlo y detectar todas las fallas que tenga hoy (pueden ser 0, 1 o 2).', steps: [
                 'Primero confirma que cada control responde (pantalla "Verificación de controles"): mueve la palanca, sube y baja el mástil, extiende el reach, toca el claxon.',
                 'En la lista de inspección revisa punto por punto y marca <b>Cumple</b>, <b>No cumple</b> o <b>N/A</b>.',
-                'Hay UNA falla escondida en el equipo: márcala como <b>No cumple</b>.',
+                'Toca <b>🔍 Revisar</b> en cada punto: el equipo puede traer <b>0, 1 o 2 fallas</b>. Cada falla se marca como <b>No cumple</b>.',
                 'Usa N/A solo en lo que de verdad no aplica a tu equipo.',
-                'Presiona <b>Terminar inspección</b>.'], fail: 'No detectar la falla (marcarla Cumple o N/A) reprueba la práctica: nunca se opera un equipo con falla.' },
+                'Presiona <b>Terminar inspección</b>.'], fail: 'No detectar una falla (marcarla Cumple o N/A) reprueba la práctica: nunca se opera un equipo con falla.' },
             piso: { goal: 'Mover una tarima del piso al área de STAGING amarilla.', steps: [
                 'Sigue la columna de luz amarilla: marca dónde está la tarima. Avanza con ' + '__fwd__' + ' y gira con ' + '__turn__' + '.',
                 'Llega DE FRENTE a la tarima, centrado, con las horquillas abajo (a ras de piso) y a menos de 3 km/h.',
