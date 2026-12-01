@@ -186,7 +186,8 @@
       <label>Cargar matriz (.xlsx o .csv)
         <input id="mx-archivo" type="file" accept=".xlsx,.csv" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px">
       </label>
-      <button type="button" class="tab" id="csv-plantilla" style="padding:9px 14px">Descargar plantilla</button>
+      <button type="button" id="mx-cargar" style="background:#2e9e5b;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer">Cargar</button>
+      <button type="button" id="csv-plantilla" style="padding:9px 14px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;font-weight:700;cursor:pointer">Descargar plantilla</button>
       <label>Número de empleado
         <span style="display:flex;gap:8px">
           <input id="mx-num" type="text" inputmode="numeric" placeholder="Ej. 10457" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:9px 10px;font-size:14px;min-width:160px">
@@ -397,7 +398,12 @@
     document.getElementById('mx-msg').textContent = 'Matriz cargada en tu navegador: ' + reg.length + ' registros de ' + Object.keys(porEmp).length + ' personas. Escribe un número de empleado para filtrar.';
   }
   document.getElementById('mx-archivo').addEventListener('change', e => {
-    const f = e.target.files[0]; if (!f) return;
+    const f = e.target.files[0];
+    document.getElementById('mx-msg').textContent = f ? 'Archivo elegido: ' + f.name + '. Pulsa Cargar para usarlo.' : '';
+  });
+  document.getElementById('mx-cargar').addEventListener('click', () => {
+    const f = document.getElementById('mx-archivo').files[0];
+    if (!f) { document.getElementById('mx-msg').textContent = 'Primero elige un archivo (.xlsx o .csv).'; return; }
     if (typeof XLSX === 'undefined') { document.getElementById('mx-msg').textContent = 'No se pudo cargar el lector de Excel (revisa la conexión).'; return; }
     document.getElementById('mx-msg').textContent = 'Leyendo ' + f.name + '…';
     const r = new FileReader();
