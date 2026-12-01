@@ -1659,9 +1659,9 @@ function actEvent(ev) { const a = ACTS[actIdx]; if (!a) return; if (a.type === '
 
 function showChecklist() {
             const sp = spec(); CK = CK_COMMON.concat(CK_BY_TYPE[sp.type] || []);
-            ckDefect = Math.floor(Math.random() * CK.length); ckAns = Array(CK.length).fill(null); ckBlocked = false; ckReleased = false; lotoReset();
+            ckDefect = Math.floor(Math.random() * CK.length); ckAns = Array(CK.length).fill(null); CKREV = Array(CK.length).fill(false); ckBlocked = false; ckReleased = false; lotoReset();
             document.getElementById('ckEquipo').textContent = 'Raymond ' + sp.code + ' · ' + sp.name;
-            document.getElementById('ckItems').innerHTML = CK.map((it, i) => `<div class="ck-item"><div class="ck-num">${i + 1}</div><div class="txt"><b>${it.t}</b>${i === ckDefect ? `<small>⚠ Observación: ${it.d}</small>` : ''}</div><div class="bt"><button onclick="ckMark(${i},'ok',this)">✓ Cumple</button><button onclick="ckMark(${i},'bad',this)">✗ No cumple</button><button onclick="ckMark(${i},'na',this)" title="Solo si el punto no aplica a este equipo">N/A</button></div></div>`).join(''); ckProgress();
+            document.getElementById('ckItems').innerHTML = CK.map((it, i) => `<div class="ck-item"><div class="ck-num">${i + 1}</div><div class="txt"><b>${it.t}</b><button class="ck-rev" data-i="${i}" onclick="ckRevisar(${i},this)" style="margin-top:6px;min-height:34px;padding:.35rem .8rem;border-radius:9px;border:2px solid #2138D3;background:#eef1fb;color:#1D2586;font:800 12.5px Poppins,Arial;cursor:pointer">🔍 Revisar</button><span class="ck-obs" hidden></span></div><div class="bt"><button onclick="ckMark(${i},'ok',this)">✓ Cumple</button><button onclick="ckMark(${i},'bad',this)">✗ No cumple</button><button onclick="ckMark(${i},'na',this)" title="Solo si el punto no aplica a este equipo">N/A</button></div></div>`).join(''); ckProgress();
             document.getElementById('ckDone').disabled = true; document.getElementById('ckDone').textContent = 'CONTINUAR'; document.getElementById('ckBlock').classList.add('hidden'); document.getElementById('checklist').classList.add('show');
         }
 
@@ -1670,7 +1670,11 @@ function instructorRelease() { if (LOTO.step < 4) { toast('Primero completa el b
 
 function ckProgress() { const n = ckAns.filter(a => a !== null).length; document.getElementById('ckBar').style.width = (CK.length ? n / CK.length * 100 : 0) + '%'; document.getElementById('ckCount').textContent = n + ' / ' + CK.length + ' revisados'; }
 
-function ckMark(i, v, btn) { ckAns[i] = v; const bts = btn.parentElement.children; bts[0].className = v === 'ok' ? 'on-ok' : ''; bts[1].className = v === 'bad' ? 'on-bad' : ''; bts[2].className = v === 'na' ? 'on-na' : ''; btn.parentElement.parentElement.className = 'ck-item st-' + v; ckProgress();
+/* #174 Inspección realista: la falla no se ve hasta revisar cada punto (como en la inspección física) */
+var CKREV = [];
+function ckRevisar(i, btn) { CKREV[i] = true; const o = btn.parentElement.querySelector('.ck-obs'); const mal = i === ckDefect;
+            o.innerHTML = mal ? `<small>⚠ Observación: ${CK[i].d}</small>` : '<small style="background:#e6f6ea;color:#1b7a3d">✔ Sin novedad a la vista</small>'; o.hidden = false; btn.remove(); }
+function ckMark(i, v, btn) { if (CKREV[i] === false) { toast('🔍 Primero toca «Revisar» en el punto ' + (i + 1) + ' para inspeccionarlo'); return; } ckAns[i] = v; const bts = btn.parentElement.children; bts[0].className = v === 'ok' ? 'on-ok' : ''; bts[1].className = v === 'bad' ? 'on-bad' : ''; bts[2].className = v === 'na' ? 'on-na' : ''; btn.parentElement.parentElement.className = 'ck-item st-' + v; ckProgress();
             const complete = !ckAns.some(a => a === null); const anyBad = ckAns.some(a => a === 'bad');
             ckBlocked = complete && anyBad && !ckReleased; document.getElementById('ckBlock').classList.toggle('hidden', !ckBlocked);
             document.getElementById('ckDone').disabled = !complete || ckBlocked; }
