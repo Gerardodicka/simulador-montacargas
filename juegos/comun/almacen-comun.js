@@ -1218,6 +1218,11 @@ function mergeSceneStatics() { const keep = new Set([forklift, cargo, window.roo
             const stat = new THREE.Group(); stat.name = 'sceneStatics'; const cand = scene.children.filter(o => o.isMesh && !o.name && !keep.has(o) && !o.isInstancedMesh && !o.material.transparent && !Array.isArray(o.material) && !o.material.isMeshPhysicalMaterial && o.material.side !== THREE.BackSide && !(o.material.map && o.material.map.image && o.material.map.image.width > 1024 && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.width > 40));
             cand.forEach(o => { scene.remove(o); stat.add(o); }); const before = cand.length; mergeStaticMeshes(stat); let after = 0; stat.traverse(o => { if (o.isMesh) { after++; o.castShadow = false; o.receiveShadow = true; } }); scene.add(stat); console.log('[SIM] Estáticos de escena fusionados:', before, '→', after); }
 
+/* #179 deja las geometrías compatibles antes de unirlas (mismo índice y mismos atributos): evita los errores de consola de mergeBufferGeometries */
+function geosCompatibles(geos) { geos.forEach(g => { if (!g.attributes.normal) g.computeVertexNormals(); g.morphAttributes = {}; });
+            if (geos.some(g => g.index) && geos.some(g => !g.index)) geos = geos.map(g => { if (!g.index) return g; const n = g.toNonIndexed(); g.dispose(); return n; });
+            const comunes = Object.keys(geos[0].attributes).filter(n => geos.every(g => g.attributes[n] && g.attributes[n].itemSize === geos[0].attributes[n].itemSize));
+            geos.forEach(g => Object.keys(g.attributes).forEach(n => { if (!comunes.includes(n)) g.deleteAttribute(n); })); return geos; }
 function mergeStaticMeshes(node, vcMode) {
             // 1) procesar recursivamente las articulaciones con nombre
             node.children.slice().forEach(c => { if (c.isGroup && !c.isLOD && (c.name || c.children.some(ch => ch.isGroup && ch.name))) mergeStaticMeshes(c, vcMode); });
@@ -1231,7 +1236,7 @@ function mergeStaticMeshes(node, vcMode) {
             node.children.slice().forEach(c => { if (c.isMesh || (c.isGroup && !c.name && !c.isLOD)) { if (collect(c, new THREE.Matrix4())) remove.push(c); } });
             if (!remove.length) return;
             remove.forEach(c => node.remove(c));
-            buckets.forEach(b => { if (!b.geos.length) return; let merged; try { merged = THREE.BufferGeometryUtils.mergeBufferGeometries(b.geos, false); } catch (e) { merged = null; } if (!merged) { b.geos.forEach(g => { const mesh = new THREE.Mesh(g, b.mat); node.add(mesh); }); return; } b.geos.forEach(g => g.dispose()); const mesh = new THREE.Mesh(merged, b.mat); mesh.castShadow = true; mesh.receiveShadow = true; node.add(mesh); });
+            buckets.forEach(b => { if (!b.geos.length) return; let merged; try { b.geos = geosCompatibles(b.geos); merged = THREE.BufferGeometryUtils.mergeBufferGeometries(b.geos, false); } catch (e) { merged = null; } if (!merged) { b.geos.forEach(g => { const mesh = new THREE.Mesh(g, b.mat); node.add(mesh); }); return; } b.geos.forEach(g => g.dispose()); const mesh = new THREE.Mesh(merged, b.mat); mesh.castShadow = true; mesh.receiveShadow = true; node.add(mesh); });
         }
 
 function heightToNormal(heightCanvas, strength = 2.0) { const sz = heightCanvas.width; const src = heightCanvas.getContext('2d').getImageData(0, 0, sz, sz).data; const out = document.createElement('canvas'); out.width = out.height = sz; const oc = out.getContext('2d'), img = oc.createImageData(sz, sz);
