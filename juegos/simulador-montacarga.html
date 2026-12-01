@@ -1170,6 +1170,7 @@
                         <div class="summary-score" id="sumScore">0</div>
                         <div class="summary-sub">% de cumplimiento (6 actividades)</div>
                         <div class="summary-grade" id="sumGrade">APROBADO</div>
+                        <button type="button" id="oirSim" onclick="oirSim()" style="display:block;margin:8px auto;border:2px solid #2138D3;background:#fff;color:#2138D3;font:800 17px Poppins,Arial,sans-serif;border-radius:12px;padding:10px 18px;min-height:44px;cursor:pointer">🔊 Escuchar mi resultado</button>
                         <div class="summary-stats" id="sumStats"></div>
                         <div class="summary-acts" id="sumActs"></div><div class="summary-errors" id="sumErrors"></div><div class="summary-errors" id="sumAuth"></div><div class="summary-errors" id="sumQuiz"></div>
                         <div style="display:flex; gap:8px; margin-top:12px;">
@@ -2395,7 +2396,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.11.30 · v37.9 Gerentes paso a paso';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.11.30 · v38.0 Gerentes paso a paso';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -2645,6 +2646,12 @@
         const PATHLOG = { t0: 0, pts: [], last: 0 };
         function pathSample() { if (typeof practiceStart === 'undefined' || typeof practiceDone === 'undefined' || practiceDone) return; if (PATHLOG.t0 !== practiceStart) { PATHLOG.t0 = practiceStart; PATHLOG.pts = []; PATHLOG.last = 0; }
             const now = performance.now(); if (now - PATHLOG.last < 500) return; PATHLOG.last = now; const p = [+forkPosition.x.toFixed(1), +forkPosition.z.toFixed(1)], q = PATHLOG.pts[PATHLOG.pts.length - 1]; if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.3) PATHLOG.pts.push(p); if (PATHLOG.pts.length > 4000) PATHLOG.pts.splice(0, 1); }
+        /* #172 «🔊 Escuchar mi resultado» en el resumen de la práctica (para quien lee poco) */
+        function oirSim() { const t = id => { const e = document.getElementById(id); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; };
+            const n = (faultLog || []).length, tipos = {}; (faultLog || []).forEach(f => tipos[f.label] = (tipos[f.label] || 0) + 1);
+            const partes = ['Tu cumplimiento es ' + t('sumScore').replace('%', ' por ciento') + '.', t('sumGrade').replace(/[✓✗]/g, '') + '.', n ? 'Cometiste ' + n + (n === 1 ? ' error: ' : ' errores: ') + Object.entries(tipos).map(([k, v]) => k.toLowerCase() + (v > 1 ? ', ' + v + ' veces' : '')).join('; ') + '.' : 'No cometiste errores. ¡Muy bien!'];
+            const a = document.getElementById('sumAntes'); if (a) partes.push(a.textContent.replace(/📊|🎉/g, '').replace(/→/g, 'a').replace(/[▲▼]/g, '').replace(/·/g, ',').replace(/\s+/g, ' ').trim());
+            const txt = partes.join(' '); window.OIR_TXT = txt; try { const ss = window.speechSynthesis; if (!ss) return; ss.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'es-MX'; ss.speak(u); } catch (e) { } }
         function onPracticeSummary() { const host = document.getElementById('sumErrors'); if (!host) return; let box = document.getElementById('sumMapa'); if (!box) { box = document.createElement('div'); box.id = 'sumMapa'; box.style.cssText = 'margin-top:10px;background:#f4f6fb;border-radius:12px;padding:10px;text-align:left'; host.after(box); }
             const P = PATHLOG.pts.slice(), F = (faultLog || []).filter(f => f.x !== null && f.x !== undefined); if (forkPosition) P.push([forkPosition.x, forkPosition.z]);
             const O = obstacles.filter(o => !o.disabled); const xs = P.map(p => p[0]).concat(F.map(f => f.x)), zs = P.map(p => p[1]).concat(F.map(f => f.z));
