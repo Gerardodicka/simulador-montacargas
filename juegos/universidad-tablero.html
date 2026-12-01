@@ -187,7 +187,6 @@
         <input id="mx-archivo" type="file" accept=".xlsx,.csv" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px">
       </label>
       <button type="button" id="mx-cargar" style="background:#2e9e5b;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer">Cargar</button>
-      <button type="button" id="csv-plantilla" style="padding:9px 14px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;font-weight:700;cursor:pointer">Descargar plantilla</button>
       <button type="button" id="mx-olvidar" style="padding:9px 14px;background:transparent;color:#fff;border:1px dashed rgba(255,255,255,.4);border-radius:10px;cursor:pointer">Olvidar matriz guardada</button>
       <label>Número de empleado
         <span style="display:flex;gap:8px">
@@ -204,19 +203,6 @@
     </div>
     <div id="mx-persona" style="margin-top:14px"></div>
     <div class="seccion"><h2>Listado de personal</h2><div id="mx-listado" style="max-height:420px;overflow:auto"></div></div>
-  </section>
-
-  <section class="seccion" id="carga-personal">
-    <h2>Cargar personal vigente con capacitaciones <span class="aviso" style="margin-left:6px">SOLO ADMINISTRADORES · DEMO</span></h2>
-    <p class="sub" style="margin:0 0 10px">Sube un archivo CSV con el personal vigente y sus capacitaciones. Los datos se revisan aquí en la sesión; no se guardan en el navegador ni en un servidor (falta conectar el backend).</p>
-    <div class="filtros" style="align-items:flex-end">
-      <label>Archivo CSV
-        <input id="csv-archivo" type="file" accept=".csv,text/csv" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px">
-      </label>
-    </div>
-    <p id="csv-msg" class="sub" style="margin:8px 0"></p>
-    <div id="csv-resumen" class="kpis" style="margin-top:6px"></div>
-    <div id="csv-vista" style="margin-top:10px"></div>
   </section>
 
   </section>
@@ -301,49 +287,6 @@
   document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.vista === 'res') { document.getElementById('colab').classList.add('oculto'); document.getElementById('ejec').classList.add('oculto'); document.getElementById('res').classList.remove('oculto'); }
   }));
-
-  // ===== Carga de personal (administradores): CSV revisado en la sesión, sin persistencia =====
-  const COLS = ['numero_empleado','nombre','poblacion','sitio','cuenta','puesto','capacitacion','estatus'];
-  const ESTATUS = ['vigente','proximo','vencido','sin_registro'];
-  function parseCSV(texto) {
-    const lineas = texto.replace(/\r/g,'').split('\n').filter(l => l.trim());
-    if (!lineas.length) return { error: 'El archivo está vacío.' };
-    const sep = lineas[0].includes(';') && !lineas[0].includes(',') ? ';' : ',';
-    const cab = lineas[0].split(sep).map(h => h.trim().toLowerCase().replace(/\s+/g,'_'));
-    const faltan = COLS.filter(c => !cab.includes(c));
-    if (faltan.length) return { error: 'Faltan columnas: ' + faltan.join(', ') + '. Descarga la plantilla.' };
-    const filas = lineas.slice(1).map(l => { const v = l.split(sep); const o = {}; cab.forEach((c,i) => o[c] = (v[i] || '').trim()); return o; });
-    return { filas };
-  }
-  function resumen(filas) {
-    const invalidas = filas.filter(f => !f.numero_empleado || !['operativo','administrativo'].includes(f.poblacion.toLowerCase()) || !ESTATUS.includes(f.estatus.toLowerCase()));
-    const ok = filas.filter(f => !invalidas.includes(f));
-    const op = ok.filter(f => f.poblacion.toLowerCase() === 'operativo');
-    const cnt = e => op.filter(f => f.estatus.toLowerCase() === e).length;
-    // Si hay matriz cargada, las tarjetas de arriba las calcula la matriz (no el CSV)
-    if (!LISTADO_MX.length) {
-      const pct = op.length ? Math.round(cnt('vigente') / op.length * 100) + ' %' : '—';
-      document.getElementById('kpi-vigente').textContent = pct;
-      document.getElementById('kpi-proximo').textContent = cnt('proximo');
-      document.getElementById('kpi-vencido').textContent = cnt('vencido');
-    }
-    const caja = (t, v) => '<div class="kpi"><b>' + v + '</b><span>' + t + '</span></div>';
-    document.getElementById('csv-resumen').innerHTML = caja('PERSONAL CARGADO', ok.length) + caja('OPERATIVO', op.length) + caja('ADMINISTRATIVO', ok.length - op.length) + caja('FILAS CON ERROR', invalidas.length);
-    PERSONAL.splice(0, PERSONAL.length, ...ok);
-    filtrarListado(norm(document.getElementById('mx-num').value));
-    document.getElementById('csv-vista').innerHTML = ok.length ? '<div style="max-height:420px;overflow:auto"><table><tr><th>Número</th><th>Nombre</th><th>Población</th><th>Sitio</th><th>Cuenta</th><th>Puesto</th><th>Capacitación</th><th>Estatus</th></tr>' + ok.map(f => '<tr><td>' + f.numero_empleado + '</td><td>' + f.nombre + '</td><td>' + f.poblacion + '</td><td>' + f.sitio + '</td><td>' + f.cuenta + '</td><td>' + f.puesto + '</td><td>' + f.capacitacion + '</td><td>' + f.estatus + '</td></tr>').join('') + '</table></div>' : '';
-    document.getElementById('csv-msg').textContent = invalidas.length ? invalidas.length + ' fila(s) con datos incompletos o estatus no válido; no se cuentan.' : 'Archivo revisado: sin errores.';
-  }
-  document.getElementById('csv-archivo').addEventListener('change', e => {
-    const f = e.target.files[0]; if (!f) return;
-    const r = new FileReader();
-    r.onload = () => { const p = parseCSV(String(r.result)); if (p.error) { document.getElementById('csv-msg').textContent = p.error; return; } resumen(p.filas); };
-    r.readAsText(f, 'UTF-8');
-  });
-  document.getElementById('csv-plantilla').addEventListener('click', () => {
-    const txt = COLS.join(',') + '\nDEMO-1001,Colaborador demo A,operativo,AGAVE 1,TALENTO Y CULTURA,Montacarguista,Operación de montacargas,vigente\n';
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv' })); a.download = 'plantilla_personal.csv'; a.click();
-  });
 
   // ===== Tablero visual de la matriz 2026 (procesa en el navegador; no guarda ni envía datos) =====
   const MX = { filas: null };
