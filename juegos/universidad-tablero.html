@@ -187,8 +187,6 @@
         <input id="mx-archivo" type="file" accept=".xlsx,.csv" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px">
       </label>
       <button type="button" id="mx-cargar" style="background:#2e9e5b;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer">Cargar</button>
-      <button type="button" id="csv-plantilla" style="padding:9px 14px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;font-weight:700;cursor:pointer">Descargar plantilla</button>
-      <button type="button" id="mx-olvidar" style="padding:9px 14px;background:transparent;color:#fff;border:1px dashed rgba(255,255,255,.4);border-radius:10px;cursor:pointer">Olvidar matriz guardada</button>
       <label>Número de empleado
         <span style="display:flex;gap:8px">
           <input id="mx-num" type="text" inputmode="numeric" placeholder="Ej. 10457" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:9px 10px;font-size:14px;min-width:160px">
@@ -204,19 +202,6 @@
     </div>
     <div id="mx-persona" style="margin-top:14px"></div>
     <div class="seccion"><h2>Listado de personal</h2><div id="mx-listado" style="max-height:420px;overflow:auto"></div></div>
-  </section>
-
-  <section class="seccion" id="carga-personal">
-    <h2>Cargar personal vigente con capacitaciones <span class="aviso" style="margin-left:6px">SOLO ADMINISTRADORES · DEMO</span></h2>
-    <p class="sub" style="margin:0 0 10px">Sube un archivo CSV con el personal vigente y sus capacitaciones. Los datos se revisan aquí en la sesión; no se guardan en el navegador ni en un servidor (falta conectar el backend).</p>
-    <div class="filtros" style="align-items:flex-end">
-      <label>Archivo CSV
-        <input id="csv-archivo" type="file" accept=".csv,text/csv" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px">
-      </label>
-    </div>
-    <p id="csv-msg" class="sub" style="margin:8px 0"></p>
-    <div id="csv-resumen" class="kpis" style="margin-top:6px"></div>
-    <div id="csv-vista" style="margin-top:10px"></div>
   </section>
 
   </section>
@@ -302,49 +287,6 @@
     if (b.dataset.vista === 'res') { document.getElementById('colab').classList.add('oculto'); document.getElementById('ejec').classList.add('oculto'); document.getElementById('res').classList.remove('oculto'); }
   }));
 
-  // ===== Carga de personal (administradores): CSV revisado en la sesión, sin persistencia =====
-  const COLS = ['numero_empleado','nombre','poblacion','sitio','cuenta','puesto','capacitacion','estatus'];
-  const ESTATUS = ['vigente','proximo','vencido','sin_registro'];
-  function parseCSV(texto) {
-    const lineas = texto.replace(/\r/g,'').split('\n').filter(l => l.trim());
-    if (!lineas.length) return { error: 'El archivo está vacío.' };
-    const sep = lineas[0].includes(';') && !lineas[0].includes(',') ? ';' : ',';
-    const cab = lineas[0].split(sep).map(h => h.trim().toLowerCase().replace(/\s+/g,'_'));
-    const faltan = COLS.filter(c => !cab.includes(c));
-    if (faltan.length) return { error: 'Faltan columnas: ' + faltan.join(', ') + '. Descarga la plantilla.' };
-    const filas = lineas.slice(1).map(l => { const v = l.split(sep); const o = {}; cab.forEach((c,i) => o[c] = (v[i] || '').trim()); return o; });
-    return { filas };
-  }
-  function resumen(filas) {
-    const invalidas = filas.filter(f => !f.numero_empleado || !['operativo','administrativo'].includes(f.poblacion.toLowerCase()) || !ESTATUS.includes(f.estatus.toLowerCase()));
-    const ok = filas.filter(f => !invalidas.includes(f));
-    const op = ok.filter(f => f.poblacion.toLowerCase() === 'operativo');
-    const cnt = e => op.filter(f => f.estatus.toLowerCase() === e).length;
-    // Si hay matriz cargada, las tarjetas de arriba las calcula la matriz (no el CSV)
-    if (!LISTADO_MX.length) {
-      const pct = op.length ? Math.round(cnt('vigente') / op.length * 100) + ' %' : '—';
-      document.getElementById('kpi-vigente').textContent = pct;
-      document.getElementById('kpi-proximo').textContent = cnt('proximo');
-      document.getElementById('kpi-vencido').textContent = cnt('vencido');
-    }
-    const caja = (t, v) => '<div class="kpi"><b>' + v + '</b><span>' + t + '</span></div>';
-    document.getElementById('csv-resumen').innerHTML = caja('PERSONAL CARGADO', ok.length) + caja('OPERATIVO', op.length) + caja('ADMINISTRATIVO', ok.length - op.length) + caja('FILAS CON ERROR', invalidas.length);
-    PERSONAL.splice(0, PERSONAL.length, ...ok);
-    filtrarListado(norm(document.getElementById('mx-num').value));
-    document.getElementById('csv-vista').innerHTML = ok.length ? '<div style="max-height:420px;overflow:auto"><table><tr><th>Número</th><th>Nombre</th><th>Población</th><th>Sitio</th><th>Cuenta</th><th>Puesto</th><th>Capacitación</th><th>Estatus</th></tr>' + ok.map(f => '<tr><td>' + f.numero_empleado + '</td><td>' + f.nombre + '</td><td>' + f.poblacion + '</td><td>' + f.sitio + '</td><td>' + f.cuenta + '</td><td>' + f.puesto + '</td><td>' + f.capacitacion + '</td><td>' + f.estatus + '</td></tr>').join('') + '</table></div>' : '';
-    document.getElementById('csv-msg').textContent = invalidas.length ? invalidas.length + ' fila(s) con datos incompletos o estatus no válido; no se cuentan.' : 'Archivo revisado: sin errores.';
-  }
-  document.getElementById('csv-archivo').addEventListener('change', e => {
-    const f = e.target.files[0]; if (!f) return;
-    const r = new FileReader();
-    r.onload = () => { const p = parseCSV(String(r.result)); if (p.error) { document.getElementById('csv-msg').textContent = p.error; return; } resumen(p.filas); };
-    r.readAsText(f, 'UTF-8');
-  });
-  document.getElementById('csv-plantilla').addEventListener('click', () => {
-    const txt = COLS.join(',') + '\nDEMO-1001,Colaborador demo A,operativo,AGAVE 1,TALENTO Y CULTURA,Montacarguista,Operación de montacargas,vigente\n';
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv' })); a.download = 'plantilla_personal.csv'; a.click();
-  });
-
   // ===== Tablero visual de la matriz 2026 (procesa en el navegador; no guarda ni envía datos) =====
   const MX = { filas: null };
   const PERSONAL = [];   // listado cargado desde el CSV (solo en esta sesión)
@@ -401,7 +343,7 @@
     filtrarListado(norm(document.getElementById('mx-num').value));
     llenarFiltrosMatriz();
     pintarKpisMatriz();
-    document.getElementById('mx-msg').textContent = 'Matriz cargada en tu navegador: ' + reg.length + ' registros de ' + Object.keys(porEmp).length + ' personas. Escribe un número de empleado para filtrar.';
+    document.getElementById('mx-msg').textContent = 'Base cargada: ' + reg.length + ' registros de ' + Object.keys(porEmp).length + ' personas. Escribe un número de empleado para filtrar.';
   }
   document.getElementById('mx-archivo').addEventListener('change', e => {
     const f = e.target.files[0];
@@ -423,8 +365,7 @@
         if (maxR) rango.e.r = maxR - 1;
         ws['!ref'] = XLSX.utils.encode_range(rango);
         const filas = XLSX.utils.sheet_to_json(ws, { defval: '' });
-        procesarMatriz(filas);
-        guardarMatriz(f.name, filas);
+        subirMatriz(filas, f.name);
       } catch (err) { document.getElementById('mx-msg').textContent = 'No se pudo leer el archivo: ' + (err && err.message ? err.message : err); }
     };
     r.readAsArrayBuffer(f);
@@ -488,23 +429,37 @@
     if (MX.filas || PERSONAL.length) { out.innerHTML = '<p class="sub">No hay registros para el número ' + num + ' en lo cargado.</p>'; return; }
     out.innerHTML = '<p class="sub">Primero carga la matriz o el listado de personal (archivo .xlsx o .csv) y luego busca el número.</p>';
   }
-  // Recordar la última matriz cargada en ESTE navegador (no se comparte con otros equipos)
-  const CLAVE_MATRIZ = 'dicka-matriz-2026';
-  function guardarMatriz(nombre, filas) {
-    try { localStorage.setItem(CLAVE_MATRIZ, JSON.stringify({ nombre: nombre, fecha: new Date().toISOString(), filas: filas })); } catch (e) { /* sin espacio o bloqueado: solo no se recuerda */ }
+  // Base compartida: la matriz vive en el servidor (netlify/functions/matriz.mjs) y se carga al abrir la página
+  const API_MATRIZ = '/.netlify/functions/matriz';
+  function revivirFechas(filas) { filas.forEach(fila => Object.keys(fila).forEach(k => { const v = fila[k]; if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(v)) fila[k] = new Date(v); })); return filas; }
+  async function cargarBaseCompartida() {
+    const msg = document.getElementById('mx-msg');
+    try {
+      const j = await fetch(API_MATRIZ, { cache: 'no-store' }).then(r => r.json());
+      if (!j.ok || !j.filas.length) { msg.textContent = 'Aún no hay matriz en la base compartida. Carga la primera con Cargar.'; return; }
+      procesarMatriz(revivirFechas(j.filas));
+      msg.textContent = 'Base compartida actualizada ' + new Date(j.actualizado).toLocaleString('es-MX') + '. ' + msg.textContent;
+    } catch (e) { msg.textContent = 'No se pudo leer la base compartida (revisa la conexión).'; }
   }
-  (function restaurarMatriz() {
-    let g = null;
-    try { g = JSON.parse(localStorage.getItem(CLAVE_MATRIZ) || 'null'); } catch (e) { g = null; }
-    if (!g || !Array.isArray(g.filas) || !g.filas.length) return;
-    g.filas.forEach(fila => Object.keys(fila).forEach(k => { const v = fila[k]; if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(v)) fila[k] = new Date(v); }));
-    procesarMatriz(g.filas);
-    document.getElementById('mx-msg').textContent = 'Matriz recordada de tu última carga (' + g.nombre + ', ' + new Date(g.fecha).toLocaleDateString('es-MX') + '). ' + document.getElementById('mx-msg').textContent;
-  })();
-  document.getElementById('mx-olvidar').addEventListener('click', () => {
-    try { localStorage.removeItem(CLAVE_MATRIZ); } catch (e) {}
-    location.reload();
-  });
+  // Guarda la carga en la base compartida: agrega y actualiza; lo existente no se borra
+  async function subirMatriz(filas, nombre) {
+    const msg = document.getElementById('mx-msg');
+    // La clave se pide una sola vez por navegador; después se usa la guardada (si cambia, se vuelve a pedir)
+    let clave = ''; try { clave = localStorage.getItem('dicka-matriz-clave') || ''; } catch (e) { }
+    if (!clave) clave = prompt('Clave de administrador para guardar "' + nombre + '" en la base compartida:') || '';
+    if (!clave) { msg.textContent = 'Carga cancelada: falta la clave de administrador.'; return; }
+    msg.textContent = 'Guardando ' + filas.length + ' registros en la base compartida…';
+    try {
+      const r = await fetch(API_MATRIZ, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave, filas }) });
+      const j = await r.json();
+      if (r.status === 401) { try { localStorage.removeItem('dicka-matriz-clave'); } catch (e) { } msg.textContent = 'Clave incorrecta. No se guardó nada.'; return; }
+      if (!j.ok) { msg.textContent = 'No se guardó: ' + (j.error || r.status); return; }
+      try { localStorage.setItem('dicka-matriz-clave', clave); } catch (e) { }
+      await cargarBaseCompartida();
+      msg.textContent = 'Guardado: ' + j.agregados + ' nuevos y ' + j.actualizados + ' actualizados. ' + msg.textContent;
+    } catch (e) { msg.textContent = 'No se pudo guardar (revisa la conexión).'; }
+  }
+  cargarBaseCompartida();
   document.getElementById('mx-buscar').addEventListener('click', buscarMatriz);
   document.getElementById('mx-num').addEventListener('keydown', e => { if (e.key === 'Enter') buscarMatriz(); });
 </script>
