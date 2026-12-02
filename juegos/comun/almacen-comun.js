@@ -1014,17 +1014,18 @@ function renderScreens() {
                 [[-1, 0], [0, tw], [1, tw * 2]].forEach(([sg, x0]) => { renderer.setViewport(x0, 0, tw, h); renderer.setScissor(x0, 0, tw, h); renderer.render(scene, sg === 0 ? center : sideCamera(camera, sg, asp)); });
                 renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); return;
             }
-            if (VIEWER) { const asp = w / h; renderer.render(scene, sideCamera(camera, VIEWER === 'left' ? -1 : 1, asp)); return; }
+            if (VIEWER) { const asp = w / h, dual = lastState && lastState.scr === 'dual'; renderer.render(scene, sideCamera(camera, (VIEWER === 'left' ? -1 : 1) * (dual ? 0.5 : 1), asp)); return; }
+            if (SCREENS.mode === 'dual') { renderer.render(scene, sideCamera(camera, -0.5, w / h)); if (typeof window.trasRender === 'function') { try { window.trasRender(); } catch (e) { } } return; }   /* 2 pantallas: esta ventana muestra la mitad izquierda de la vista y la ventana derecha la otra mitad */
             renderer.render(scene, camera); if (typeof window.trasRender === 'function') { try { window.trasRender(); } catch (e) { } }   /* #199 vista trasera */
         }
 
 function broadcastState() { if (VIEWER) return; if (!SYNC && !HYB.conns.length) return;
-            const st = { t: performance.now(), user: currentUser, model: currentModel, fx: forkPosition.x, fz: forkPosition.z, ry: forkRotation.y, mast: parseFloat(document.getElementById('mastHeight').value), r1: parseFloat(document.getElementById('reach1').value), r2: parseFloat(document.getElementById('reach2').value),
+            const st = { t: performance.now(), user: currentUser, model: currentModel, esc: typeof SCENARIO !== 'undefined' ? SCENARIO : null, scr: SCREENS.mode, fx: forkPosition.x, fz: forkPosition.z, ry: forkRotation.y, mast: parseFloat(document.getElementById('mastHeight').value), r1: parseFloat(document.getElementById('reach1').value), r2: parseFloat(document.getElementById('reach2').value),
                 cam: camMode, camPos: [camera.position.x, camera.position.y, camera.position.z], camLook: [camLookSmooth.x, camLookSmooth.y, camLookSmooth.z], hasLoad, cargo: cargo ? [cargo.position.x, cargo.position.y, cargo.position.z, cargo.rotation.y, cargo.visible, !!cargo.userData.double] : null, clamp: CLAMP.gap,
                 forks: NPC.forks.map(f => [f.x, f.z, f.g.rotation.y]), peds: NPC.peds.map(pd => [pd.g.position.x, pd.g.position.z, pd.g.rotation.y, pd.walk, pd.wait > 0 ? 1 : 0]), roof: window.roofMesh ? window.roofMesh.visible : true };
             if (SYNC) SYNC.postMessage(st); hybSend(st); }
 
-function applyState(st) { lastState = st; if (!viewerReady) return;
+function applyState(st) { lastState = st; if (!viewerReady || typeof forklift === 'undefined' || !forklift) return;   /* la escena aún no termina de crearse */
             forkPosition.x = st.fx; forkPosition.z = st.fz; forkRotation.y = st.ry; forklift.position.set(st.fx, 0, st.fz); forklift.rotation.y = st.ry;
             document.getElementById('mastHeight').value = st.mast; document.getElementById('reach1').value = st.r1; document.getElementById('reach2').value = st.r2; if (typeof CLAMP !== 'undefined') CLAMP.gap = st.clamp;
             hasLoad = st.hasLoad; if (cargo && st.cargo) { cargo.position.set(st.cargo[0], st.cargo[1], st.cargo[2]); cargo.rotation.y = st.cargo[3]; cargo.visible = st.cargo[4]; cargo.userData.double = st.cargo[5]; }
@@ -1034,8 +1035,10 @@ function applyState(st) { lastState = st; if (!viewerReady) return;
 
 function viewerHandle(st) { if (!viewerReady) { // primer estado: arrancar como espectador con el mismo equipo y usuario
                 if (st.user) currentUser = st.user; ['regScreen', 'forkScreen', 'menuScreen'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); }); document.body.classList.add('viewer', 'simfull');
-                if (typeof startSimulator === 'function') startSimulator(); chooseFork(st.model || 'reach'); ctrlCheckDone(); document.getElementById('checklist').classList.remove('show'); viewerReady = true;
-                if (VIEWER === 'vr') { const b = document.getElementById('vrViewerStart'); if (b) b.style.display = 'flex'; } }
+                if (typeof startFork === 'function') { if (st.esc && typeof SCENARIO !== 'undefined') SCENARIO = st.esc; startFork(st.model || 'reach'); }   /* arranca directo con el mismo equipo y escenario (sin pasar por «Elige dónde practicar») */
+                else { if (typeof startSimulator === 'function') startSimulator(); chooseFork(st.model || 'reach'); } ['forkScreen', 'regScreen', 'menuScreen'].forEach(id => { const el = document.getElementById(id); if (el) { el.classList.add('hidden'); el.classList.remove('active'); } }); ctrlCheckDone(); document.getElementById('checklist').classList.remove('show'); viewerReady = true;
+                if (VIEWER === 'vr') { const b = document.getElementById('vrViewerStart'); if (b) b.style.display = 'flex'; }
+                else if (typeof renderer !== 'undefined' && renderer) { renderer.domElement.classList.add('vista-3d'); document.body.classList.add('lateral'); } }   /* pantalla lateral: solo la vista 3D, sin tarjetas ni botones */
             applyState(st); }
 
 function hybLoadPeer() { return new Promise((res, rej) => { if (window.Peer) { res(); return; } const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.2/peerjs.min.js'; sc.onload = res; sc.onerror = () => rej(new Error('No se pudo cargar PeerJS (se requiere internet)')); document.head.appendChild(sc); }); }
@@ -1053,9 +1056,11 @@ function hybSend(st) { if (!HYB.conns.length) return; HYB.frame++; if (HYB.frame
 
 async function hybJoin(room) { try { await hybLoadPeer(); } catch (e) { alert(e.message); return; } const peer = new Peer(undefined, { debug: 0 }); peer.on('open', () => { const conn = peer.connect('dicka-sim-' + room, { reliable: false }); HYB.conn = conn; conn.on('data', st => viewerHandle(st)); conn.on('open', () => toast('🔗 Conectado a la cabina ' + room)); conn.on('close', () => toast('Se perdió la conexión con la laptop')); }); peer.on('error', e => toast('No se pudo conectar: ' + e.type)); }
 
-function setScreensMode(m) { SCREENS.mode = m; localStorage.setItem('dicka_screens', m); document.body.classList.toggle('surround3', m === 'surround3'); toast(m === 'surround3' ? '🖥️ Surround: 3 vistas en un canvas ultra-ancho' : m === 'multi' ? '🖥️ Multiventana: abre las pantallas izquierda y derecha' : '🖥️ Una pantalla'); window.dispatchEvent(new Event('resize')); }
+function setScreensMode(m) { SCREENS.mode = m; localStorage.setItem('dicka_screens', m); document.body.classList.toggle('surround3', m === 'surround3'); toast(m === 'surround3' ? '🖥️ Surround: 3 vistas en un canvas ultra-ancho' : m === 'dual' ? '🖥️ 2 pantallas: esta ventana va en el monitor izquierdo; se abre la derecha' : m === 'multi' ? '🖥️ Multiventana: abre las pantallas izquierda y derecha' : '🖥️ Una pantalla'); window.dispatchEvent(new Event('resize')); }
 
 function openSideWindow(side) { const u = new URL(location.href); u.searchParams.set('screen', side); const w = window.open(u.toString(), 'dicka_' + side, 'width=1280,height=720'); if (!w) alert('El navegador bloqueó la ventana emergente: permite pop-ups para este sitio'); else toast('Arrastra la ventana "' + (side === 'left' ? 'izquierda' : 'derecha') + '" al monitor correspondiente y ponla en pantalla completa (F11)'); }
+
+function setDualScreens() { setScreensMode('dual'); openSideWindow('right'); }   /* #216 dos monitores: izquierda = esta ventana, derecha = ventana nueva */
 
 function setScreenAngle(v) { SCREENS.angle = parseFloat(v) || 0; localStorage.setItem('dicka_screen_angle', SCREENS.angle); document.getElementById('scrAngleLbl').textContent = SCREENS.angle ? SCREENS.angle + '°' : 'auto (FOV)'; }
 
