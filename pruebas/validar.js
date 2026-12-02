@@ -19,7 +19,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
   const { chromium } = require('playwright');
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
   { const skip = () => { try { sessionStorage.setItem('dicka_id_skip', '1'); } catch (e) { } }; const LA = { args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] }; var real = null; const nc = async (o) => { if (real && !real.isConnected()) real = null; if (!real) real = await chromium.launch(LA); try { return await real.newContext(o); } catch (e) { real = await chromium.launch(LA); return real.newContext(o); } };
-    b.newContext = async (o) => { const id = o && o.conId; if (o) { o = { ...o }; delete o.conId; } const c = await nc(o); if (!id) await c.addInitScript(skip); return c; }; b.newPage = async (o) => { const c = await b.newContext(o); const pg = await c.newPage(); return pg; }; }
+    b.newContext = async (o) => { const id = o && o.conId; if (o) { o = { ...o }; delete o.conId; } const c = await nc(o); c.setDefaultNavigationTimeout(90000); /* el Dojo puede tardar > 30 s en abrir con la máquina cargada */ if (!id) await c.addInitScript(skip); return c; }; b.newPage = async (o) => { const c = await b.newContext(o); const pg = await c.newPage(); return pg; }; }
   const url = f => 'file://' + path.join(ROOT, f);
 
   // 2 · Carga de cada página
