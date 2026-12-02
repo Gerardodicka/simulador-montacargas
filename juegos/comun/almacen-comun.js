@@ -805,7 +805,7 @@ var SAFEM = { honks: 0, maxSpeed: 0, maxCurve: 0 };
 const SAFE_CATS = [
   ['💥', 'Choques', ['colision', 'golpePallet', 'atropello', 'coleo']],
   ['🏎️', 'Velocidad y curvas', ['velocidad', 'retroceso', 'giroBrusco', 'volcadura']],
-  ['📦', 'Manejo de carga', ['caidaCarga', 'cargaAlta', 'horqAlta', 'horquillasBajas', 'extendido', 'liberacionInsegura', 'elevacionInestable', 'apoyoMal', 'sueltaFuera', 'alturaMal', 'agarreAlto', 'presionInsuficiente', 'presionExcesiva', 'clampDescentrado']],
+  ['📦', 'Manejo de carga', ['caidaCarga', 'cargaAlta', 'frenadoBrusco', 'horqAlta', 'horquillasBajas', 'extendido', 'liberacionInsegura', 'elevacionInestable', 'apoyoMal', 'sueltaFuera', 'alturaMal', 'agarreAlto', 'presionInsuficiente', 'presionExcesiva', 'clampDescentrado']],
   ['📯', 'Claxon y peatones', ['sinClaxon', 'peatonal', 'noAlto', 'cruceSinPrecaucion']]];
 function safetyReportHTML() { const cnt = c => faultLog.filter(f => c.includes(f.code)).length, idx = Math.max(0, Math.round(100 - faultLog.reduce((a, f) => a + f.pts, 0))), col = idx >= 85 ? '#2e9e5b' : idx >= 60 ? '#f5b800' : '#c62828';
   const lim = (typeof SIM_CFG !== 'undefined' && SIM_CFG.limitFwd) || 0;

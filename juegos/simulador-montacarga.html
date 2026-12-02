@@ -1247,7 +1247,7 @@
         </div>
 
     <script src="comun/three-libs.js?v=12.2"></script><script src="js/humanos.js"></script>
-    <script src="comun/almacen-comun.js?v=13.8"></script>
+    <script src="comun/almacen-comun.js?v=13.9"></script>
     <script src="comun/avatares.js?v=15.0"></script>
     <script src="escenarios/agave1.js?v=14.6"></script>
     
@@ -2276,7 +2276,14 @@
         function setBaysVisible(v) { if (bayGroup) bayGroup.visible = v; obstacles.forEach(o => { if (o.bay) o.disabled = !v; }); if (typeof applyDockVisibility === 'function') applyDockVisibility(); }
 
         // ================== FÍSICA DE LA CARGA (centro de gravedad, apoyo, retiro) ==================
-        const LOAD = { lat: 0, onRack: false, rackY: 0, grabPos: null, wobble: 0, dropped: false, retiroWarned: false };
+        /* #196 Frenado brusco con la carga en alto: si la velocidad cae de golpe (más de 3.5 km/h en menos de medio segundo) con la carga a más de 1 m, la tarima se desliza al frente y queda la falta */
+        const FRENO = { s: [], hasta: 0 };
+        function frenoVigilar(now, v) { FRENO.s.push([now, v]); while (FRENO.s.length && now - FRENO.s[0][0] > 450) FRENO.s.shift(); if (!hasLoad || now < FRENO.hasta) return false;
+            let vMax = 0; FRENO.s.forEach(x => { if (x[1] > vMax) vMax = x[1]; });
+            if (mastM() > 1.0 && vMax - v > 3.5 && v < vMax * 0.45) { frenadoBrusco(); FRENO.hasta = now + 4000; FRENO.s = []; return true; } return false; }
+        function frenadoBrusco() { registerFault('frenadoBrusco'); LOAD.slide = Math.min(0.3, (LOAD.slide || 0) + 0.15); LOAD.wobble = Math.max(LOAD.wobble || 0, 0.6);
+            if (typeof toast === 'function') toast('⚠️ Frenaste brusco con la carga en alto: la tarima se deslizó al frente. Baja la carga y frena suave'); }
+        const LOAD = { lat: 0, onRack: false, rackY: 0, grabPos: null, wobble: 0, dropped: false, retiroWarned: false, slide: 0 };
         
         
         
@@ -2297,7 +2304,7 @@
                 if (Math.abs(lat) > 0.25) { registerFault('clampDescentrado'); toast('Carga descentrada ' + Math.round(Math.abs(lat) * 100) + ' cm entre placas'); return; }
                 const pr = SIM_CFG.clampPressure; if (pr < SIM_CFG.clampMin) { registerFault('presionInsuficiente'); toast('Presión ' + pr + SIM_CFG.clampUnit + ' insuficiente: la carga resbala'); return; }
                 if (pr > SIM_CFG.clampMax) registerFault('presionExcesiva');
-                LOAD.lat = lat; LOAD.onRack = cargo.position.y > 1.0; LOAD.rackY = cargo.position.y; LOAD.grabPos = { x: forkPosition.x, z: forkPosition.z }; LOAD.retiroWarned = false; LOAD.elevWarned = false; cargo.userData.fall = null; cargo.rotation.z = 0;
+                LOAD.lat = lat; LOAD.slide = 0; LOAD.onRack = cargo.position.y > 1.0; LOAD.rackY = cargo.position.y; LOAD.grabPos = { x: forkPosition.x, z: forkPosition.z }; LOAD.retiroWarned = false; LOAD.elevWarned = false; cargo.userData.fall = null; cargo.rotation.z = 0;
                 hasLoad = true; simScore += 10; document.getElementById('loadDisplay').textContent = 'Carga sujeta'; updateDisplay(); actEvent('grab'); return; }
             if (dxz > 1.6) { toast('Acércate: horquillas a ' + dxz.toFixed(1) + ' m de la tarima'); return; }
             { const ang = forklift.rotation.y, sp = spec(); const dxw = cargo.position.x - forkPosition.x, dzw = cargo.position.z - forkPosition.z;
@@ -2349,6 +2356,7 @@
             protocoloCarga: { label: 'CARGA FUERA DE PROTOCOLO',    tip: 'Orden: apaga equipo → EPP → cargador apagado → conecta → enciende', pts: 8 },
             colision:      { label: 'COLISIÓN',                      tip: 'Chocaste con rack, pared o equipo',            pts: 15 },
             velocidad:     { label: 'EXCESO DE VELOCIDAD',            tip: 'Respeta el límite configurado al avanzar',       pts: 5 },
+            frenadoBrusco: { label: 'FRENADO BRUSCO CON CARGA',       tip: 'Con la carga en alto la tarima se desliza: bájala a 15–20 cm y frena con suavidad', pts: 10 },   /* #196 */
             cargaAlta:     { label: 'CIRCULAR CON CARGA ELEVADA',     tip: 'Baja la carga a 15–20 cm antes de moverte',   pts: 10 },
             horqAlta:      { label: 'CIRCULAR CON HORQUILLAS ALTAS',  tip: 'Viaja con horquillas bajas aunque vayas vacío', pts: 5 },
             extendido:     { label: 'CIRCULAR CON REACH EXTENDIDO',   tip: 'Retrae el pantógrafo antes de moverte',        pts: 8 },
@@ -2414,7 +2422,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.12.02 · v40.1 Turno nocturno';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.12.02 · v40.2 Frenado con carga';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -3682,6 +3690,7 @@
             forklift.position.copy(forkPosition);
             // Dinámica de chasis: cabeceo al acelerar/frenar y balanceo en curvas; suspensión de masas
             const accRaw = (velKmh - (prevVel || 0)) / Math.max(dtS, 1e-3); prevVel = velKmh; window._accF = (window._accF || 0) + (THREE.MathUtils.clamp(accRaw, -25, 25) - (window._accF || 0)) * Math.min(1, dtS * 4); const accel = Math.abs(window._accF) < 1.5 ? 0 : window._accF;   // aceleración filtrada: sin cabeceo por ruido
+            frenoVigilar(nowT, Math.abs(velKmh));   /* #196 */
             pitchTarget = THREE.MathUtils.clamp(-accel * 0.0025, -0.03, 0.03); pitch += (pitchTarget - pitch) * Math.min(1, dtS * 3);
             rollTarget = THREE.MathUtils.clamp(-turn * simSpeed * 0.0055 * Math.sign(velKmh || 1), -0.06, 0.06); roll += (rollTarget - roll) * 0.1;
             forklift.rotation.set(pitch, forkRotation.y, roll, 'YXZ');
@@ -3712,7 +3721,7 @@
                 if (opG && opG.userData.gltf && opG.userData.standing && !jg.userData.snapped) { forklift.position.set(forkPosition.x, 0, forkPosition.z); forklift.rotation.y = forkRotation.y; snapControlsToHands(forklift, opG); } } }
 
             if (hasLoad && cargo) {
-                const a = forklift.rotation.y, off = spec().forkZ + 0.5 + r1 + r2;
+                const a = forklift.rotation.y, off = spec().forkZ + 0.5 + r1 + r2 + (LOAD.slide || 0);   /* #196 la carga deslizada queda más al frente */
                 cargo.position.set(forklift.position.x + Math.sin(a) * off, 0.22 + mastHeight, forklift.position.z + Math.cos(a) * off);
                 cargo.rotation.set(pitch * 2.2, a, roll * 2.5, 'YXZ');
                 const st = cargo.getObjectByName('stack'); if (st) { st.rotation.x = pitch * 1.5 + Math.sin(performance.now() / 260) * (0.004 * simSpeed + LOAD.wobble * 0.3); st.rotation.z = roll * 1.8 + Math.cos(performance.now() / 300) * LOAD.wobble * 0.35 + LOAD.lat * 0.4; }

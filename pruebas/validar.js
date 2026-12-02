@@ -152,6 +152,13 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
       const d0 = luz(); setNocturno(true); const n = { luz: luz(), faro: forklift.getObjectByName('faroNoche').intensity, fog: scene.fog.far, lbl: document.getElementById('nocheLbl').textContent, ls: localStorage.getItem('dicka_nocturno') };
       setNocturno(false); const d1 = luz(), f1 = forklift.getObjectByName('faroNoche').intensity; if (prev === null) localStorage.removeItem('dicka_nocturno'); else localStorage.setItem('dicka_nocturno', prev);
       add('Simulador', '#195 turno nocturno: baja la luz del almacén, enciende faros y se recuerda; vuelve al día igual que antes', n.luz < d0 * 0.4 && n.faro > 0 && n.fog < 60 && n.lbl === 'DÍA' && n.ls === '1' && Math.abs(d1 - d0) < 1e-6 && f1 === 0, JSON.stringify({ d0: +d0.toFixed(2), n, d1: +d1.toFixed(2), f1 })); }
+    { const s0 = { hl: hasLoad, sl: LOAD.slide, wb: LOAD.wobble, fl: faultLog.length, ss: simSafety, pd: practiceDone, cd: Object.assign({}, faultCooldown) }, mh = document.getElementById('mastHeight'), mv = mh.value;   // #196 frenado brusco con carga
+      practiceDone = false; hasLoad = true; delete faultCooldown.frenadoBrusco; FRENO.s = []; FRENO.hasta = 0; mh.value = mh.max; const alto = mastM();
+      let t = 1e6; for (let i = 0; i < 10; i++) frenoVigilar(t += 30, 6); const brusco = frenoVigilar(t += 30, 1.0), sl = LOAD.slide, falta = faultLog.slice(s0.fl).some(f => f.code === 'frenadoBrusco');
+      FRENO.s = []; FRENO.hasta = 0; let t2 = 2e6, suave = false; for (let v = 6; v >= 0; v -= 0.09) suave = frenoVigilar(t2 += 30, v) || suave;   /* 6 km/h a 0 en 2 s */
+      FRENO.s = []; FRENO.hasta = 0; mh.value = 0; let t3 = 3e6; for (let i = 0; i < 10; i++) frenoVigilar(t3 += 30, 6); const bajo = frenoVigilar(t3 += 30, 1.0);
+      faultLog.length = s0.fl; simSafety = s0.ss; hasLoad = s0.hl; LOAD.slide = s0.sl; LOAD.wobble = s0.wb; practiceDone = s0.pd; Object.keys(faultCooldown).forEach(k => delete faultCooldown[k]); Object.assign(faultCooldown, s0.cd); mh.value = mv; FRENO.s = []; FRENO.hasta = 0;
+      add('Simulador', '#196 frenado brusco con la carga en alto: falta y la tarima se desliza; frenar suave o con la carga baja no cuenta', alto > 1 && brusco && falta && sl > 0.1 && !suave && !bajo && !!FAULTS.frenadoBrusco, JSON.stringify({ alto: +alto.toFixed(2), brusco, falta, sl, suave, bajo })); }
     // cámara: un rack entre el equipo y la cámara la acerca
     const RX = RACK_LAYOUT.xs[2], L = new THREE.Vector3(AISLES[1].x, 6, -20), T = new THREE.Vector3(RX - 1.9, 7, -20); camUnblock(L, T, true); add('Cámara', 'no queda detrás de un rack', T.x > RX + 1.3 && camLineFree(L, T.x, T.y, T.z, true), 'x=' + T.x.toFixed(2) + ' y=' + T.y.toFixed(2));
     return R; });
