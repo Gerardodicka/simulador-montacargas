@@ -754,6 +754,13 @@ function clampRelease() { // abrir placas con carga: segura sólo con la carga a
             releaseLoad(); }
 
 /* #185 si el celular libera la imagen 3D (cambio de app, poca memoria), avisa en lugar de dejar la pantalla negra; al volver la imagen se quita el aviso y, si tarda, ofrece recargar */
+/* #186 pausa automática: el tiempo que el operador pasa fuera (otra app o pestaña) no cuenta en la práctica, la actividad, los récords ni los eventos programados */
+function pausaCompensar(ms) { if (!(ms >= 1500) || typeof practiceStart === 'undefined' || (typeof practiceDone !== 'undefined' && practiceDone)) return 0;
+            const ps0 = practiceStart; practiceStart += ms; if (typeof actStartTime !== 'undefined' && actStartTime) actStartTime += ms;
+            try { if (typeof FALLA !== 'undefined' && FALLA && FALLA.ps === ps0) { FALLA.ps = practiceStart; if (FALLA.at) FALLA.at += ms; if (FALLA.t0) FALLA.t0 += ms; } } catch (e) { }
+            try { if (typeof NUDGE !== 'undefined' && NUDGE.last) NUDGE.last += ms; } catch (e) { }
+            const m = Math.round(ms / 60000); try { toast(`▶ Continuamos: el tiempo que estuviste fuera (${m >= 1 ? m + ' min' : Math.round(ms / 1000) + ' s'}) no cuenta`); } catch (e) { } return ms; }
+(function () { let fuera = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { fuera = Date.now(); return; } if (!fuera) return; const ms = Date.now() - fuera; fuera = 0; pausaCompensar(ms); }); })();
 function vigilarContexto3D(r) { if (!r || !r.domElement || r.domElement._vigilado) return; const cv = r.domElement; cv._vigilado = true; let t = null;
             const caja = () => { let d = document.getElementById('ctxAviso'); if (!d) { d = document.createElement('div'); d.id = 'ctxAviso'; d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(1,17,49,.88);color:#fff;text-align:center;padding:20px;font:600 16px/1.5 Poppins,Arial'; document.body.appendChild(d); } return d; };
             cv.addEventListener('webglcontextlost', e => { e.preventDefault(); const d = caja(); d.innerHTML = '<div style="max-width:420px"><div style="font-size:40px">⏸️</div><b style="font-size:19px">La imagen 3D se pausó</b><p style="margin:8px 0 0">El equipo liberó memoria (por ejemplo, al cambiar de aplicación). Espera unos segundos: se recupera sola.</p></div>'; d.style.display = 'flex'; window.CTX3D_PERDIDO = true;
