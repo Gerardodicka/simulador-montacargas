@@ -486,6 +486,7 @@
         .gp-live{margin-top:.7rem;font-family:monospace;font-size:10px;color:#9fb0ff;white-space:pre-wrap}
         @media(max-width:700px){.gp-grid{grid-template-columns:1fr}}
         .cam-badge{position:absolute;top:50px;right:12px;background:rgba(1,17,49,.8);border:1px solid #2138D3;color:#9fb0ff;border-radius:8px;padding:.25rem .6rem;font-size:10px;font-weight:800;letter-spacing:1px;z-index:6}
+        body.mirando-atras .mission{opacity:.2}.big.activo{background:#f5c400!important;color:#011131!important}.rev-marco{position:absolute;top:12px;left:50%;transform:translateX(-50%);border:3px solid #f5c400;border-radius:10px;pointer-events:none;z-index:6;display:none;box-shadow:0 4px 16px rgba(0,0,0,.4)}.rev-marco b{position:absolute;top:4px;left:6px;background:#f5c400;color:#011131;font:900 13px Poppins,Arial;padding:2px 8px;border-radius:6px}
         .big.horn:active{background:#ff1f3a!important;transform:scale(.96)}
         .horn-ring{position:absolute;left:50%;top:50%;width:40px;height:40px;border:3px solid #ff5252;border-radius:50%;transform:translate(-50%,-50%) scale(1);animation:ring .45s cubic-bezier(0.23, 1, 0.32, 1) forwards;pointer-events:none;z-index:7;will-change:transform,opacity}   /* #190 anillo con transform (sin recalcular tamaño) */
         @keyframes ring{to{transform:translate(-50%,-50%) scale(10.5);opacity:0}}
@@ -1223,14 +1224,14 @@
                     </div>
                     <div class="big-row">
                         <button class="big horn" id="btnHorn" onclick="honk()" style="flex:1;height:56px;font-size:20px;background:#c8102e;border-color:#ff5252">📣<small>CLAXON</small></button>
-                        <button class="big" id="btnCam" onclick="cycleCam()" style="flex:1;height:56px;font-size:18px">📷<small id="camLbl">HORQ.</small></button>
+                        <button class="big" id="btnCam" onclick="cycleCam()" style="flex:1;height:56px;font-size:18px">📷<small id="camLbl">HORQ.</small></button><button class="big" id="btnMirar" type="button" onclick="mirarAtras()" style="flex:1;height:56px;font-size:18px">👀<small>ATRÁS</small></button>
                         <button class="big more-btn" id="btnMas" type="button" onclick="masToggle()" style="height:56px;font-size:18px;background:rgba(29,37,134,.85)">⚙️<small>MÁS</small></button><div class="more-dev" id="moreDev"><button class="big" id="btnGp" onclick="openGpPanel()" style="flex:1;height:56px;font-size:18px;background:rgba(29,37,134,.85)">🎮<small id="gpLbl">USB</small></button>
                         <button class="big" id="btnWheel" onclick="openGpPanel()" style="flex:1;height:56px;font-size:18px;background:rgba(29,37,134,.85)">🛞<small id="wheelLbl">G920</small></button><button class="big" id="btnHyb" onclick="SCREENS.mode = 'single'; document.body.classList.remove('surround3'); document.getElementById('screensPanel').classList.remove('open'); document.getElementById('hybPanel').classList.toggle('open')" style="flex:1;height:56px;font-size:18px;background:#7a2bd9">📱<small>CABINA VR</small></button><button class="big" id="btnMVR" onclick="mvrAsk()" style="flex:1;height:56px;font-size:18px;background:#7a2bd9;display:none">📱<small>VR CELULAR</small></button><button class="big" id="btnVR" onclick="questChoose()" style="flex:1;height:56px;font-size:18px;background:#5b2bd9;display:inline-flex">🥽<small>META QUEST</small></button><button class="big" id="btnScreens" onclick="document.getElementById('screensPanel').classList.toggle('open')" style="flex:1;height:56px;font-size:18px;background:rgba(29,37,134,.85)">🖥️<small>3 PANT.</small></button><button class="big" id="btnNoche" type="button" onclick="setNocturno(!NOCHE.on, true)" style="flex:1;height:56px;font-size:18px;background:rgba(29,37,134,.85)">🌙<small id="nocheLbl">NOCHE</small></button>
                     </div></div>
                 </div>
                 <div class="npc-reply" id="npcReply"></div>
 
-                <div class="keys-help">⌨️ K llave · B cinturón · P freno · R/F inclinar mástil · WASD mover · Q/E subir-bajar · X extender · Espacio agarrar · H claxon · C cámara · J joystick USB · G volante G920 · [ ] presión clamp</div>
+                <div class="keys-help">⌨️ K llave · B cinturón · P freno · R/F inclinar mástil · WASD mover · Q/E subir-bajar · X extender · Espacio agarrar · H claxon · C cámara · V mirar atrás · J joystick USB · G volante G920 · [ ] presión clamp</div>
 
                 <!-- inputs internos (sin UI) -->
                 <div style="display:none">
@@ -1247,7 +1248,7 @@
         </div>
 
     <script src="comun/three-libs.js?v=12.2"></script><script src="js/humanos.js"></script>
-    <script src="comun/almacen-comun.js?v=13.9"></script>
+    <script src="comun/almacen-comun.js?v=14.0"></script>
     <script src="comun/avatares.js?v=15.1"></script>
     <script src="escenarios/agave1.js?v=14.6"></script>
     
@@ -2367,6 +2368,7 @@
             alturaMal:     { label: 'ALTURA INCORRECTA AL DEPOSITAR', tip: 'Nivela las horquillas con la viga del rack',       pts: 5 },
             noAlto:        { label: 'NO HIZO ALTO EN PASO PEATONAL',  tip: 'Detente por completo antes de la línea de ALTO',  pts: 10 },
             inspeccion:    { label: 'OPERÓ EQUIPO CON FALLA',          tip: 'Una falla en inspección se reporta, no se opera',   pts: 15 },
+            reversaSinMirar: { label: 'REVERSA SIN MIRAR ATRÁS', tip: 'Antes y durante la reversa voltea a ver hacia atrás (👀 o tecla V)', pts: 8 },   /* #199 */
             retroceso:     { label: 'EXCESO DE VELOCIDAD EN REVERSA',  tip: 'El límite aplica igual en reversa; mira atrás',   pts: 5 },
             sinClaxon:     { label: 'NO USÓ CLAXON',                  tip: 'Toca el claxon al acercarte a peatones, equipos y cruces', pts: 8 },
             presionInsuficiente: { label: 'PRESIÓN INSUFICIENTE',     tip: 'La carga puede resbalar: ajusta la presión al rango autorizado', pts: 8 },
@@ -2422,7 +2424,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.12.02 · v40.5 Correcciones';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.12.02 · v40.6 Reversa segura';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -3461,6 +3463,23 @@
             const t = performance.now(); GUIA.banda.material.opacity = 0.12 + 0.08 * Math.sin(t / 300); GUIA.letrero.lookAt(camera.position.x, GUIA.letrero.position.y, camera.position.z);
             if (t - GUIA.t < 120) return; GUIA.t = t; const ex = A.x, ez = near + 1.2, dx = ex - forkPosition.x, dz = ez - forkPosition.z, L = Math.hypot(dx, dz), n = dentro ? 0 : Math.min(GUIA.flechas.length, Math.floor((L - 2) / 1.6)), ang = Math.atan2(dx, dz), fase = (t / 600) % 1;
             GUIA.flechas.forEach((m, k) => { if (k >= n) { m.visible = false; return; } const d = 2 + (k + fase) * 1.6; m.position.set(forkPosition.x + Math.sin(ang) * d, 0.035, forkPosition.z + Math.cos(ang) * d); m.rotation.set(-Math.PI / 2, 0, ang + Math.PI); m.visible = true; }); }
+        /* #199 Reversa segura: alarma intermitente al ir hacia atrás; «👀 ATRÁS» (tecla V) = voltear: muestra 2.5 s la vista trasera.
+           Si recorres más de 3 m en reversa sin haber mirado atrás, falta «REVERSA SIN MIRAR ATRÁS». */
+        const REV = { mira: 0, dist: 0, last: null, beep: 0, cam: null, falta: false };
+        function mirarAtras() { REV.mira = performance.now() + 2500; REV.dist = 0; }
+        function revTick(now) { if (!forklift) return; const atras = velKmh < -0.3 && (typeof SAFE === 'undefined' || SAFE.keyOn);
+            if (atras) { if (now - REV.beep > 650) { REV.beep = now; try { hornSound([1150], .16, .1); } catch (e) { } }
+                if (REV.last) REV.dist += Math.hypot(forkPosition.x - REV.last.x, forkPosition.z - REV.last.z); if (now < REV.mira) REV.dist = 0;
+                if (REV.dist > 3 && !REV.falta) { REV.falta = true; registerFault('reversaSinMirar'); toast('⚠️ Vas en reversa sin mirar atrás: toca 👀 ATRÁS (tecla V) antes y durante la maniobra'); } }
+            else if (simSpeed < 0.1) { REV.dist = 0; REV.falta = false; }
+            REV.last = { x: forkPosition.x, z: forkPosition.z }; const b = document.getElementById('btnMirar'); if (b) b.classList.toggle('activo', now < REV.mira); document.body.classList.toggle('mirando-atras', now < REV.mira); }
+        window.trasRender = function () { const mk = document.getElementById('revMarco'); const on = !!forklift && performance.now() < REV.mira && !(typeof MVR !== 'undefined' && MVR.on) && !(typeof SCREENS !== 'undefined' && SCREENS.mode === 'surround3');
+            if (!on) { if (mk) mk.style.display = 'none'; return; } if (!REV.cam) REV.cam = new THREE.PerspectiveCamera(70, 1.6, 0.1, 140);
+            const cw = renderer.domElement.clientWidth, ch = renderer.domElement.clientHeight, W = Math.round(Math.min(cw * 0.46, 440)), H = Math.round(W / 1.6), x = Math.round((cw - W) / 2), y = ch - H - 12, a = forklift.rotation.y, sp = spec(), r = sp.len / 2 + 0.25;
+            REV.cam.position.set(forkPosition.x - Math.sin(a) * r, 2.0, forkPosition.z - Math.cos(a) * r); REV.cam.lookAt(forkPosition.x - Math.sin(a) * 9, 0.5, forkPosition.z - Math.cos(a) * 9); REV.cam.aspect = W / H; REV.cam.updateProjectionMatrix();
+            renderer.setScissorTest(true); renderer.setViewport(x, y, W, H); renderer.setScissor(x, y, W, H); renderer.render(scene, REV.cam); renderer.setScissorTest(false); renderer.setViewport(0, 0, cw, ch);
+            let m = mk; if (!m) { m = document.createElement('div'); m.id = 'revMarco'; m.className = 'rev-marco'; m.innerHTML = '<b>👀 VISTA HACIA ATRÁS</b>'; const host = renderer.domElement.parentElement; if (host) host.appendChild(m); }
+            m.style.display = 'block'; m.style.width = W + 'px'; m.style.height = H + 'px'; };
         /* #198 «🎥 Ver qué pasó»: se graban los últimos 6 s de movimiento (solo en memoria) y cada falta grave guarda los 5 s previos; en el resumen se repiten en 3D con un montacargas fantasma visto desde afuera */
         const RP3 = { buf: [], clips: {}, last: 0, on: false, GRAVES: ['colision', 'atropello', 'volcadura', 'frenadoBrusco', 'golpePallet', 'caidaCarga'] };
         function rp3Grabar(now) { if (!forklift || now - RP3.last < 50) return; RP3.last = now; RP3.buf.push([now, forkPosition.x, forkPosition.z, forklift.rotation.y, simSpeed, mastM(), hasLoad ? 1 : 0]); while (RP3.buf.length && now - RP3.buf[0][0] > 6000) RP3.buf.shift(); }
@@ -3645,7 +3664,7 @@
             keys[e.key.toLowerCase()] = true;
             if (e.key.toLowerCase() === 'h') honk();
             if (e.key.toLowerCase() === 'b') safeToggle('belt'); if (e.key.toLowerCase() === 'p') safeToggle('brake'); if (e.key.toLowerCase() === 'k') safeToggle('key'); if (e.key.toLowerCase() === 'r') safeTilt(-1); if (e.key.toLowerCase() === 'f') safeTilt(1);
-            if (e.key.toLowerCase() === 'c') cycleCam();
+            if (e.key.toLowerCase() === 'c') cycleCam(); if (e.key.toLowerCase() === 'v') mirarAtras();   /* #199 */
             if (e.key.toLowerCase() === 'j') toggleGamepad();
             if (e.key.toLowerCase() === 'g') toggleWheel();
             if (e.key === '[') nudgePressure(-5); if (e.key === ']') nudgePressure(5);
@@ -3747,6 +3766,7 @@
             const accRaw = (velKmh - (prevVel || 0)) / Math.max(dtS, 1e-3); prevVel = velKmh; window._accF = (window._accF || 0) + (THREE.MathUtils.clamp(accRaw, -25, 25) - (window._accF || 0)) * Math.min(1, dtS * 4); const accel = Math.abs(window._accF) < 1.5 ? 0 : window._accF;   // aceleración filtrada: sin cabeceo por ruido
             frenoVigilar(nowT, Math.abs(velKmh));   /* #196 */
             rp3Grabar(nowT);   /* #198 */
+            revTick(nowT);   /* #199 */
             pitchTarget = THREE.MathUtils.clamp(-accel * 0.0025, -0.03, 0.03); pitch += (pitchTarget - pitch) * Math.min(1, dtS * 3);
             rollTarget = THREE.MathUtils.clamp(-turn * simSpeed * 0.0055 * Math.sign(velKmh || 1), -0.06, 0.06); roll += (rollTarget - roll) * 0.1;
             forklift.rotation.set(pitch, forkRotation.y, roll, 'YXZ');

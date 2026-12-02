@@ -804,7 +804,7 @@ function setupJoystick(zoneId, knobId, target) {
 var SAFEM = { honks: 0, maxSpeed: 0, maxCurve: 0 };
 const SAFE_CATS = [
   ['💥', 'Choques', ['colision', 'golpePallet', 'atropello', 'coleo']],
-  ['🏎️', 'Velocidad y curvas', ['velocidad', 'retroceso', 'giroBrusco', 'volcadura']],
+  ['🏎️', 'Velocidad y curvas', ['velocidad', 'retroceso', 'reversaSinMirar', 'giroBrusco', 'volcadura']],
   ['📦', 'Manejo de carga', ['caidaCarga', 'cargaAlta', 'frenadoBrusco', 'horqAlta', 'horquillasBajas', 'extendido', 'liberacionInsegura', 'elevacionInestable', 'apoyoMal', 'sueltaFuera', 'alturaMal', 'agarreAlto', 'presionInsuficiente', 'presionExcesiva', 'clampDescentrado']],
   ['📯', 'Claxon y peatones', ['sinClaxon', 'peatonal', 'noAlto', 'cruceSinPrecaucion']]];
 function safetyReportHTML() { const cnt = c => faultLog.filter(f => c.includes(f.code)).length, idx = Math.max(0, Math.round(100 - faultLog.reduce((a, f) => a + f.pts, 0))), col = idx >= 85 ? '#2e9e5b' : idx >= 60 ? '#f5b800' : '#c62828';
@@ -1015,7 +1015,7 @@ function renderScreens() {
                 renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); return;
             }
             if (VIEWER) { const asp = w / h; renderer.render(scene, sideCamera(camera, VIEWER === 'left' ? -1 : 1, asp)); return; }
-            renderer.render(scene, camera);
+            renderer.render(scene, camera); if (typeof window.trasRender === 'function') { try { window.trasRender(); } catch (e) { } }   /* #199 vista trasera */
         }
 
 function broadcastState() { if (VIEWER) return; if (!SYNC && !HYB.conns.length) return;
