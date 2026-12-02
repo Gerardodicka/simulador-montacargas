@@ -43,6 +43,10 @@
     chip.innerHTML = '👤 <span></span> · <a href="#" style="color:#c62828">No soy yo</a>'; chip.querySelector('span').textContent = p.nombre;
     chip.querySelector('a').onclick = function (ev) { ev.preventDefault(); try { localStorage.removeItem(KEY); } catch (e) { } location.href = location.pathname; };
     document.body.appendChild(chip);
+    /* #206 el aviso de identidad ya no tapa los botones de la esquina: a los 6 s queda solo «👤»; al tocarlo se vuelve a abrir */
+    var full = chip.innerHTML, abierto = true; function cerrar() { abierto = false; chip.innerHTML = '👤'; chip.title = 'Entraste como ' + p.nombre + ' · toca para ver'; chip.style.padding = '4px 8px'; chip.style.opacity = '.85'; }
+    function abrir() { abierto = true; chip.innerHTML = full; chip.querySelector('span').textContent = p.nombre; chip.style.padding = '6px 10px'; chip.style.opacity = '1'; chip.querySelector('a').onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); try { localStorage.removeItem(KEY); } catch (e) { } location.href = location.pathname; }; clearTimeout(chip._t); chip._t = setTimeout(cerrar, 6000); }
+    chip.style.cursor = 'pointer'; chip.style.transition = 'opacity .2s ease-out'; chip.addEventListener('click', function (ev) { if (!abierto) { ev.preventDefault(); abrir(); } }); chip._t = setTimeout(cerrar, 6000); window.perfilChipCerrar = cerrar;
     if (!/[?&]perfil=cambiar/.test(location.search)) setTimeout(function () { var reg = $('intro') || $('regScreen'); var antes = reg ? getComputedStyle(reg).display : ''; b.click(); setTimeout(function () { if (reg && getComputedStyle(reg).display !== 'none' && !reg.classList.contains('hidden')) d.scrollIntoView({ block: 'center' }); }, 300); }, 200);
     $('perfilCambiar').onclick = function () { try { localStorage.removeItem(KEY); } catch (e) { } [c.nom, c.ape, c.full, c.num].forEach(function (e) { if (e) e.value = ''; }); d.remove(); (c.nom || c.full).focus(); };
   }
