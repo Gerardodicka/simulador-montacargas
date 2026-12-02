@@ -146,6 +146,8 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
       add('Simulador', '#192 movimientos de captura real: interpolación de clips y mezcla sobre el esqueleto Mixamo (cabeza libre)', Math.abs(ang - Math.PI / 4) < 0.02 && MOCAP_SKIP.test('Head') && (ap === 'ok' || ap.startsWith('omitido')), `ang=${ang.toFixed(3)} ${ap}`); }
     { const ch = NPC.peds.find(x => x.name === 'Chofer de tráiler'), path = ch && ch.path;   // #193 chofer de tráiler
       add('Simulador', '#193 chofer de tráiler frente a los andenes (estilo chofer: chaleco naranja y gorra roja)', (!NPC.peds.length && /npcPed\('Chofer de tráiler'/.test(buildTraffic.toString())) || !!ch && path[0][1] === 41.8 && typeof GLTF_CHOFER === 'object' && GLTF_CHOFER.estilo === 'chofer' && (!ch.gltf || !GLTF_CHOFER.gltf || ch.gltf.obj.getObjectByName('femHelmet') !== undefined), ch ? `x=${path[0][0]}..${path[1][0]} glb=${!!(ch.gltf && GLTF_CHOFER.gltf)}` : 'sin chofer · peatones=' + NPC.peds.length); }
+    { const piso = scene.children.find(o => o.isMesh && o.geometry.type === 'PlaneGeometry' && o.material.normalMap), B = RACK_MATS.beam, G = RACK_MATS.guard;   // #194 texturas realistas CC0
+      add('Simulador', '#194 texturas realistas: relieve del concreto y pintura con desgaste en vigas y protectores', !!piso && piso.material.normalScale.x > 0 && piso.material.normalScale.x < 1 && !!B.map && !!B.roughnessMap && !!G.map, JSON.stringify({ piso: !!piso, viga: !!B.map, rough: !!B.roughnessMap, guard: !!G.map })); }
     // cámara: un rack entre el equipo y la cámara la acerca
     const RX = RACK_LAYOUT.xs[2], L = new THREE.Vector3(AISLES[1].x, 6, -20), T = new THREE.Vector3(RX - 1.9, 7, -20); camUnblock(L, T, true); add('Cámara', 'no queda detrás de un rack', T.x > RX + 1.3 && camLineFree(L, T.x, T.y, T.z, true), 'x=' + T.x.toFixed(2) + ' y=' + T.y.toFixed(2));
     return R; });
@@ -1067,6 +1069,8 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
   { let j = null; try { j = JSON.parse(require('fs').readFileSync(path.join(ROOT, 'juegos/assets/anims/movimientos.json'), 'utf8')); } catch (e) { }   // #192 archivo de movimientos
     const cl = j && j.clips, okc = cl && ['caminar', 'parado', 'sentado', 'senalar', 'mirar'].every(k => cl[k] && cl[k].b.Hips && cl[k].b.Hips.length === cl[k].n * 4 && cl[k].b.LeftUpLeg);
     ok('Simulador', '#192 movimientos.json: 5 clips Mixamo completos y ligero (< 200 KB)', !!okc && fs.statSync(path.join(ROOT, 'juegos/assets/anims/movimientos.json')).size < 200000, cl ? Object.keys(cl).join(',') : 'no se pudo leer'); }
+  { const T = f => { try { return fs.statSync(path.join(ROOT, 'juegos/assets/textures', f)).size; } catch (e) { return 0; } }, z = ['piso_normal.jpg', 'acero_desgaste.jpg', 'acero_rough.jpg'].map(T);   // #194 texturas ligeras
+    ok('Simulador', '#194 texturas nuevas presentes y ligeras (< 80 KB cada una)', z.every(n => n > 5000 && n < 80000), z.join(' · ')); }
   // #118 La versión visible en el registro es corta y actual (no arrastra una descripción vieja)
   { const fs = require('fs'); const m = fs.readFileSync('juegos/simulador-montacarga.html', 'utf8').match(/const SIM_BUILD = '([^']*)'/); const v = m ? m[1] : ''; ok('Simulador', '#118 versión visible corta y actual', /^\d{4}\.\d{2}\.\d{2} · v\d+\.\d+/.test(v) && v.length <= 45 && !/Dojo: boca/.test(v), v); }
   // #117 Planeación de personal: al final, el consejo principal y la tabla a la vista; los demás consejos plegados

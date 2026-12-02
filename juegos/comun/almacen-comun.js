@@ -250,6 +250,7 @@ function buildFloor() {
             floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
             loadRealTex('piso.jpg', WAREHOUSE.w / 4, WAREHOUSE.d / 4, t => { floor.material.map = t; floor.material.color.setRGB(1.15, 1.15, 1.15); floor.material.needsUpdate = true; });   // concreto real (≈4 m por mosaico)
             loadRealTex('piso_rough.jpg', WAREHOUSE.w / 4, WAREHOUSE.d / 4, t => { floor.material.roughnessMap = t; floor.material.roughness = 0.9; floor.material.needsUpdate = true; });
+            loadRealTex('piso_normal.jpg', WAREHOUSE.w / 4, WAREHOUSE.d / 4, t => { floor.material.normalMap = t; floor.material.normalScale.set(0.35, 0.35); floor.material.needsUpdate = true; });   /* #194 relieve del concreto (ambientCG Concrete048, CC0) */
 
             // Juntas de losas
             const jointMat = new THREE.LineBasicMaterial({ color: 0x777777 });
@@ -525,10 +526,13 @@ function rackMats() { if (RACK_MATS.up) return RACK_MATS; const C = h => new THR
             const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 26); t.anisotropy = 4;
             RACK_MATS.up = new THREE.MeshStandardMaterial({ map: t, metalness: 0.3, roughness: 0.5 });
             RACK_MATS.beam = new THREE.MeshStandardMaterial({ color: C(0xea6a12), metalness: 0.25, roughness: 0.45 });
+            { const B = RACK_MATS.beam;   /* #194 pintura con desgaste real (ambientCG PaintedMetal004, CC0): rayones y despostilladuras en vigas */
+              loadRealTex('acero_desgaste.jpg', 14, 1, t => { B.map = t; B.color.multiplyScalar(1.07); B.needsUpdate = true; }); loadRealTex('acero_rough.jpg', 14, 1, t => { B.roughnessMap = t; B.roughness = 0.75; B.needsUpdate = true; }); }
             RACK_MATS.brace = new THREE.MeshStandardMaterial({ color: C(0x1c2b4f), metalness: 0.3, roughness: 0.55 });
             RACK_MATS.steel = new THREE.MeshStandardMaterial({ color: C(0x8d939c), metalness: 0.7, roughness: 0.4 });
             RACK_MATS.plate = new THREE.MeshStandardMaterial({ color: C(0x2a2d33), metalness: 0.5, roughness: 0.6 });
             RACK_MATS.guard = new THREE.MeshStandardMaterial({ color: C(0xf5c400), roughness: 0.5 });
+            loadRealTex('acero_desgaste.jpg', 2, 2, t => { RACK_MATS.guard.map = t; RACK_MATS.guard.needsUpdate = true; });   /* #194 protectores de poste golpeados */
             const k = document.createElement('canvas'); k.width = 256; k.height = 320; const q = k.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, 256, 320); q.strokeStyle = '#111'; q.lineWidth = 8; q.strokeRect(4, 4, 248, 312);
             q.fillStyle = '#f5c400'; q.fillRect(8, 8, 240, 60); q.fillStyle = '#111'; q.textAlign = 'center'; q.font = 'bold 30px Arial'; q.fillText('CAPACIDAD', 128, 48);
             q.font = 'bold 22px Arial'; ['MÁX. POR NIVEL', '1,000 kg', 'CARGA UNIFORME', '', 'NO ESCALAR', 'REPORTAR DAÑOS'].forEach((l, i) => { q.font = i === 1 ? 'bold 46px Arial' : 'bold 22px Arial'; q.fillText(l, 128, 108 + i * 38 + (i > 1 ? 10 : 0)); });
