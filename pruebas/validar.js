@@ -108,6 +108,12 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
       const rows = [...document.querySelectorAll('#sumActs > div')].map(r => (r.querySelector('.rec') || {}).textContent || ''), nuevos = document.getElementById('sumActs').dataset.nuevos;
       if (prev === null) localStorage.removeItem(k); else localStorage.setItem(k, prev); currentUser = uPrev; document.getElementById('summary').classList.remove('show');
       add('Montacargas', '#184 «🏆 Récord por actividad» marca nuevo récord y muestra tu mejor tiempo (solo tus prácticas aprobadas)', /nuevo récord.*0:50/.test(rows[0]) && /récord 0:40/.test(rows[1]) && /primer récord/.test(rows[2]) && nuevos === '1', rows.slice(0, 3).join(' | ')); }
+    { const pd0 = practiceDone; practiceDone = false; const ps = practiceStart, as = actStartTime, f0 = { ps: FALLA.ps, at: FALLA.at }; FALLA.ps = practiceStart; FALLA.at = practiceStart + 1000;   // #186 pausa automática
+      const real = Date.now, d = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden'); let oculto = true; Object.defineProperty(document, 'hidden', { configurable: true, get: () => oculto });
+      document.dispatchEvent(new Event('visibilitychange')); const t0 = real(); Date.now = () => t0 + 90000; oculto = false; document.dispatchEvent(new Event('visibilitychange')); Date.now = real; delete document.hidden;
+      const dPS = practiceStart - ps, dAS = actStartTime - as, fOk = FALLA.ps === practiceStart && FALLA.at === ps + 1000 + dPS, corto = pausaCompensar(800) === 0;
+      practiceStart = ps; actStartTime = as; FALLA.ps = f0.ps; FALLA.at = f0.at; practiceDone = pd0;
+      add('Simulador', '#186 el tiempo fuera de la app no cuenta (práctica, actividad y eventos programados se recorren igual)', dPS >= 89000 && dPS <= 91000 && (as ? Math.abs(dAS - dPS) < 5 : dAS === 0) && fOk && corto, `dPS=${dPS} dAS=${dAS} falla=${fOk} corto=${corto}`); }
     // cámara: un rack entre el equipo y la cámara la acerca
     const RX = RACK_LAYOUT.xs[2], L = new THREE.Vector3(AISLES[1].x, 6, -20), T = new THREE.Vector3(RX - 1.9, 7, -20); camUnblock(L, T, true); add('Cámara', 'no queda detrás de un rack', T.x > RX + 1.3 && camLineFree(L, T.x, T.y, T.z, true), 'x=' + T.x.toFixed(2) + ' y=' + T.y.toFixed(2));
     return R; });
