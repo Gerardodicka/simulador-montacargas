@@ -1,6 +1,7 @@
 // DICKA Play · Dojo de Mando: voz neuronal (humana) para los personajes
 // GET  /.netlify/functions/tts?ping=1          → { ok:true } si hay clave configurada, { ok:false, motivo } si no
-// POST /.netlify/functions/tts { texto, personaje } → audio/mpeg con la voz del personaje
+// GET  /.netlify/functions/tts?diag=1          → estado de cada voz (VOZ_* propia o predeterminada) sin gastar créditos
+// POST /.netlify/functions/tts { texto, personaje, emocion? } → audio/mpeg con la voz del personaje (emocion: estado de ánimo de la escena, opcional)
 // Requiere ELEVENLABS_API_KEY en Netlify (nunca en el código ni en el chat).
 // Opcional: VOZ_RICARDO, VOZ_ANA, VOZ_DIRECTOR, VOZ_NARR (IDs de voz de ElevenLabs) y TTS_MODEL.
 // Privacidad: solo viaja el texto que dice el personaje; el audio del micrófono nunca sale del navegador.
@@ -17,10 +18,30 @@ const VOCES = () => ({
 });
 /* ajustes por personaje: Ricardo más expresivo (defensivo), Ana más contenida */
 const ESTILO = { ricardo: { stability: 0.35, similarity_boost: 0.8, style: 0.45 }, ana: { stability: 0.55, similarity_boost: 0.8, style: 0.2 }, director: { stability: 0.5, similarity_boost: 0.8, style: 0.3 }, narr: { stability: 0.7, similarity_boost: 0.75, style: 0 } };
+/* Emoción del momento (estado de ánimo del personaje en la escena): ajusta la expresividad y, con eleven_v3, agrega una etiqueta de tono */
+const EMOCIONES = [
+  { re: /humill|defensiv|molest|enoj|traicion|castig|frustr|furios/i, tag: "molesto", d: { stability: -0.15, style: 0.25 } },
+  { re: /miedo|nervios|tens|preocup|callad|incómod|incomod/i, tag: "nervioso", d: { stability: -0.1, style: 0.1 } },
+  { re: /reflexiv|escuch|tranquil|calm|seren|interes/i, tag: "calmado", d: { stability: 0.1, style: -0.1 } },
+  { re: /satisf|confiad|convenc|ganó|gano|comprometid|orgull|motivad|seguro/i, tag: "con confianza", d: { stability: -0.05, style: 0.15 } },
+];
+export function emocionDe(txt) { const t = String(txt || "").slice(0, 60); return EMOCIONES.find(e => e.re.test(t)) || null; }
+export function ajustes(personaje, emocion, modelo) { const base = { ...ESTILO[personaje] }, e = emocionDe(emocion), cl = v => Math.max(0, Math.min(1, +v.toFixed(2)));
+  if (e) { base.stability = cl(base.stability + e.d.stability); base.style = cl((base.style || 0) + e.d.style); }
+  if (/v3/.test(modelo)) { base.stability = base.stability < 0.4 ? 0 : 0.5; delete base.style; }   // eleven_v3 solo acepta estabilidad 0 / 0.5 / 1
+  return { ajustes: base, etiqueta: e && /v3/.test(modelo) ? `[${e.tag}] ` : "" }; }
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 export default async (req) => {
   const key = process.env.ELEVENLABS_API_KEY;
+  if (req.method === "GET" && new URL(req.url).searchParams.get("diag") === "1") {   // diagnóstico sin costo: ¿hay clave y existe cada voz en la cuenta? (nunca devuelve la clave)
+    const voces = VOCES(), out = { clave: !!key, modelo: MODEL(), voces: {} };
+    for (const [k, id] of Object.entries(voces)) { const propia = !!process.env["VOZ_" + k.toUpperCase()];
+      if (!key) { out.voces[k] = { id, propia, estado: "sin-clave" }; continue; }
+      try { const r = await deps.fetch(`https://api.elevenlabs.io/v1/voices/${id}`, { headers: { "xi-api-key": key } }); const j = r.ok ? await r.json() : null; out.voces[k] = { id, propia, estado: r.ok ? "ok" : "error-" + r.status, nombre: j && j.name ? String(j.name).slice(0, 60) : null }; }
+      catch (e) { out.voces[k] = { id, propia, estado: "red" }; } }
+    return json(200, out);
+  }
   if (req.method === "GET") return key ? json(200, { ok: true }) : json(200, { ok: false, motivo: "sin-clave" });
   if (req.method !== "POST") return json(405, { ok: false, motivo: "metodo" });
   if (!key) return json(501, { ok: false, motivo: "sin-clave" });
@@ -30,11 +51,12 @@ export default async (req) => {
   if (!voz) return json(400, { ok: false, motivo: "personaje" });
   const texto = String(b?.texto || "").replace(/\s+/g, " ").trim().slice(0, 600);
   if (texto.length < 2) return json(400, { ok: false, motivo: "texto" });
+  const A = ajustes(personaje, b?.emocion, MODEL());   // la emoción solo cambia el tono; no viaja ningún dato personal
   try {
     const r = await deps.fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voz}?output_format=mp3_44100_64`, {
       method: "POST",
       headers: { "xi-api-key": key, "content-type": "application/json", accept: "audio/mpeg" },
-      body: JSON.stringify({ text: texto, model_id: MODEL(), language_code: "es", voice_settings: { ...ESTILO[personaje], use_speaker_boost: true } }),
+      body: JSON.stringify({ text: A.etiqueta + texto, model_id: MODEL(), language_code: "es", voice_settings: { ...A.ajustes, use_speaker_boost: true } }),
     });
     if (!r.ok) return json(502, { ok: false, motivo: "proveedor-" + r.status });
     const audio = await r.arrayBuffer();

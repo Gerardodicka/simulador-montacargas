@@ -13,7 +13,7 @@ function reachM(stage) { const sp = spec(); if (sp.reachStages < stage) return 0
 function renderForkGrid() {
             document.getElementById('forkGrid').innerHTML = Object.entries(FORK_SPECS).map(([k, f]) => `
               <div class="fork-card" onclick="chooseFork('${k}')"><span class="brand">RAYMOND</span>
-                <div class="pic"><img src="assets/equipos/${k}.png" alt="Raymond ${f.code}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ico',textContent:'${f.ico}'}))"></div><h3>${f.name}</h3><div class="model">Modelo ${f.code} · ${f.type}</div>
+                <div class="pic"><img src="assets/equipos/${k}.png?v=203" alt="Raymond ${f.code}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ico',textContent:'${f.ico}'}))"></div><h3>${f.name}</h3><div class="model">Modelo ${f.code} · ${f.type}</div>
                 <div class="fork-specs"><div><b>${f.cap.replace(' kg', '')}</b><small>kg carga</small></div><div><b>${f.maxSpeed}</b><small>km/h máx.</small></div><div><b>${f.maxMast}</b><small>m de mástil</small></div></div>
                 <ul>${f.desc.map(d => '<li>' + d + '</li>').join('')}</ul>
                 <div class="fc-foot"><span class="tag">${f.tag}</span><button class="fc-go" type="button">Elegir →</button></div></div>`).join('');
@@ -338,7 +338,7 @@ function buildWarehouseProps() { const hw = WAREHOUSE.w / 2, hd = WAREHOUSE.d / 
             const wood = new THREE.MeshStandardMaterial({ map: woodTex(), roughness: .9 }); [[-26, -43.2, 9], [-24.6, -43.2, 6], [-26, -41.8, 4]].forEach(([x, z, n]) => { for (let k = 0; k < n; k++) add(palletGeometry(), wood, x, 0.072 + k * 0.146, z, (k % 2) * 0.02); });   // tarimas vacías estibadas
             [[-21, 0x1e6fd8, 'PAPEL'], [-19.8, 0x2e9e5b, 'PLÁSTICO'], [-18.6, 0x8a8f99, 'BASURA'], [-17.4, 0xc8102e, 'RPBI']].forEach(([x, col, t]) => { add(new THREE.BoxGeometry(1.0, 1.1, 0.8), M(col, { roughness: .5 }), x, 0.55, -43.8); const l = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.22), new THREE.MeshBasicMaterial({ map: makeTextTexture([{ text: t, size: 70, color: '#fff' }], { w: 320, h: 90, bg: '#011131' }) })); l.position.set(x, 0.85, -43.39); grp.add(l); });   // contenedores de separación de residuos
             // (la estación de carga de baterías se movió a su propio cuarto cercado: buildChargeRoom)   // estación lavaojos (manejo de baterías)
-            mergeStaticMeshes(grp); scene.add(grp); obstacles.push({ minX: -27, maxX: -16.8, minZ: -44.5, maxZ: -41.2 }); }
+            mergeStaticMeshes(grp); scene.add(grp); obstacles.push({ minX: -26.7, maxX: -23.9, minZ: -44, maxZ: -41.2 }, { minX: -21.6, maxX: -16.8, minZ: -44.3, maxZ: -43.3 }); }   /* #200 dos cajas ajustadas (tarimas y botes): antes una sola dejaba una pared invisible de 2 m frente a los botes */
 
 function setPickLoad(P) { const k = Math.min(1, P.picks / 6); P.ld.visible = k > 0; P.ld.scale.y = P.ld.userData.sy * Math.max(.05, k); P.ld.position.y = P.ld.userData.y0 - (1 - k) * .45; }
 
