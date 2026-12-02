@@ -501,6 +501,11 @@
         }
         .joystick-zone.left { left: 20px; }
         .joystick-zone.right { right: 20px; }
+        /* #187 modo zurdo: joystick y palanca a la derecha, botones grandes a la izquierda */
+        body.zurdo .joystick-zone.left { left: auto; right: 20px; } body.zurdo .big-btns { right: auto; left: 20px; } body.zurdo .lever { left: auto; right: 38px; }
+        @media (min-width: 701px) { body.zurdo .speedo, body.zurdo .tipbar { left: auto; right: 175px; } }
+        @media (max-width: 700px) { body.zurdo .lever { left: auto; right: 6px; } }
+        @media (max-height: 560px) { body.zurdo .big-btns { right: auto; left: 8px; } }
         .joystick-knob {
             position: absolute; width: 56px; height: 56px; border-radius: 50%;
             background: radial-gradient(circle at 30% 30%, #4a6cff, #1D2586);
@@ -1065,7 +1070,7 @@
                 </div></div>
                 <div class="gp-help" id="gpHelp">
                     <div class="gp-head">🎮 CONTROLES USB · JOYSTICK Y VOLANTE <span onclick="toggleGpHelp(false)" style="font-size:16px">✕ CERRAR</span></div>
-                    <div class="gp-switches" style="padding-bottom:0"><button class="gp-sw" style="background:#2b2f36;border-color:#555" onclick="const o=['auto','alta','media','baja']; setQuality(o[(o.indexOf(QUALITY.mode)+1)%o.length])">🎚️ Calidad gráfica: <b id="qualityLbl">Auto</b></button></div>
+                    <div class="gp-switches" style="padding-bottom:0"><button class="gp-sw" style="background:#2b2f36;border-color:#555" onclick="const o=['auto','alta','media','baja']; setQuality(o[(o.indexOf(QUALITY.mode)+1)%o.length])">🎚️ Calidad gráfica: <b id="qualityLbl">Auto</b></button><button class="gp-sw" id="swZurdo" style="background:#2b2f36;border-color:#555" onclick="setZurdo(!document.body.classList.contains('zurdo'))">✋ Controles táctiles: <b id="zurdoLbl">Diestro</b></button></div>
                     <div class="gp-switches"><button class="gp-sw" id="swStick" onclick="toggleGamepad();refreshSwitches()">🎮 Joystick Extreme 3D Pro: <b>OFF</b></button><button class="gp-sw" id="swWheel" onclick="toggleWheel();refreshSwitches()">🛞 Volante G920: <b>OFF</b></button></div>
                     <div class="gp-head" style="background:#011131;border-top:1px solid #2138D3">🎮 LOGITECH EXTREME 3D PRO</div>
                     <div class="gp-body">
@@ -2396,7 +2401,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.11.30 · v39.4 Pausa automática';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.11.30 · v39.5 Modo zurdo';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -2423,6 +2428,9 @@
         // en la verificación de joystick USB. Aquí se verifican en el panel de VR y el resto de la práctica se maneja con ellos.
         const IS_QUEST = /OculusBrowser|Quest|Oculus/i.test(navigator.userAgent);
         const QUEST = { mode: false, cc: { ls: false, rs: false, rt: false, lt: false } };
+        /* #187 modo zurdo (preferencia de este dispositivo) */
+        function setZurdo(on) { document.body.classList.toggle('zurdo', !!on); const l = document.getElementById('zurdoLbl'); if (l) l.textContent = on ? 'Zurdo' : 'Diestro'; try { localStorage.setItem('dicka_zurdo', on ? '1' : '0'); } catch (e) { } }
+        try { if (localStorage.getItem('dicka_zurdo') === '1') { if (document.body) setZurdo(true); else document.addEventListener('DOMContentLoaded', () => setZurdo(true)); } } catch (e) { }
         function questChoose() { QUEST.mode = true; if (CC.open) { document.getElementById('ctrlCheck').classList.remove('open'); CC.open = false; }
             const a = ACTS[actIdx]; if (a && a.type === 'checklist' && !XR.active) { if (typeof showChecklist === 'function') showChecklist(); toast('🥽 Modo Meta Quest: responde la inspección con el rayo del control (gatillo = tocar). Al terminar entrarás a VR.'); return; }
             xrEnter(); }
