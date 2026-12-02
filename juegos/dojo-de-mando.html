@@ -453,7 +453,7 @@ function esperarOperario(cb, escena, t0 = Date.now()) { if (!CINE || CINE !== es
 function montarOperadorSentado() {
   if (!FK || !GLTF_AVATAR.ok || !GLTF_AVATAR.clips.sit) return null;
   const av = makeGLTFAvatar(false); gltfPlay(av, 'sit', 0); av.mixer.update(0.05); Object.values(av.acts || {}).forEach(a => { a.paused = true; });
-  const op = new THREE.Group(); op.name = 'operadorCine'; op.add(av.obj); op.position.set(0, GLTF_SEAT.y, GLTF_SEAT.z); FK.g.add(op); return op;
+  const op = new THREE.Group(); op.name = 'operadorCine'; op.add(av.obj); op.position.set(0, .45, GLTF_SEAT.z); FK.g.add(op); return op;
 }
 function playIncident(done) { const st = $('stage'), ov = document.createElement('div'); ov.className = 'cine tv'; ov.innerHTML = '<div class="rec"><i></i>REC · CÁM 04 · PASILLO 3 · 23:47:12</div><div class="cc" id="cineCC"></div><button class="skip" id="cineSkip">Saltar ▶</button>'; st.append(ov); st.classList.add('cctv');
   document.querySelectorAll('.who,.place').forEach(e => e.style.visibility = 'hidden'); $('talk').innerHTML = '<div class="guide">🎬 <span><b>Lo que pasó anoche.</b> Mira el video de seguridad antes de hablar con Ricardo.</span></div>';
