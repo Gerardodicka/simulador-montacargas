@@ -383,6 +383,8 @@
     return leyenda + (filasHTML || '<p class="sub">Sin datos con esos filtros.</p>');
   }
   const lpSinAcentos = x => lpVal(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  // Nombre de sitio unificado: TEPOTZOTLAN,TEPOTZOTLAN y TEPOTZOTLÁN son TEPOTZOTLAN
+  const lpSitio = x => { const t = lpSinAcentos(x); return t.startsWith('TEPOTZOTLAN') ? 'TEPOTZOTLAN' : t; };
   function lpEstado(x) { const n = lpVal(x).toLowerCase(); if (n === 'aprobado') return 'aprobado'; if (n === 'en progreso') return 'progreso'; return 'sin'; }
   function lpLlenar(sel, lista, todos) { const prev = sel.value; sel.innerHTML = [todos].concat(lista).map(x => '<option>' + x + '</option>').join(''); if ([...sel.options].some(o => o.value === prev)) sel.value = prev; }
   document.getElementById('lp-cargar').addEventListener('click', () => {
@@ -400,7 +402,7 @@
         const filas = XLSX.utils.sheet_to_json(ws, { defval: '' });
         const grupos = {};
         filas.filter(x => lpVal(x['ID de empleado']) !== '').forEach(x => {
-          const g = { est: lpEstado(x['Estatus del curso']), curso: lpVal(x['Nombre del curso']), mes: lpVal(x['MES']).toUpperCase(), cedis: lpSinAcentos(x['CEDIS']), cuenta: lpSinAcentos(x['Cuenta- Área']) };
+          const g = { est: lpEstado(x['Estatus del curso']), curso: lpVal(x['Nombre del curso']), mes: lpVal(x['MES']).toUpperCase(), cedis: lpSitio(x['CEDIS']), cuenta: lpSinAcentos(x['Cuenta- Área']) };
           const k = [g.est, g.curso, g.mes, g.cedis, g.cuenta].join('|');
           (grupos[k] = grupos[k] || Object.assign(g, { n: 0 })).n++;
         });
@@ -408,7 +410,7 @@
         const cat = { c: [], s: [], a: [], m: [] }, idx = { c: {}, s: {}, a: {}, m: {} };
         const ix = (k, v) => (idx[k][v] !== undefined ? idx[k][v] : (idx[k][v] = cat[k].push(v) - 1));
         const ESTS = ['aprobado', 'progreso', 'sin'];
-        const detalle = { cat, filas: filas.filter(x => lpVal(x['ID de empleado']) !== '').map(x => [lpVal(x['ID de empleado']), ix('c', lpVal(x['Nombre del curso'])), ESTS.indexOf(lpEstado(x['Estatus del curso'])), ix('m', lpVal(x['MES']).toUpperCase()), ix('s', lpSinAcentos(x['CEDIS'])), ix('a', lpSinAcentos(x['Cuenta- Área']))]) };
+        const detalle = { cat, filas: filas.filter(x => lpVal(x['ID de empleado']) !== '').map(x => [lpVal(x['ID de empleado']), ix('c', lpVal(x['Nombre del curso'])), ESTS.indexOf(lpEstado(x['Estatus del curso'])), ix('m', lpVal(x['MES']).toUpperCase()), ix('s', lpSitio(x['CEDIS'])), ix('a', lpSinAcentos(x['Cuenta- Área']))]) };
         lpGuardarServidor(Object.values(grupos), f.name, detalle);
       } catch (err) { msg.textContent = 'No se pudo leer el archivo: ' + (err && err.message ? err.message : err); }
     };
@@ -441,7 +443,7 @@
       if (!j.ok) { out.innerHTML = '<p class="sub">No se pudo consultar.</p>'; return; }
       if (!j.encontrado) { out.innerHTML = '<p class="sub">No hay cursos registrados para el número ' + num + ' en el reporte.</p>'; return; }
       const aprob = j.cursos.filter(c => c.e === 'aprobado').length;
-      out.innerHTML = '<div class="card" style="--c:#3f51b5"><h3>Cursos del número ' + num + ' · ' + j.cursos.length + ' registros · ' + aprob + ' aprobados</h3><div style="max-height:360px;overflow:auto"><table><tr><th>Curso</th><th>Estatus</th><th>Mes</th><th>CEDIS</th><th>Cuenta / Área</th></tr>' + j.cursos.map(c => '<tr><td>' + c.c + '</td><td>' + (LP_ESTADO_TXT[c.e] || c.e) + '</td><td>' + c.m + '</td><td>' + c.s + '</td><td>' + c.a + '</td></tr>').join('') + '</table></div></div>';
+      out.innerHTML = '<div class="card" style="--c:#3f51b5"><h3>Cursos del número ' + num + ' · ' + j.cursos.length + ' registros · ' + aprob + ' aprobados</h3><div style="max-height:360px;overflow:auto"><table><tr><th>Curso</th><th>Estatus</th><th>Mes</th><th>CEDIS</th><th>Cuenta / Área</th></tr>' + j.cursos.map(c => '<tr><td>' + c.c + '</td><td>' + (LP_ESTADO_TXT[c.e] || c.e) + '</td><td>' + c.m + '</td><td>' + lpSitio(c.s) + '</td><td>' + c.a + '</td></tr>').join('') + '</table></div></div>';
     } catch (e) { out.innerHTML = '<p class="sub">No se pudo consultar (revisa la conexión).</p>'; }
   }
   document.getElementById('lp-buscar').addEventListener('click', lpBuscar);
@@ -460,7 +462,7 @@
       const j = await fetch(API_LAPZO, { cache: 'no-store' }).then(r => r.json());
       lapzoRequiereClave = j.requiereClave !== false;
       if (!j.ok || !j.filas.length) { msg.textContent = 'Aún no hay reporte LAPZO en la base. Carga el primero con Cargar.'; return; }
-      LP = j.filas; lpAplicarFiltros(); lpDibujar(); llenarFiltrosMatriz(); pintarAvanceLapzo();
+      LP = j.filas.map(r => Object.assign({}, r, { cedis: lpSitio(r.cedis) })); lpAplicarFiltros(); lpDibujar(); llenarFiltrosMatriz(); pintarAvanceLapzo();
       msg.textContent = 'Reporte LAPZO actualizado ' + new Date(j.actualizado).toLocaleString('es-MX') + ' · ' + j.total.toLocaleString('es-MX') + ' registros.';
     } catch (e) { msg.textContent = 'No se pudo leer el reporte LAPZO (revisa la conexión).'; }
   }
