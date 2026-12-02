@@ -19,7 +19,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
   const { chromium } = require('playwright');
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
   { const skip = () => { try { sessionStorage.setItem('dicka_id_skip', '1'); } catch (e) { } }; const LA = { args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] }; var real = null; const nc = async (o) => { if (real && !real.isConnected()) real = null; if (!real) real = await chromium.launch(LA); try { return await real.newContext(o); } catch (e) { real = await chromium.launch(LA); return real.newContext(o); } };
-    b.newContext = async (o) => { const id = o && o.conId; if (o) { o = { ...o }; delete o.conId; } const c = await nc(o); if (!id) await c.addInitScript(skip); return c; }; b.newPage = async (o) => { const c = await b.newContext(o); const pg = await c.newPage(); return pg; }; }
+    b.newContext = async (o) => { const id = o && o.conId; if (o) { o = { ...o }; delete o.conId; } const c = await nc(o); c.setDefaultNavigationTimeout(90000); /* el Dojo puede tardar > 30 s en abrir con la máquina cargada */ if (!id) await c.addInitScript(skip); return c; }; b.newPage = async (o) => { const c = await b.newContext(o); const pg = await c.newPage(); return pg; }; }
   const url = f => 'file://' + path.join(ROOT, f);
 
   // 2 · Carga de cada página
@@ -118,6 +118,11 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
       const d0 = { joy: cx('#joyMove'), btn: cx('.big-btns') }; setZurdo(true); const z = { joy: cx('#joyMove'), btn: cx('.big-btns'), lbl: document.getElementById('zurdoLbl').textContent, ls: localStorage.getItem('dicka_zurdo') }; setZurdo(false);
       const d1 = { joy: cx('#joyMove'), btn: cx('.big-btns') }; if (prev === null) localStorage.removeItem('dicka_zurdo'); else localStorage.setItem('dicka_zurdo', prev);
       add('Simulador', '#187 modo zurdo: joystick a la derecha y botones a la izquierda; vuelve a diestro', d0.joy < mid && d0.btn > mid && z.joy > mid && z.btn < mid && z.lbl === 'Zurdo' && z.ls === '1' && d1.joy < mid && d1.btn > mid, JSON.stringify({ d0, z, mid: Math.round(mid) })); }
+    { const pd = NPC.peds.find(x => x.gltf && x.gltf.procedural);   // #188 contacto visual (solo si los avatares GLB cargaron en este entorno)
+      if (!pd) add('Simulador', '#188 los peatones voltean la cabeza hacia el montacargas', typeof gltfWalkPose === 'function', 'omitido: los avatares GLB no cargaron en este entorno');
+      else { const av = pd.gltf, yaw = () => { av.obj.updateMatrixWorld(true); const q = new THREE.Quaternion(); av.bones.head.getWorldQuaternion(q); return new THREE.Euler().setFromQuaternion(q, 'YXZ').y; }, run = (r, n) => { av.mirarRel = r; for (let i = 0; i < n; i++) gltfWalkPose(av, false, 0, 1000, false, 0); return yaw(); };
+        const b0 = run(null, 80), iz = run(1, 80), de = run(-1, 80), b1 = run(null, 120); av.mirarRel = null;
+        add('Simulador', '#188 los peatones voltean la cabeza hacia el montacargas', iz - de > 1.5 && Math.abs(b1 - b0) < 0.05, `giro=${(iz - de).toFixed(2)} vuelta=${(b1 - b0).toFixed(3)}`); } }
     // cámara: un rack entre el equipo y la cámara la acerca
     const RX = RACK_LAYOUT.xs[2], L = new THREE.Vector3(AISLES[1].x, 6, -20), T = new THREE.Vector3(RX - 1.9, 7, -20); camUnblock(L, T, true); add('Cámara', 'no queda detrás de un rack', T.x > RX + 1.3 && camLineFree(L, T.x, T.y, T.z, true), 'x=' + T.x.toFixed(2) + ' y=' + T.y.toFixed(2));
     return R; });

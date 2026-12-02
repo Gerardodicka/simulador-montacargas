@@ -1237,7 +1237,7 @@
 
     <script src="comun/three-libs.js?v=12.2"></script><script src="js/humanos.js"></script>
     <script src="comun/almacen-comun.js?v=13.7"></script>
-    <script src="comun/avatares.js?v=14.8"></script>
+    <script src="comun/avatares.js?v=14.9"></script>
     <script src="escenarios/agave1.js?v=14.6"></script>
     
     <script>
@@ -2401,7 +2401,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.11.30 · v39.5 Modo zurdo';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.11.30 · v39.6 Contacto visual';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -3066,6 +3066,8 @@
             // --- peatones ---
             NPC.peds.forEach(pd => {
                 const L = pathLen(pd.path); const v = 1.3; const dP = Math.hypot(pd.x - px, pd.z - pz);
+                { const ve = dP < 9 && (simSpeed > 0.5 || honkedRecently) || (honkedRecently && dP < 15); let rel = null; if (ve) { rel = Math.atan2(px - pd.x, pz - pd.z) - pd.g.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel)); }   // #188 contacto visual con el montacargas
+                  [pd.gltf, pd.gltfLow].forEach(av => { if (av) av.mirarRel = rel; }); pd.mira = rel !== null; }
                 let walking = false;
                 
                 if (pd.wait > 0) { pd.wait -= dtS; }
