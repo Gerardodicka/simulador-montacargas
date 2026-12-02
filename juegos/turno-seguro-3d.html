@@ -486,6 +486,7 @@
         @media (max-height: 560px) { .big-btns{bottom:8px;right:8px;gap:6px} .big-btns .row{gap:6px} .big{width:50px!important;height:44px!important;font-size:12px!important;letter-spacing:0!important;overflow:hidden;line-height:1.05} .big small{font-size:7.5px!important;letter-spacing:0!important} .speedo{display:none} .stab-wrap,#stabWrap{display:none} .joystick-zone{width:92px;height:92px;bottom:10px;left:10px} .joystick-knob{width:40px;height:40px} .tipbar,.keys-help{display:none} .mission{top:6px;padding:.3rem .8rem} .mission-dist{font-size:18px} .player-badge{font-size:11px;padding:.3rem .6rem} .hud{font-size:11px} }
         .screens-panel{display:none;position:absolute;top:3%;left:50%;transform:translateX(-50%);width:min(620px,94%);z-index:15;border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6)} .screens-panel.open{display:block} .screens-panel .cc-body{border-radius:0 0 14px 14px}
         body.viewer .big-btns, body.viewer .joy-wrap, body.viewer .speedo, body.viewer .tipbar, body.viewer .keys-help, body.viewer .hud, body.viewer .mission-hud, body.viewer .menu-btn, body.viewer .fs-btn, body.viewer .cam-badge, body.viewer .lever, body.viewer #clampHud, body.viewer #aisleBadge, body.viewer .player-badge, body.viewer .gp-badge, body.viewer .wheel-badge, body.viewer .ctrl-check, body.viewer #checklist, body.viewer .mission, body.viewer .back-btn, body.viewer .joystick-zone, body.viewer #regScreen, body.viewer .banner, body.viewer #faultToast, body.viewer .screens-panel { display:none !important }
+        body.lateral *{visibility:hidden!important;transition:none!important}body.lateral canvas.vista-3d{visibility:visible!important}   /* #216 ventana lateral: solo la escena */
         .ctrl-check{display:none;position:absolute;inset:0;z-index:14;background:rgba(1,17,49,.92);align-items:center;justify-content:center} .ctrl-check.open{display:flex}
         .cc-head{background:#2138D3;color:#fff;font-weight:900;letter-spacing:1px;padding:.7rem 1rem;font-size:14px;border-radius:14px 14px 0 0}
         .ctrl-check .cc-wrap{width:min(560px,94%)} .cc-body{background:#fff;color:#011131;border-radius:0 0 14px 14px;padding:1rem}
@@ -912,10 +913,11 @@
                     </div>
                 </div>
                 <div class="screens-panel" id="screensPanel">
-                    <div class="cc-head">🖥️ MODO 3 PANTALLAS · vista envolvente <span onclick="document.getElementById('screensPanel').classList.remove('open')" style="float:right;cursor:pointer">✕</span></div>
+                    <div class="cc-head">🖥️ MODO 2 o 3 PANTALLAS · vista envolvente <span onclick="document.getElementById('screensPanel').classList.remove('open')" style="float:right;cursor:pointer">✕</span></div>
                     <div class="cc-body">
-                        <div class="cc-note" style="margin-bottom:.6rem">Tres monitores frente al puesto: izquierdo, central y derecho. Elige cómo los maneja tu PC.</div>
+                        <div class="cc-note" style="margin-bottom:.6rem">Dos o tres monitores frente al puesto. Elige cómo los maneja tu PC.</div>
                         <button class="btn-next" style="width:100%;margin-bottom:6px" onclick="setScreensMode('single')">1 pantalla (normal)</button>
+                        <button class="btn-next" style="width:100%;margin-bottom:6px;background:#E8A400;color:#011131" onclick="setDualScreens()">2 pantallas: esta ventana en el monitor izquierdo + abrir la derecha</button>
                         <button class="btn-next" style="width:100%;margin-bottom:6px;background:#2138D3" onclick="setScreensMode('surround3')">A · Surround: los 3 monitores como una sola pantalla (NVIDIA Surround / AMD Eyefinity) → 3 vistas en este canvas</button>
                         <button class="btn-next" style="width:100%;margin-bottom:6px;background:#2e9e5b" onclick="setScreensMode('multi')">B · Multiventana: esta ventana en el monitor central + abrir laterales</button>
                         <div style="display:flex;gap:6px;margin-bottom:8px"><button class="btn-next" style="flex:1;background:#838383" onclick="openSideWindow('left')">◀ Abrir pantalla izquierda</button><button class="btn-next" style="flex:1;background:#838383" onclick="openSideWindow('right')">Abrir pantalla derecha ▶</button></div>
@@ -1089,7 +1091,7 @@
         </div>
 
     <script src="comun/three-libs.js?v=12.2"></script><script src="js/humanos.js"></script>
-    <script src="comun/almacen-comun.js?v=14.0"></script>
+    <script src="comun/almacen-comun.js?v=14.1"></script>
     
     <script>
         // ========== DATOS DE PREGUNTAS ==========
