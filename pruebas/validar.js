@@ -556,6 +556,10 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
   const traf = await p.evaluate(() => { if (!NPC.forks.length) return null; const snap = () => NPC.forks.map(f => f.x.toFixed(1) + ',' + f.z.toFixed(1)).join('|');
     const a = snap(); for (let i = 0; i < 2000; i++) updateTraffic(0.05); const b = snap(); for (let i = 0; i < 2000; i++) updateTraffic(0.05); return { mov: a !== b && b !== snap() }; });
   ok('Tráfico', 'montacargas NPC sin atascos', traf ? traf.mov : true, traf ? '' : 'omitido: los avatares no cargaron en este entorno');
+  { const cx = await p.evaluate(async () => { const w = ms => new Promise(z => setTimeout(z, ms)); const ext = renderer.getContext().getExtension('WEBGL_lose_context'); if (!ext) return { sinExt: true };   // #185 imagen 3D recuperable
+      ext.loseContext(); await w(400); const d = document.getElementById('ctxAviso'), visto = !!d && d.style.display === 'flex' && /se pausó/.test(d.textContent), perdido = window.CTX3D_PERDIDO === true;
+      ext.restoreContext(); await w(1500); const oculto = !d || d.style.display === 'none'; const n0 = renderer.info.render.frame; await w(600); return { visto, perdido, oculto, sigue: renderer.info.render.frame > n0, vivo: !renderer.getContext().isContextLost() }; });
+    ok('Simulador', '#185 si se pierde la imagen 3D avisa y al recuperarla vuelve a dibujar', cx.sinExt || (cx.visto && cx.perdido && cx.oculto && cx.sigue && cx.vivo), JSON.stringify(cx)); }
   ok('Simulador', 'sin errores de ejecución', !errs.length, errs[0] || '');
   await bSim.close(); // libera el 3D del simulador: dejarlo corriendo toda la suite tumbaba Chromium
   // Dojo de Mando: micrófono robusto — errores de red, sin micrófono y voz "atorada" (Edge) se manejan con aviso y opción de escribir; el dictado llega a la plática
