@@ -159,6 +159,12 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
       FRENO.s = []; FRENO.hasta = 0; mh.value = 0; let t3 = 3e6; for (let i = 0; i < 10; i++) frenoVigilar(t3 += 30, 6); const bajo = frenoVigilar(t3 += 30, 1.0);
       faultLog.length = s0.fl; simSafety = s0.ss; hasLoad = s0.hl; LOAD.slide = s0.sl; LOAD.wobble = s0.wb; practiceDone = s0.pd; Object.keys(faultCooldown).forEach(k => delete faultCooldown[k]); Object.assign(faultCooldown, s0.cd); mh.value = mv; FRENO.s = []; FRENO.hasta = 0;
       add('Simulador', '#196 frenado brusco con la carga en alto: falta y la tarima se desliza; frenar suave o con la carga baja no cuenta', alto > 1 && brusco && falta && sl > 0.1 && !suave && !bajo && !!FAULTS.frenadoBrusco, JSON.stringify({ alto: +alto.toFixed(2), brusco, falta, sl, suave, bajo })); }
+    { const prev = localStorage.getItem('dicka_riesgos');   // #197 el instructor elige los riesgos
+      localStorage.removeItem('dicka_riesgos'); const auto = [riesgoActivo('derrame', 'principiante'), riesgoActivo('derrame', 'intermedio')];
+      riesgoSet('derrame', 'siempre'); riesgoSet('celular', 'nunca'); const sel = document.getElementById('rg_derrame').value, sum = document.querySelector('#riesgosBox summary').textContent;
+      const r = { auto, siempre: riesgoActivo('derrame', 'principiante'), nunca: riesgoActivo('celular', 'certificacion'), sel, sum: /2 ajustados/.test(sum) }; riesgoSet('derrame', 'auto'); riesgoSet('celular', 'auto'); r.limpio = localStorage.getItem('dicka_riesgos') === '{}';
+      if (prev === null) localStorage.removeItem('dicka_riesgos'); else localStorage.setItem('dicka_riesgos', prev); riesgosUi();
+      add('Simulador', '#197 el instructor elige los riesgos (Automático / Siempre / Nunca) y se guardan en el dispositivo', !r.auto[0] && r.auto[1] && r.siempre && !r.nunca && r.sel === 'siempre' && r.sum && r.limpio && RIESGOS.length === 4, JSON.stringify(r)); }
     // cámara: un rack entre el equipo y la cámara la acerca
     const RX = RACK_LAYOUT.xs[2], L = new THREE.Vector3(AISLES[1].x, 6, -20), T = new THREE.Vector3(RX - 1.9, 7, -20); camUnblock(L, T, true); add('Cámara', 'no queda detrás de un rack', T.x > RX + 1.3 && camLineFree(L, T.x, T.y, T.z, true), 'x=' + T.x.toFixed(2) + ' y=' + T.y.toFixed(2));
     return R; });
