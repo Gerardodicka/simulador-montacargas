@@ -346,14 +346,14 @@
     const f = LP.filter(r => (mes === 'Todos' || r.mes === mes) && (ced === 'Todos' || r.cedis === ced) && (cta === 'Todas' || r.cuenta === cta));
     const cont = { aprobado: 0, progreso: 0, sin: 0 };
     const porCurso = {}, porCedis = {};
-    f.forEach(r => { cont[r.est]++; const c = porCurso[r.curso] = porCurso[r.curso] || { total: 0, aprob: 0 }; c.total++; if (r.est === 'aprobado') c.aprob++; const d = porCedis[r.cedis] = porCedis[r.cedis] || { total: 0, aprob: 0 }; d.total++; if (r.est === 'aprobado') d.aprob++; });
-    const total = f.length, pct = total ? Math.round(cont.aprobado * 100 / total) : 0;
+    f.forEach(r => { const n = r.n; cont[r.est] += n; const c = porCurso[r.curso] = porCurso[r.curso] || { total: 0, aprob: 0 }; c.total += n; if (r.est === 'aprobado') c.aprob += n; const d = porCedis[r.cedis] = porCedis[r.cedis] || { total: 0, aprob: 0 }; d.total += n; if (r.est === 'aprobado') d.aprob += n; });
+    const total = f.reduce((s, r) => s + r.n, 0), pct = total ? Math.round(cont.aprobado * 100 / total) : 0;
     document.getElementById('lp-total').textContent = total.toLocaleString('es-MX');
     document.getElementById('lp-aprobados').textContent = cont.aprobado.toLocaleString('es-MX');
     document.getElementById('lp-pct').textContent = total ? pct + ' %' : '— %';
     document.getElementById('lp-card-pct').style.setProperty('--c', total ? lpColor(pct) : '#f5c400');
     document.getElementById('lp-brecha').textContent = total ? (pct >= LP_META ? 'Arriba de la meta' : 'Faltan ' + (LP_META - pct) + ' puntos para la meta') : '';
-    const porSitio = {}; f.forEach(r => { const d = porSitio[r.cedis] = porSitio[r.cedis] || { total: 0, aprob: 0 }; d.total++; if (r.est === 'aprobado') d.aprob++; });
+    const porSitio = {}; f.forEach(r => { const d = porSitio[r.cedis] = porSitio[r.cedis] || { total: 0, aprob: 0 }; d.total += r.n; if (r.est === 'aprobado') d.aprob += r.n; });
     const sitiosList = Object.entries(porSitio).filter(([, v]) => v.total > 0).map(([k, v]) => [k, Math.round(v.aprob * 100 / v.total)]);
     const bajo = sitiosList.filter(([, p]) => p < LP_META).length;
     document.getElementById('lp-sitios-bajo').textContent = sitiosList.length ? bajo + ' de ' + sitiosList.length : '—';
@@ -369,7 +369,7 @@
   // Estatus del curso por sitio (CEDIS): barras apiladas con el número de registros de cada estatus
   function lpEstatusSitio(filas) {
     const por = {};
-    filas.forEach(r => { const d = por[r.cedis] = por[r.cedis] || { aprobado: 0, progreso: 0, sin: 0, total: 0 }; d[r.est]++; d.total++; });
+    filas.forEach(r => { const d = por[r.cedis] = por[r.cedis] || { aprobado: 0, progreso: 0, sin: 0, total: 0 }; d[r.est] += r.n; d.total += r.n; });
     const leyenda = '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-bottom:6px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#2e9e5b;margin-right:4px"></i>Aprobado</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#f5c400;margin-right:4px"></i>En progreso</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#8a93b3;margin-right:4px"></i>Sin comenzar</span></div>';
     const filasHTML = Object.entries(por).sort((a, b) => b[1].total - a[1].total).map(([k, d]) => {
       const seg = (n, c) => d.total ? '<i style="display:block;height:100%;width:' + (n * 100 / d.total).toFixed(2) + '%;background:' + c + '"></i>' : '';
@@ -393,17 +393,52 @@
         let maxR = 0; Object.keys(ws).forEach(k => { if (k[0] !== '!') { const m = /(\d+)$/.exec(k); if (m && +m[1] > maxR) maxR = +m[1]; } });
         const rango = XLSX.utils.decode_range(ws['!ref'] || 'A1'); if (maxR) rango.e.r = maxR - 1; ws['!ref'] = XLSX.utils.encode_range(rango);
         const filas = XLSX.utils.sheet_to_json(ws, { defval: '' });
-        LP = filas.filter(x => lpVal(x['ID de empleado']) !== '').map(x => ({ id: lpVal(x['ID de empleado']), est: lpEstado(x['Estatus del curso']), curso: lpVal(x['Nombre del curso']), mes: lpVal(x['MES']).toUpperCase(), cedis: lpSinAcentos(x['CEDIS']), cuenta: lpSinAcentos(x['Cuenta- Área']) }));
-        lpLlenar(document.getElementById('lp-mes'), [...new Set(LP.map(r => r.mes))].filter(Boolean).sort(), 'Todos');
-        lpLlenar(document.getElementById('lp-cedis'), [...new Set(LP.map(r => r.cedis))].filter(Boolean).sort(), 'Todos');
-        lpLlenar(document.getElementById('lp-cuenta'), [...new Set(LP.map(r => r.cuenta))].filter(Boolean).sort(), 'Todas');
-        msg.textContent = 'Reporte cargado: ' + LP.length.toLocaleString('es-MX') + ' registros. Usa los filtros para cambiar la vista.';
-        lpDibujar();
+        const grupos = {};
+        filas.filter(x => lpVal(x['ID de empleado']) !== '').forEach(x => {
+          const g = { est: lpEstado(x['Estatus del curso']), curso: lpVal(x['Nombre del curso']), mes: lpVal(x['MES']).toUpperCase(), cedis: lpSinAcentos(x['CEDIS']), cuenta: lpSinAcentos(x['Cuenta- Área']) };
+          const k = [g.est, g.curso, g.mes, g.cedis, g.cuenta].join('|');
+          (grupos[k] = grupos[k] || Object.assign(g, { n: 0 })).n++;
+        });
+        lpGuardarServidor(Object.values(grupos), f.name);
       } catch (err) { msg.textContent = 'No se pudo leer el archivo: ' + (err && err.message ? err.message : err); }
     };
     r.readAsArrayBuffer(f);
   });
   ['lp-mes', 'lp-cedis', 'lp-cuenta'].forEach(id => document.getElementById(id).addEventListener('change', lpDibujar));
+  async function lpGuardarServidor(filas, nombre) {
+    const msg = document.getElementById('lp-msg');
+    let clave = ''; try { clave = localStorage.getItem('dicka-matriz-clave') || ''; } catch (e) { }
+    if (!clave && lapzoRequiereClave) clave = prompt('Clave de administrador para guardar "' + nombre + '" en la base:') || '';
+    if (lapzoRequiereClave && !clave) { msg.textContent = 'Carga cancelada: falta la clave de administrador.'; return; }
+    msg.textContent = 'Guardando el reporte en la base…';
+    try {
+      const r = await fetch(API_LAPZO, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave, filas }) });
+      const j = await r.json();
+      if (r.status === 401) { try { localStorage.removeItem('dicka-matriz-clave'); } catch (e) { } msg.textContent = 'Clave incorrecta. No se guardó nada.'; return; }
+      if (!j.ok) { msg.textContent = 'No se guardó: ' + (j.error || r.status); return; }
+      try { localStorage.setItem('dicka-matriz-clave', clave); } catch (e) { }
+      await cargarLapzoServidor();
+    } catch (e) { msg.textContent = 'No se pudo guardar (revisa la conexión).'; }
+  }
+  // Reporte fijo: se lee de la base del servidor (netlify/functions/lapzo.mjs) al abrir la página
+  const API_LAPZO = '/.netlify/functions/lapzo';
+  let lapzoRequiereClave = true;
+  function lpAplicarFiltros() {
+    lpLlenar(document.getElementById('lp-mes'), [...new Set(LP.map(r => r.mes))].filter(Boolean).sort(), 'Todos');
+    lpLlenar(document.getElementById('lp-cedis'), [...new Set(LP.map(r => r.cedis))].filter(Boolean).sort(), 'Todos');
+    lpLlenar(document.getElementById('lp-cuenta'), [...new Set(LP.map(r => r.cuenta))].filter(Boolean).sort(), 'Todas');
+  }
+  async function cargarLapzoServidor() {
+    const msg = document.getElementById('lp-msg');
+    try {
+      const j = await fetch(API_LAPZO, { cache: 'no-store' }).then(r => r.json());
+      lapzoRequiereClave = j.requiereClave !== false;
+      if (!j.ok || !j.filas.length) { msg.textContent = 'Aún no hay reporte LAPZO en la base. Carga el primero con Cargar.'; return; }
+      LP = j.filas; lpAplicarFiltros(); lpDibujar();
+      msg.textContent = 'Reporte LAPZO actualizado ' + new Date(j.actualizado).toLocaleString('es-MX') + ' · ' + j.total.toLocaleString('es-MX') + ' registros.';
+    } catch (e) { msg.textContent = 'No se pudo leer el reporte LAPZO (revisa la conexión).'; }
+  }
+  cargarLapzoServidor();
 
   // ===== Tablero visual de la matriz 2026 (procesa en el navegador; no guarda ni envía datos) =====
   const MX = { filas: null };
