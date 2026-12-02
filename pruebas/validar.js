@@ -114,6 +114,10 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
       const dPS = practiceStart - ps, dAS = actStartTime - as, fOk = FALLA.ps === practiceStart && FALLA.at === ps + 1000 + dPS, corto = pausaCompensar(800) === 0;
       practiceStart = ps; actStartTime = as; FALLA.ps = f0.ps; FALLA.at = f0.at; practiceDone = pd0;
       add('Simulador', '#186 el tiempo fuera de la app no cuenta (práctica, actividad y eventos programados se recorren igual)', dPS >= 89000 && dPS <= 91000 && (as ? Math.abs(dAS - dPS) < 5 : dAS === 0) && fOk && corto, `dPS=${dPS} dAS=${dAS} falla=${fOk} corto=${corto}`); }
+    { const prev = localStorage.getItem('dicka_zurdo'), W = document.getElementById('canvasWrap').getBoundingClientRect(), mid = W.left + W.width / 2, cx = id => { const r = document.querySelector(id).getBoundingClientRect(); return r.left + r.width / 2; };   // #187 modo zurdo
+      const d0 = { joy: cx('#joyMove'), btn: cx('.big-btns') }; setZurdo(true); const z = { joy: cx('#joyMove'), btn: cx('.big-btns'), lbl: document.getElementById('zurdoLbl').textContent, ls: localStorage.getItem('dicka_zurdo') }; setZurdo(false);
+      const d1 = { joy: cx('#joyMove'), btn: cx('.big-btns') }; if (prev === null) localStorage.removeItem('dicka_zurdo'); else localStorage.setItem('dicka_zurdo', prev);
+      add('Simulador', '#187 modo zurdo: joystick a la derecha y botones a la izquierda; vuelve a diestro', d0.joy < mid && d0.btn > mid && z.joy > mid && z.btn < mid && z.lbl === 'Zurdo' && z.ls === '1' && d1.joy < mid && d1.btn > mid, JSON.stringify({ d0, z, mid: Math.round(mid) })); }
     // cámara: un rack entre el equipo y la cámara la acerca
     const RX = RACK_LAYOUT.xs[2], L = new THREE.Vector3(AISLES[1].x, 6, -20), T = new THREE.Vector3(RX - 1.9, 7, -20); camUnblock(L, T, true); add('Cámara', 'no queda detrás de un rack', T.x > RX + 1.3 && camLineFree(L, T.x, T.y, T.z, true), 'x=' + T.x.toFixed(2) + ' y=' + T.y.toFixed(2));
     return R; });
