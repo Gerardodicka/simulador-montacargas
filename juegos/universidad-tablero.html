@@ -238,7 +238,7 @@
       <div class="card" style="--c:#f5c400"><h3>% APROBADO</h3><div class="big" id="lp-pct">— %</div></div>
     </div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
-      <div class="card" style="--c:#2e9e5b"><h3>ESTATUS DE CURSOS</h3><div id="lp-donut"></div></div>
+      <div class="card" style="--c:#2e9e5b"><h3>ESTATUS DEL CURSO POR SITIO</h3><div id="lp-estatus-sitio"></div></div>
       <div class="card" style="--c:#3f51b5"><h3>% APROBADO POR CURSO</h3><div id="lp-cursos"></div></div>
       <div class="card" style="--c:#f26b1d"><h3>% APROBADO POR CEDIS</h3><div id="lp-cedis-barras"></div></div>
     </div>
@@ -345,10 +345,21 @@
     document.getElementById('lp-total').textContent = total.toLocaleString('es-MX');
     document.getElementById('lp-aprobados').textContent = cont.aprobado.toLocaleString('es-MX');
     document.getElementById('lp-pct').textContent = total ? pct + ' %' : '— %';
-    document.getElementById('lp-donut').innerHTML = donut([{ t: 'Aprobado', v: cont.aprobado, c: '#2e9e5b' }, { t: 'En progreso', v: cont.progreso, c: '#f5c400' }, { t: 'Sin comenzar', v: cont.sin, c: '#8a93b3' }]);
+    document.getElementById('lp-estatus-sitio').innerHTML = lpEstatusSitio(f);
     const conPct = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { total: v.total, aprob: v.aprob, pct: v.total ? Math.round(v.aprob * 100 / v.total) : 0 }]));
     document.getElementById('lp-cursos').innerHTML = lpBarrasPct(conPct(Object.fromEntries(Object.entries(porCurso).sort((a, b) => b[1].total - a[1].total).slice(0, 12))));
     document.getElementById('lp-cedis-barras').innerHTML = lpBarrasPct(conPct(porCedis));
+  }
+  // Estatus del curso por sitio (CEDIS): barras apiladas con el número de registros de cada estatus
+  function lpEstatusSitio(filas) {
+    const por = {};
+    filas.forEach(r => { const d = por[r.cedis] = por[r.cedis] || { aprobado: 0, progreso: 0, sin: 0, total: 0 }; d[r.est]++; d.total++; });
+    const leyenda = '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-bottom:6px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#2e9e5b;margin-right:4px"></i>Aprobado</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#f5c400;margin-right:4px"></i>En progreso</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#8a93b3;margin-right:4px"></i>Sin comenzar</span></div>';
+    const filasHTML = Object.entries(por).sort((a, b) => b[1].total - a[1].total).map(([k, d]) => {
+      const seg = (n, c) => d.total ? '<i style="display:block;height:100%;width:' + (n * 100 / d.total).toFixed(2) + '%;background:' + c + '"></i>' : '';
+      return '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>' + k + '</span><b>' + d.total.toLocaleString('es-MX') + '</b></div><div style="height:10px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden;display:flex">' + seg(d.aprobado, '#2e9e5b') + seg(d.progreso, '#f5c400') + seg(d.sin, '#8a93b3') + '</div></div>';
+    }).join('');
+    return leyenda + (filasHTML || '<p class="sub">Sin datos con esos filtros.</p>');
   }
   function lpEstado(x) { const n = lpVal(x).toLowerCase(); if (n === 'aprobado') return 'aprobado'; if (n === 'en progreso') return 'progreso'; return 'sin'; }
   function lpLlenar(sel, lista, todos) { const prev = sel.value; sel.innerHTML = [todos].concat(lista).map(x => '<option>' + x + '</option>').join(''); if ([...sel.options].some(o => o.value === prev)) sel.value = prev; }
