@@ -165,6 +165,12 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
       const r = { auto, siempre: riesgoActivo('derrame', 'principiante'), nunca: riesgoActivo('celular', 'certificacion'), sel, sum: /2 ajustados/.test(sum) }; riesgoSet('derrame', 'auto'); riesgoSet('celular', 'auto'); r.limpio = localStorage.getItem('dicka_riesgos') === '{}';
       if (prev === null) localStorage.removeItem('dicka_riesgos'); else localStorage.setItem('dicka_riesgos', prev); riesgosUi();
       add('Simulador', '#197 el instructor elige los riesgos (Automático / Siempre / Nunca) y se guardan en el dispositivo', !r.auto[0] && r.auto[1] && r.siempre && !r.nunca && r.sel === 'siempre' && r.sum && r.limpio && RIESGOS.length === 4, JSON.stringify(r)); }
+    { const s0 = { fl: faultLog.length, ss: simSafety, pd: practiceDone, cd: Object.assign({}, faultCooldown), buf: RP3.buf, cl: RP3.clips };   // #198 «Ver qué pasó» en 3D
+      practiceDone = false; RP3.buf = []; RP3.clips = {}; delete faultCooldown.colision; const t0 = performance.now() - 5000; for (let i = 0; i < 100; i++) RP3.buf.push([t0 + i * 50, forkPosition.x, forkPosition.z + i * 0.05, forklift.rotation.y, 6, 1.2, 1]);
+      registerFault('colision'); const idx = faultLog.length - 1, clip = RP3.clips[idx]; const d = document.createElement('div'); rp3Botones(d); const bot = d.querySelectorAll('.rp3-btn').length;
+      rp3Ver(idx); const abierto = !!document.getElementById('rp3') && !!RP3.ghost && forklift.visible === false; rp3Cerrar(); const cerrado = !document.getElementById('rp3') && !RP3.ghost && forklift.visible === true;
+      faultLog.length = s0.fl; simSafety = s0.ss; practiceDone = s0.pd; Object.keys(faultCooldown).forEach(k => delete faultCooldown[k]); Object.assign(faultCooldown, s0.cd); RP3.buf = s0.buf; RP3.clips = s0.cl;
+      add('Simulador', '#198 «Ver qué pasó»: cada falta grave guarda sus 5 s previos y se repite en 3D con un montacargas fantasma', !!clip && clip.fr.length > 50 && clip.code === 'colision' && bot === 1 && abierto && cerrado, JSON.stringify({ fr: clip && clip.fr.length, bot, abierto, cerrado })); }
     // cámara: un rack entre el equipo y la cámara la acerca
     const RX = RACK_LAYOUT.xs[2], L = new THREE.Vector3(AISLES[1].x, 6, -20), T = new THREE.Vector3(RX - 1.9, 7, -20); camUnblock(L, T, true); add('Cámara', 'no queda detrás de un rack', T.x > RX + 1.3 && camLineFree(L, T.x, T.y, T.z, true), 'x=' + T.x.toFixed(2) + ' y=' + T.y.toFixed(2));
     return R; });

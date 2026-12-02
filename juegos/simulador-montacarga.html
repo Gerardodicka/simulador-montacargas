@@ -2422,7 +2422,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.12.02 · v40.3 Riesgos a elegir';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.12.02 · v40.4 Ver qué pasó';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -2714,6 +2714,7 @@
             if (P.length) { g.fillStyle = '#2e9e5b'; g.beginPath(); g.arc(X(P[0][0]), Y(P[0][1]), 13, 0, 7); g.fill(); }
             const lista = []; F.forEach((f, i) => { g.fillStyle = '#c62828'; g.beginPath(); g.arc(X(f.x), Y(f.z), 18, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#fff'; g.font = 'bold 22px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), X(f.x), Y(f.z) + 1); lista.push(`<li>${f.label} · ${fmtT(f.t)}</li>`); });
             if (lista.length) box.insertAdjacentHTML('beforeend', '<ol style="margin:6px 0 0 20px;font-size:15px">' + lista.join('') + '</ol>');
+            try { rp3Botones(box); } catch (e) { }   /* #198 */
             /* #162 «▶ Ver repetición»: un punto recorre la ruta y se detiene en cada error con su nombre */
             if (P.length > 1) { const base = g.getImageData(0, 0, W, H), bt = document.createElement('button'); bt.id = 'btnRepeticion'; bt.type = 'button'; bt.textContent = '▶ Ver repetición'; bt.style.cssText = 'margin-top:8px;border:0;border-radius:10px;background:#2138D3;color:#fff;font:800 17px Poppins,Arial,sans-serif;padding:10px 18px;cursor:pointer;min-height:44px'; box.appendChild(bt);
               const paradas = F.map(f => { let bi = 0, bd = Infinity; P.forEach((p, i) => { const d = Math.hypot(p[0] - f.x, p[1] - f.z); if (d < bd) { bd = d; bi = i; } }); return { i: bi, f }; }).sort((a, b) => a.i - b.i);
@@ -3437,6 +3438,27 @@
             const a = ACTS[actIdx]; if (!FALLA.done && !FALLA.active && riesgoActivo('falla', nivel()) && a && a.type !== 'checklist' && actIdx >= 1) { if (!FALLA.at) FALLA.at = now + (riesgo('falla') === 'siempre' ? 20000 + Math.random() * 15000 : 40000 + Math.random() * 50000); else if (now > FALLA.at && simSpeed > 1) injectFalla(); }
             if (!FALLA.active) return; if (now - FALLA.beep > 1200) { FALLA.beep = now; try { hornSound([880], .12, .25); } catch (e) { } }
             if (!FALLA.warned && now - FALLA.t0 > 12000) { FALLA.warned = true; registerFault('fallaNoReportada'); } }
+        /* #198 «🎥 Ver qué pasó»: se graban los últimos 6 s de movimiento (solo en memoria) y cada falta grave guarda los 5 s previos; en el resumen se repiten en 3D con un montacargas fantasma visto desde afuera */
+        const RP3 = { buf: [], clips: {}, last: 0, on: false, GRAVES: ['colision', 'atropello', 'volcadura', 'frenadoBrusco', 'golpePallet', 'caidaCarga'] };
+        function rp3Grabar(now) { if (!forklift || now - RP3.last < 50) return; RP3.last = now; RP3.buf.push([now, forkPosition.x, forkPosition.z, forklift.rotation.y, simSpeed, mastM(), hasLoad ? 1 : 0]); while (RP3.buf.length && now - RP3.buf[0][0] > 6000) RP3.buf.shift(); }
+        function rp3Guardar(i, code) { const n = performance.now(), fr = RP3.buf.filter(f => n - f[0] <= 5000); if (fr.length > 3) RP3.clips[i] = { code, ps: practiceStart, fr: fr.map(f => f.slice()) }; }
+        if (typeof registerFault === 'function' && !registerFault.__rp3) { const _rf = registerFault; registerFault = function (code) { const n0 = faultLog.length; const r = _rf.apply(this, arguments); try { if (faultLog.length > n0 && RP3.GRAVES.includes(code)) rp3Guardar(faultLog.length - 1, code); } catch (e) { } return r; }; registerFault.__rp3 = true; }
+        function rp3Botones(box) { if (!box) return; const ks = Object.keys(RP3.clips).filter(i => faultLog[i] && RP3.clips[i].ps === practiceStart && faultLog[i].code === RP3.clips[i].code); if (!ks.length) return; const mm = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+            box.insertAdjacentHTML('beforeend', '<div id="rp3Lista" style="margin-top:10px"><b style="font-size:16px">🎥 Mira qué pasó en tus faltas graves</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">' + ks.map(i => `<button type="button" class="rp3-btn" onclick="rp3Ver(${i})" style="min-height:44px;padding:8px 14px;border-radius:10px;border:2px solid #c62828;background:#fff;color:#c62828;font-weight:800;font-size:14px;cursor:pointer">▶ ${faultLog[i].label} · ${mm(faultLog[i].t || 0)}</button>`).join('') + '</div></div>'); }
+        function rp3Cerrar() { RP3.on = false; const o = document.getElementById('rp3'); if (o) o.remove(); if (RP3.ghost) { scene.remove(RP3.ghost); RP3.ghost = null; } if (RP3.r) { RP3.r.dispose(); try { RP3.r.forceContextLoss(); } catch (e) { } RP3.r = null; } if (forklift) forklift.visible = true; }
+        function rp3Ver(i) { const c = RP3.clips[i]; if (!c || !scene) return; rp3Cerrar(); const f = faultLog[i] || { label: c.code };
+            const o = document.createElement('div'); o.id = 'rp3'; o.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(1,10,30,.82);display:flex;align-items:center;justify-content:center;padding:16px';
+            o.innerHTML = `<div style="background:#011131;border:2px solid #c62828;border-radius:14px;padding:12px;width:min(560px,100%);color:#fff;text-align:center"><div style="font-weight:900;font-size:17px;color:#ff8a80">🎥 ${f.label}</div><canvas id="rp3c" style="width:100%;aspect-ratio:16/10;border-radius:10px;margin-top:8px;background:#0b1a3a;display:block"></canvas><div id="rp3i" style="font-size:15px;margin-top:8px;font-weight:700">—</div><div style="font-size:13px;color:#cfd6ff;margin-top:4px">${(FAULTS[c.code] && FAULTS[c.code].tip) || ''}</div><div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button type="button" onclick="rp3Ver(${i})" style="min-height:44px;padding:8px 16px;border-radius:10px;border:0;background:#2138D3;color:#fff;font-weight:800;font-size:15px">↺ Repetir</button><button type="button" onclick="rp3Cerrar()" style="min-height:44px;padding:8px 16px;border-radius:10px;border:0;background:#f5c400;color:#011131;font-weight:800;font-size:15px">Cerrar</button></div></div>`;
+            document.body.appendChild(o); const cv = document.getElementById('rp3c'), W = Math.max(320, Math.round(cv.clientWidth || 520)), H = Math.round(W / 1.6);
+            RP3.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); RP3.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); RP3.r.setSize(W, H, false); RP3.r.outputEncoding = renderer.outputEncoding; RP3.r.toneMapping = renderer.toneMapping; RP3.r.toneMappingExposure = renderer.toneMappingExposure;
+            const cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 200); const G = (THREE.SkeletonUtils ? THREE.SkeletonUtils.clone(forklift) : forklift.clone(true)); G.traverse(m => { if (m.isLight) m.visible = false; }); RP3.ghost = G; scene.add(G); forklift.visible = false;
+            const fr = c.fr, t0 = fr[0][0], dur = fr[fr.length - 1][0] - t0, st = performance.now(); RP3.on = true;
+            const paso = () => { if (!RP3.on || !RP3.r) return; const el = Math.min(dur, (performance.now() - st) * (window.REPLAY_RAPIDO ? 20 : 1)); let k = 0; while (k < fr.length - 2 && fr[k + 1][0] - t0 < el) k++; const a = fr[k], b = fr[Math.min(fr.length - 1, k + 1)], u = b[0] > a[0] ? Math.min(1, (el - (a[0] - t0)) / (b[0] - a[0])) : 0;
+                const x = a[1] + (b[1] - a[1]) * u, z = a[2] + (b[2] - a[2]) * u, ry = a[3] + (b[3] - a[3]) * u; G.position.set(x, 0, z); G.rotation.set(0, ry, 0);
+                const bx = x - Math.sin(ry) * 6 + Math.cos(ry) * 3.5, bz = z - Math.cos(ry) * 6 - Math.sin(ry) * 3.5; cam.position.set(bx, 4.2, bz); cam.lookAt(x + Math.sin(ry) * 1.5, 1.0, z + Math.cos(ry) * 1.5); RP3.r.render(scene, cam);
+                const ii = document.getElementById('rp3i'); if (ii) ii.textContent = `${el >= dur ? '⛔ Aquí ocurrió la falta' : '⏱️ ' + ((dur - el) / 1000).toFixed(1) + ' s antes'} · ${a[4].toFixed(1)} km/h · carga ${a[6] ? 'a ' + a[5].toFixed(1) + ' m' : 'sin carga'}`;
+                RP3.frames = (RP3.frames || 0) + 1; if (el < dur) requestAnimationFrame(paso); else RP3.fin = true; };
+            RP3.fin = false; RP3.frames = 0; requestAnimationFrame(paso); }
         /* #197 El instructor elige los riesgos de la práctica: cada uno en Automático (según el nivel), Siempre o Nunca. Se guarda solo en el dispositivo (dicka_riesgos). */
         const RIESGOS = [['derrame', '🛢️ Derrame en la ruta'], ['celular', '📱 Notificación de celular'], ['falla', '🔧 Falla del equipo'], ['trafico', '🚜 Tráfico de montacargas']];
         function riesgosCfg() { try { return JSON.parse(localStorage.getItem('dicka_riesgos') || '{}') || {}; } catch (e) { return {}; } }
@@ -3701,6 +3723,7 @@
             // Dinámica de chasis: cabeceo al acelerar/frenar y balanceo en curvas; suspensión de masas
             const accRaw = (velKmh - (prevVel || 0)) / Math.max(dtS, 1e-3); prevVel = velKmh; window._accF = (window._accF || 0) + (THREE.MathUtils.clamp(accRaw, -25, 25) - (window._accF || 0)) * Math.min(1, dtS * 4); const accel = Math.abs(window._accF) < 1.5 ? 0 : window._accF;   // aceleración filtrada: sin cabeceo por ruido
             frenoVigilar(nowT, Math.abs(velKmh));   /* #196 */
+            rp3Grabar(nowT);   /* #198 */
             pitchTarget = THREE.MathUtils.clamp(-accel * 0.0025, -0.03, 0.03); pitch += (pitchTarget - pitch) * Math.min(1, dtS * 3);
             rollTarget = THREE.MathUtils.clamp(-turn * simSpeed * 0.0055 * Math.sign(velKmh || 1), -0.06, 0.06); roll += (rollTarget - roll) * 0.1;
             forklift.rotation.set(pitch, forkRotation.y, roll, 'YXZ');
