@@ -26,6 +26,16 @@ await t('descarta estatus no válidos y filas sin conteo', async () => { fresh()
 await t('sin ADMIN_MATRIZ_KEY la carga no pide clave', async () => { fresh({}); eq((await call('POST', { filas: [F()] })).status, 200); eq((await call('GET')).j.requiereClave, false); });
 await t('más de 50 000 filas → 413', async () => { fresh(); eq((await call('POST', { clave: CLAVE, filas: Array.from({ length: 50001 }, () => F()) })).status, 413); });
 
+await t('consulta por número devuelve solo sus cursos, sin nombres', async () => { fresh();
+  await call('POST', { clave: CLAVE, filas: [F({ n: 2 })], detalle: { cat: { c: ['Plagas', 'Alturas'], s: ['AGAVE 1', 'CELAYA'], a: ['NAOS', 'BIC'], m: ['ENERO', 'MARZO', 'MAYO'] }, filas: [['1001', 0, 0, 0, 0, 0], ['1001', 1, 2, 1, 0, 0], ['2002', 0, 1, 2, 1, 1]] } });
+  const r = await handler(new Request(URL0 + '?num=1001')); const j = await r.json();
+  eq(j.encontrado, true); eq(j.cursos.length, 2); eq(j.cursos[0], { c: 'Plagas', e: 'aprobado', m: 'ENERO', s: 'AGAVE 1', a: 'NAOS' }); eq(JSON.stringify(j).includes('2002'), false);
+  const otro = await (await handler(new Request(URL0 + '?num=9999'))).json(); eq(otro.encontrado, false); });
+await t('la consulta general no devuelve el detalle por persona', async () => { fresh();
+  await call('POST', { clave: CLAVE, filas: [F()], detalle: { cat: { c: ['Plagas'], s: ['AGAVE 1'], a: ['NAOS'], m: ['ENERO'] }, filas: [['1001', 0, 0, 0, 0, 0]] } });
+  const g = await call('GET'); eq(g.j.filas.length, 1); eq('cursos' in g.j, false); eq(JSON.stringify(g.j).includes('1001'), false); });
+await t('un detalle con índices fuera de rango se rechaza', async () => { fresh(); eq((await call('POST', { clave: CLAVE, filas: [F()], detalle: { cat: { c: ['A'], s: ['B'], a: ['C'], m: ['D'] }, filas: [['1', 5, 0, 0, 0, 0]] } })).status, 400); });
+
 const fallos = res.filter(r => !r[0]);
 res.forEach(r => console.log(r[0] ? '✓' : '✗', r[1], r[2] || ''));
 console.log(fallos.length ? `\n${fallos.length} prueba(s) fallaron` : `\nTodas las pruebas pasaron (${res.length})`);

@@ -233,6 +233,11 @@
       <label>Cuenta / Área<br><select id="lp-cuenta" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:200px"><option>Todas</option></select></label>
     </div>
     <p id="lp-msg" class="sub" style="margin:8px 0 12px;min-height:18px"></p>
+    <div class="filtros" style="align-items:flex-end;margin-bottom:6px">
+      <label>Buscar por número de empleado<br><input id="lp-num" type="text" inputmode="numeric" placeholder="Ej. 10457" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:180px"></label>
+      <button type="button" id="lp-buscar" style="background:#f5c400;color:#1a1a2e;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer">Buscar</button>
+    </div>
+    <div id="lp-persona" style="margin-bottom:12px"></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:12px">
       <div class="card" style="--c:#3f51b5"><h3>INSCRIPCIONES</h3><div class="big" id="lp-total">—</div></div>
       <div class="card" style="--c:#2e9e5b"><h3>APROBADOS</h3><div class="big" id="lp-aprobados">—</div></div>
@@ -399,20 +404,25 @@
           const k = [g.est, g.curso, g.mes, g.cedis, g.cuenta].join('|');
           (grupos[k] = grupos[k] || Object.assign(g, { n: 0 })).n++;
         });
-        lpGuardarServidor(Object.values(grupos), f.name);
+        // Detalle compacto: los textos se guardan una sola vez en un catálogo y cada fila lleva índices
+        const cat = { c: [], s: [], a: [], m: [] }, idx = { c: {}, s: {}, a: {}, m: {} };
+        const ix = (k, v) => (idx[k][v] !== undefined ? idx[k][v] : (idx[k][v] = cat[k].push(v) - 1));
+        const ESTS = ['aprobado', 'progreso', 'sin'];
+        const detalle = { cat, filas: filas.filter(x => lpVal(x['ID de empleado']) !== '').map(x => [lpVal(x['ID de empleado']), ix('c', lpVal(x['Nombre del curso'])), ESTS.indexOf(lpEstado(x['Estatus del curso'])), ix('m', lpVal(x['MES']).toUpperCase()), ix('s', lpSinAcentos(x['CEDIS'])), ix('a', lpSinAcentos(x['Cuenta- Área']))]) };
+        lpGuardarServidor(Object.values(grupos), f.name, detalle);
       } catch (err) { msg.textContent = 'No se pudo leer el archivo: ' + (err && err.message ? err.message : err); }
     };
     r.readAsArrayBuffer(f);
   });
   ['lp-mes', 'lp-cedis', 'lp-cuenta'].forEach(id => document.getElementById(id).addEventListener('change', lpDibujar));
-  async function lpGuardarServidor(filas, nombre) {
+  async function lpGuardarServidor(filas, nombre, detalle) {
     const msg = document.getElementById('lp-msg');
     let clave = ''; try { clave = localStorage.getItem('dicka-matriz-clave') || ''; } catch (e) { }
     if (!clave && lapzoRequiereClave) clave = prompt('Clave de administrador para guardar "' + nombre + '" en la base:') || '';
     if (lapzoRequiereClave && !clave) { msg.textContent = 'Carga cancelada: falta la clave de administrador.'; return; }
     msg.textContent = 'Guardando el reporte en la base…';
     try {
-      const r = await fetch(API_LAPZO, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave, filas }) });
+      const r = await fetch(API_LAPZO, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave, filas, detalle }) });
       const j = await r.json();
       if (r.status === 401) { try { localStorage.removeItem('dicka-matriz-clave'); } catch (e) { } msg.textContent = 'Clave incorrecta. No se guardó nada.'; return; }
       if (!j.ok) { msg.textContent = 'No se guardó: ' + (j.error || r.status); return; }
@@ -420,6 +430,22 @@
       await cargarLapzoServidor();
     } catch (e) { msg.textContent = 'No se pudo guardar (revisa la conexión).'; }
   }
+  // Buscador por número de empleado: muestra solo los cursos de ese número (sin nombre)
+  const LP_ESTADO_TXT = { aprobado: 'Aprobado', progreso: 'En progreso', sin: 'Sin comenzar' };
+  async function lpBuscar() {
+    const num = document.getElementById('lp-num').value.trim(); const out = document.getElementById('lp-persona');
+    if (!num) { out.innerHTML = '<p class="sub">Escribe un número de empleado.</p>'; return; }
+    out.innerHTML = '<p class="sub">Buscando…</p>';
+    try {
+      const j = await fetch(API_LAPZO + '?num=' + encodeURIComponent(num), { cache: 'no-store' }).then(r => r.json());
+      if (!j.ok) { out.innerHTML = '<p class="sub">No se pudo consultar.</p>'; return; }
+      if (!j.encontrado) { out.innerHTML = '<p class="sub">No hay cursos registrados para el número ' + num + ' en el reporte.</p>'; return; }
+      const aprob = j.cursos.filter(c => c.e === 'aprobado').length;
+      out.innerHTML = '<div class="card" style="--c:#3f51b5"><h3>Cursos del número ' + num + ' · ' + j.cursos.length + ' registros · ' + aprob + ' aprobados</h3><div style="max-height:360px;overflow:auto"><table><tr><th>Curso</th><th>Estatus</th><th>Mes</th><th>CEDIS</th><th>Cuenta / Área</th></tr>' + j.cursos.map(c => '<tr><td>' + c.c + '</td><td>' + (LP_ESTADO_TXT[c.e] || c.e) + '</td><td>' + c.m + '</td><td>' + c.s + '</td><td>' + c.a + '</td></tr>').join('') + '</table></div></div>';
+    } catch (e) { out.innerHTML = '<p class="sub">No se pudo consultar (revisa la conexión).</p>'; }
+  }
+  document.getElementById('lp-buscar').addEventListener('click', lpBuscar);
+  document.getElementById('lp-num').addEventListener('keydown', e => { if (e.key === 'Enter') lpBuscar(); });
   // Reporte fijo: se lee de la base del servidor (netlify/functions/lapzo.mjs) al abrir la página
   const API_LAPZO = '/.netlify/functions/lapzo';
   let lapzoRequiereClave = true;
