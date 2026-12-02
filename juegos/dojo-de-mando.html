@@ -169,7 +169,7 @@ input,select{width:100%;padding:12px;border:2px solid #dfe3f0;border-radius:10px
 <script src="comun/three-libs.js?v=13.6"></script>
 <script src="comun/almacen-comun.js?v=14.0"></script>
 <script src="comun/montacargas-raymond.js?v=1"></script>
-<script src="comun/avatares.js?v=15.2"></script>
+<script src="comun/avatares.js?v=15.3"></script>
 <script src="comun/oficina-dojo.js?v=17.7"></script>
 <script src="comun/escenarios-dojo.js?v=20.2"></script>
 <script src="comun/psicometria.js?v=18.5"></script>
@@ -370,6 +370,23 @@ function expresion(a, t, dt) { const r = a.av && a.av.obj; if (!r) return; const
     ['L', 'R'].forEach(sd => { up(F[sd + 'InnerEyebrow'], a.ex.brow + enf); up(F[sd + 'OuterEyebrow'], a.ex.brow * 0.5 + enf * 0.6); up(F[sd + 'MouthCorner'], a.ex.mouth); up(F[sd + 'Cheek'], a.ex.cheek); }); up(F.MMiddleEyebrow, a.ex.brow * 0.8 + enf); }
   const hd = a.av.bones && a.av.bones.head; if (hd) { const nod = talk ? Math.sin(t * 3.1 + (a.ph || 0)) * 0.05 : 0, vx = a.ex.head + nod, vz = a.ex.tilt * (talk ? 1 : 0.6), vy = mirada(a, t, dt);
     const igual = a.hQ && hd.quaternion.equals(a.hQ); hd.rotateX(vx - (igual ? a.hX || 0 : 0)); hd.rotateZ(vz - (igual ? a.hZ || 0 : 0)); hd.updateMatrixWorld(true); const up = new THREE.Vector3(0, 1, 0).applyQuaternion(hd.getWorldQuaternion(new THREE.Quaternion()).invert()); hd.rotateOnAxis(up.normalize(), vy - (igual ? a.hY || 0 : 0)); a.hX = vx; a.hZ = vz; a.hY = vy; a.hQ = hd.quaternion.clone(); } }
+/* #215 Manos vivas: los dedos ya no quedan rectos y rígidos. En reposo se curvan de forma natural (el meñique más que el índice);
+   al explicar se abren, al señalar se extiende el índice, con las manos juntas o los brazos cruzados se cierran. El eje de flexión
+   sale de la normal de la palma de cada modelo (sirve igual para Mixamo y para los modelos de oficina) y se aplica sobre la pose original. */
+const DEDOS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'], DEDO_EXTRA = { Thumb: .5, Index: 0, Middle: .06, Ring: .12, Pinky: .2 };
+const MANO_POSE = { relajada: { c: .32 }, abierta: { c: .07 }, media: { c: .42 }, cerrada: { c: .85 }, senala: { c: .9, Index: .04, Thumb: .5 } };
+function manoCalibrar(a) { const r = a.av.obj, M = { L: null, R: null }; r.updateMatrixWorld(true);
+  ['Left', 'Right'].forEach(sd => { const B = n => r.getObjectByName(sd + 'Hand' + n), hand = r.getObjectByName(sd + 'Hand'), i1 = B('Index1'), p1 = B('Pinky1'), th = B('Thumb3') || B('Thumb2'); if (!hand || !i1 || !p1 || !th) return;
+    const W = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), h = W(hand), n = new THREE.Vector3().crossVectors(W(i1).sub(h), W(p1).sub(h)).normalize(); if (n.dot(W(th).sub(h)) < 0) n.negate();   /* lado de la palma: donde queda el pulgar */
+    const F = {}; DEDOS.forEach(f => { const seg = [1, 2, 3].map(i => B(f + i)).filter(Boolean); F[f] = seg.map(b => { const c = b.children.find(x => x.isBone); if (!c) return null; const d = W(c).sub(W(b)).normalize(), ax = new THREE.Vector3().crossVectors(d, n); if (ax.lengthSq() < 1e-6) return null;
+      ax.normalize().applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion()).invert()); return { b, q0: b.quaternion.clone(), ax }; }).filter(Boolean); });
+    M[sd[0]] = { F, cur: null }; }); return M; }
+function manoDe(a, i) { const p = a.pose || 'neutral', g = a.gest && a.gest.set && a.gest.set[i];
+  if (p === 'cross') return 'cerrada'; if (p === 'phone' && i === 1) return 'cerrada'; if (g === 'open') return 'abierta'; if (g === 'point') return 'senala'; if (g === 'clasp') return 'cerrada'; if (g === 'beat') return 'media'; return 'relajada'; }
+function manosVivas(a, t, dt) { if (!a.av || !a.av.obj) return; if (!a.manos || a.manos.obj !== a.av.obj) { a.manos = manoCalibrar(a); a.manos.obj = a.av.obj; } const k = Math.min(1, dt * 7), q = new THREE.Quaternion();
+  ['L', 'R'].forEach((sd, i) => { const M = a.manos[sd]; if (!M) return; const P = MANO_POSE[manoDe(a, i)], resp = Math.sin(t * 1.3 + i * 1.7 + (a.ph || 0)) * .025; M.pose = manoDe(a, i);
+    M.cur = M.cur || {}; DEDOS.forEach(f => { const obj = (P[f] !== undefined ? P[f] : P.c + DEDO_EXTRA[f] * (P.c > .5 ? .3 : 1)) * (f === 'Thumb' ? .45 : 1) + resp; M.cur[f] = M.cur[f] === undefined ? obj : M.cur[f] + (obj - M.cur[f]) * k;
+      (M.F[f] || []).forEach((s, j) => { s.b.quaternion.copy(s.q0).multiply(q.setFromAxisAngle(s.ax, M.cur[f] * [1, 1.25, .8][j])); }); }); }); }
 /* #214 Mirada social: quien escucha voltea la cabeza hacia quien está hablando; quien habla mira al jugador (cámara)
    y de vez en cuando desvía la mirada un instante, como al pensar lo que dice. Giro limitado y suave (no gira el cuello de más). */
 const GAZE = { max: 0.55, k: 4 };
@@ -482,7 +499,7 @@ function poseReal(a, dt, t) { if (a.cineWalk) { a.w = (a.w || 0) + dt * 7; try {
   a.g.updateMatrixWorld(true);
   ['L', 'R'].forEach(sd => { const tg = H[sd]; if (!tg) { a.hand[sd] = null; return; } let v = new THREE.Vector3(tg[0], tg[1], tg[2]); if (a.talkT > 0) { v.y += Math.sin(t * 4.2 + (sd === 'L' ? 1 : 0)) * .05; v.x += Math.sin(t * 2.3) * .03; } else { v.y += Math.sin(t * 1.3 + (sd === 'L' ? 2 : 0)) * .012; } v = a.g.localToWorld(v);
     a.hand[sd] = a.hand[sd] ? a.hand[sd].lerp(v, Math.min(1, dt * 5)) : v.clone(); try { ikReach(av, sd === 'L' ? 'Left' : 'Right', a.hand[sd], 16); } catch (e) { } });
-  if (a.office || opG) { try { officeArms(a, t, dt); } catch (e) { } } else a.gest = null; mouthAnim(a, t, dt); try { faceAnim(a, t, dt); } catch (e) { } try { expresion(a, t, dt); } catch (e) { }
+  if (a.office || opG) { try { officeArms(a, t, dt); } catch (e) { } } else a.gest = null; try { manosVivas(a, t, dt); } catch (e) { } mouthAnim(a, t, dt); try { faceAnim(a, t, dt); } catch (e) { } try { expresion(a, t, dt); } catch (e) { }
   if (av.bones && av.bones.hips && av.hipsY0 !== undefined) av.bones.hips.position.y = av.hipsY0 + Math.sin(t * 1.6) * .004 / (av.uScale || .01); a.g.rotation.z = Math.sin(t * .7 + (a.ph || (a.ph = Math.random() * 6))) * .012; }
 // ===== Escena inicial: lo que pasó anoche (video de seguridad narrado con voz) =====
 let CINE = null;
