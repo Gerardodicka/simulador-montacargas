@@ -487,7 +487,8 @@
         .gp-live{margin-top:.7rem;font-family:monospace;font-size:10px;color:#9fb0ff;white-space:pre-wrap}
         @media(max-width:700px){.gp-grid{grid-template-columns:1fr}}
         .cam-badge{position:absolute;top:50px;right:12px;background:rgba(1,17,49,.8);border:1px solid #2138D3;color:#9fb0ff;border-radius:8px;padding:.25rem .6rem;font-size:10px;font-weight:800;letter-spacing:1px;z-index:6}
-        body.mirando-atras .mission{opacity:.2}.big.activo{background:#f5c400!important;color:#011131!important}.rev-marco{position:absolute;top:12px;left:50%;transform:translateX(-50%);border:3px solid #f5c400;border-radius:10px;pointer-events:none;z-index:6;display:none;box-shadow:0 4px 16px rgba(0,0,0,.4)}.rev-marco b{position:absolute;top:4px;left:6px;background:#f5c400;color:#011131;font:900 13px Poppins,Arial;padding:2px 8px;border-radius:6px}
+        body.mirando-atras .mission{opacity:.2}.radar{position:absolute;top:96px;left:12px;width:92px;height:92px;z-index:6;pointer-events:none;opacity:0;transition:opacity .25s ease-out}.radar.on{opacity:1}.radar canvas{width:100%;height:100%;border-radius:50%;background:rgba(1,17,49,.7);border:2px solid #2138D3;box-sizing:border-box}.radar.alerta canvas{border-color:#ff5252;box-shadow:0 0 0 3px rgba(255,82,82,.35)}.radar b{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);font:800 10px Poppins,Arial;color:#cfd6ff;letter-spacing:.06em;white-space:nowrap;text-shadow:0 1px 2px #000}@media (max-height:560px){.radar{width:70px;height:70px;top:78px}}body.mvr .radar,body.viewer .radar{display:none}
+        .big.activo{background:#f5c400!important;color:#011131!important}.rev-marco{position:absolute;top:12px;left:50%;transform:translateX(-50%);border:3px solid #f5c400;border-radius:10px;pointer-events:none;z-index:6;display:none;box-shadow:0 4px 16px rgba(0,0,0,.4)}.rev-marco b{position:absolute;top:4px;left:6px;background:#f5c400;color:#011131;font:900 13px Poppins,Arial;padding:2px 8px;border-radius:6px}
         .big.horn:active{background:#ff1f3a!important;transform:scale(.96)}
         .horn-ring{position:absolute;left:50%;top:50%;width:40px;height:40px;border:3px solid #ff5252;border-radius:50%;transform:translate(-50%,-50%) scale(1);animation:ring .45s cubic-bezier(0.23, 1, 0.32, 1) forwards;pointer-events:none;z-index:7;will-change:transform,opacity}   /* #190 anillo con transform (sin recalcular tamaño) */
         @keyframes ring{to{transform:translate(-50%,-50%) scale(10.5);opacity:0}}
@@ -1124,7 +1125,7 @@
                     </div>
                 </div>
                 <div class="cam-badge" id="aisleBadge" style="top:106px;right:12px;display:none;border-color:#f5c400;color:#ffe08a"></div>
-                <div class="player-badge" id="playerBadge"><small>OPERADOR</small><span id="playerName">—</span></div>
+                <div class="player-badge" id="playerBadge"><small>OPERADOR</small><span id="playerName">—</span></div><div class="radar" id="radarBox" aria-label="Radar de proximidad"><canvas id="radarCv" width="184" height="184"></canvas><b>📡 RADAR</b></div>
                 <div class="lever" id="clampLever" style="display:none">
                     <div class="lever-title">🧲 PALANCA DE PRESIÓN</div>
                     <div class="lever-body"><div class="lever-band" id="leverBand"></div><input type="range" id="pressureLever" min="0" max="100" value="65" orient="vertical" oninput="setPressureFromLever(this.value)"></div>
@@ -2432,7 +2433,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.12.02 · v40.7 Celular vertical';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.12.02 · v40.8 Radar';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -3471,6 +3472,21 @@
             const t = performance.now(); GUIA.banda.material.opacity = 0.12 + 0.08 * Math.sin(t / 300); GUIA.letrero.lookAt(camera.position.x, GUIA.letrero.position.y, camera.position.z);
             if (t - GUIA.t < 120) return; GUIA.t = t; const ex = A.x, ez = near + 1.2, dx = ex - forkPosition.x, dz = ez - forkPosition.z, L = Math.hypot(dx, dz), n = dentro ? 0 : Math.min(GUIA.flechas.length, Math.floor((L - 2) / 1.6)), ang = Math.atan2(dx, dz), fase = (t / 600) % 1;
             GUIA.flechas.forEach((m, k) => { if (k >= n) { m.visible = false; return; } const d = 2 + (k + fase) * 1.6; m.position.set(forkPosition.x + Math.sin(ang) * d, 0.035, forkPosition.z + Math.cos(ang) * d); m.rotation.set(-Math.PI / 2, 0, ang + Math.PI); m.visible = true; }); }
+        /* #212 Radar de proximidad (como los sistemas de detección de peatones de los montacargas): peatones (azul) y montacargas (naranja) a menos de 8 m,
+           arriba = hacia donde apuntan las horquillas; anillo rojo y pitido si alguien queda a menos de 3 m con el equipo en movimiento. Oculto en Certificación. */
+        const RADAR = { t: 0, beep: 0, alerta: false, n: 0 };
+        function radarTick(now) { if (now - RADAR.t < 100 || !forklift) return; RADAR.t = now; const box = document.getElementById('radarBox'), cv = document.getElementById('radarCv'); if (!box || !cv) return;
+            if (nivel() === 'certificacion') { box.classList.remove('on'); return; }
+            const a = forklift.rotation.y, R = 8, pts = []; const rel = (x, z) => { const dx = x - forkPosition.x, dz = z - forkPosition.z; return { f: dx * Math.sin(a) + dz * Math.cos(a), l: dx * Math.cos(a) - dz * Math.sin(a), d: Math.hypot(dx, dz) }; };
+            NPC.peds.forEach(pd => { const p = pd.g ? pd.g.position : pd; const r = rel(p.x, p.z); if (r.d < R) pts.push(Object.assign(r, { c: '#4da3ff' })); });
+            NPC.forks.forEach(f => { const r = rel(f.x, f.z); if (r.d < R) pts.push(Object.assign(r, { c: '#ff9f1a' })); });
+            RADAR.n = pts.length; RADAR.alerta = pts.some(p => p.d < 3) && simSpeed > 0.5; box.classList.toggle('on', pts.length > 0); box.classList.toggle('alerta', RADAR.alerta);
+            if (RADAR.alerta && now - RADAR.beep > 800) { RADAR.beep = now; try { hornSound([1500], .08, .08); } catch (e) { } }
+            const g = cv.getContext('2d'), W = cv.width, c = W / 2, k = (c - 10) / R; g.clearRect(0, 0, W, W);
+            g.strokeStyle = 'rgba(159,176,255,.35)'; g.lineWidth = 2; [3, 6].forEach(r => { g.beginPath(); g.arc(c, c, r * k, 0, 7); g.stroke(); });
+            g.strokeStyle = 'rgba(255,82,82,.55)'; g.setLineDash([6, 5]); g.beginPath(); g.arc(c, c, 3 * k, 0, 7); g.stroke(); g.setLineDash([]);
+            g.fillStyle = '#f5c400'; g.beginPath(); g.moveTo(c, c - 16); g.lineTo(c + 10, c + 12); g.lineTo(c - 10, c + 12); g.closePath(); g.fill();   // el montacargas (punta = horquillas)
+            pts.forEach(p => { g.fillStyle = p.d < 3 ? '#ff5252' : p.c; g.beginPath(); g.arc(c - p.l * k, c - p.f * k, 9, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }); }
         /* #199 Reversa segura: alarma intermitente al ir hacia atrás; «👀 ATRÁS» (tecla V) = voltear: muestra 2.5 s la vista trasera.
            Si recorres más de 3 m en reversa sin haber mirado atrás, falta «REVERSA SIN MIRAR ATRÁS». */
         const REV = { mira: 0, dist: 0, last: null, beep: 0, cam: null, falta: false };
@@ -3775,6 +3791,7 @@
             frenoVigilar(nowT, Math.abs(velKmh));   /* #196 */
             rp3Grabar(nowT);   /* #198 */
             revTick(nowT);   /* #199 */
+            radarTick(nowT);   /* #212 */
             pitchTarget = THREE.MathUtils.clamp(-accel * 0.0025, -0.03, 0.03); pitch += (pitchTarget - pitch) * Math.min(1, dtS * 3);
             rollTarget = THREE.MathUtils.clamp(-turn * simSpeed * 0.0055 * Math.sign(velKmh || 1), -0.06, 0.06); roll += (rollTarget - roll) * 0.1;
             forklift.rotation.set(pitch, forkRotation.y, roll, 'YXZ');
