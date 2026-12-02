@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "three-live": {
+      "command": "npx",
+      "args": ["-y", "three-live@1.5.0", "mcp"]
+    }
+  }
+}
