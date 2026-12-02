@@ -163,7 +163,7 @@
       <div class="card" style="--c: var(--amarillo)"><h3>ACREDITACIONES PRÓXIMAS A VENCER</h3><div class="big" id="kpi-proximo">—</div></div>
       <div class="card" style="--c: var(--rojo)"><h3>ACREDITACIONES VENCIDAS</h3><div class="big" id="kpi-vencido">—</div></div>
       <div class="card" style="--c: var(--naranja)"><h3>HORAS VUELO (OPERATIVO)</h3><div class="big">— h</div></div>
-      <div class="card" style="--c: #3f51b5"><h3>AVANCE LAPZO</h3><div class="big">— %</div></div>
+      <div class="card" style="--c: #3f51b5"><h3>AVANCE LAPZO</h3><div class="big" id="kpi-lapzo">— %</div></div>
       <div class="card" style="--c: var(--verde)"><h3>AVANCE DOJO DICKA</h3><div class="big">— %</div></div>
     </div>
 
@@ -460,7 +460,7 @@
       const j = await fetch(API_LAPZO, { cache: 'no-store' }).then(r => r.json());
       lapzoRequiereClave = j.requiereClave !== false;
       if (!j.ok || !j.filas.length) { msg.textContent = 'Aún no hay reporte LAPZO en la base. Carga el primero con Cargar.'; return; }
-      LP = j.filas; lpAplicarFiltros(); lpDibujar();
+      LP = j.filas; lpAplicarFiltros(); lpDibujar(); llenarFiltrosMatriz(); pintarAvanceLapzo();
       msg.textContent = 'Reporte LAPZO actualizado ' + new Date(j.actualizado).toLocaleString('es-MX') + ' · ' + j.total.toLocaleString('es-MX') + ' registros.';
     } catch (e) { msg.textContent = 'No se pudo leer el reporte LAPZO (revisa la conexión).'; }
   }
@@ -553,7 +553,18 @@
   let LISTADO_MX = [];
   // Tarjetas del tablero ejecutivo calculadas desde la matriz, según sitio y cuenta
   // (las horas de vuelo y los avances LAPZO/Dojo no vienen en la matriz: quedan en —)
+  // Avance LAPZO (% aprobado del reporte) según el sitio y la cuenta elegidos; "Todos" = general
+  function pintarAvanceLapzo() {
+    const el = document.getElementById('kpi-lapzo'); if (!el) return;
+    if (!LP || !LP.length) { el.textContent = '— %'; return; }
+    const sin = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    const s = document.getElementById('ej-sitio').value, c = document.getElementById('ej-cuenta').value;
+    const f = LP.filter(r => (s === 'Todos' || r.cedis === sin(s)) && (c === 'Todas' || r.cuenta === sin(c)));
+    const total = f.reduce((a, r) => a + r.n, 0), ap = f.filter(r => r.est === 'aprobado').reduce((a, r) => a + r.n, 0);
+    el.textContent = total ? Math.round(ap * 100 / total) + ' %' : '— %';
+  }
   function pintarKpisMatriz() {
+    pintarAvanceLapzo();
     if (!LISTADO_MX.length) return;
     const s = document.getElementById('ej-sitio').value, c = document.getElementById('ej-cuenta').value;
     const filas = LISTADO_MX.filter(r => (s === 'Todos' || sitioNorm(r.sitio) === s.toUpperCase()) && (c === 'Todas' || norm(r.cuenta) === norm(c)));
@@ -567,7 +578,8 @@
   // Sitios y cuentas que existen en la matriz cargada (se agregan a los filtros)
   function llenarFiltrosMatriz() {
     const selS = document.getElementById('ej-sitio'), selC = document.getElementById('ej-cuenta');
-    const sitios = [...new Set(LISTADO_MX.map(r => sitioNorm(r.sitio)))].filter(Boolean).sort();
+    const SITIOS_FIJOS = ['AGAVE 1', 'AGAVE 3', 'APODACA', 'CELAYA', 'ESCOBEDO', 'GUADALAJARA', 'MERIDA', 'MEZQUITE 1', 'MEZQUITE 2', 'TEPOTZOTLAN', 'TLALNEPANTLA', 'TOLUCA', 'VILLAHERMOSA'];
+    const sitios = [...new Set([...SITIOS_FIJOS, ...LISTADO_MX.map(r => sitioNorm(r.sitio)), ...(LP || []).map(r => r.cedis)])].filter(x => x && x !== 'SIN SITIO').sort();
     const cuentas = [...new Set(LISTADO_MX.map(r => norm(r.cuenta)))].filter(Boolean).sort();
     const opciones = (sel, base, lista) => { const previo = sel.value; sel.innerHTML = base.concat(lista.filter(x => !base.includes(x))).map(x => '<option>' + x + '</option>').join(''); if ([...sel.options].some(o => o.value === previo)) sel.value = previo; };
     opciones(selS, ['Todos'], sitios);
