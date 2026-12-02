@@ -375,6 +375,7 @@
         body.mvr .wide169, body.mvr #canvasWrap { position:fixed !important; inset:0 !important; width:100vw !important; height:100vh !important; max-height:none !important; aspect-ratio:auto !important; margin:0 !important; border-radius:0 !important; z-index:30 } body.mvr { overflow:hidden }
         .wide169 { aspect-ratio: 16 / 9; height: auto !important; width: min(100%, calc((100vh - 2rem) * 16 / 9)); max-height: calc(100vh - 2rem); margin: 0 auto; background:#000; }
         .wide169 canvas { width:100% !important; height:100% !important; }
+        @media (orientation: portrait) and (max-width: 700px) { body.simfull .wide169:not(:fullscreen) { aspect-ratio:auto; width:100%; height:calc(100vh - 1.2rem) !important; height:calc(100dvh - 1.2rem) !important; max-height:none; } }   /* #211 celular vertical: la vista 3D usa toda la altura (antes una franja 16:9 de ~219 px) */
         .wide169:fullscreen, .wide169:-webkit-full-screen { width:100vw; height:100vh !important; max-height:none; aspect-ratio:auto; border-radius:0; }
         .fs-btn { position:absolute; top:12px; right:12px; z-index:8; background:rgba(1,17,49,.85); color:#fff; border:1px solid #2138D3; border-radius:8px; width:34px; height:30px; cursor:pointer; font-size:14px; }
         body.simfull { padding:0; } body.simfull .header, body.simfull .wrap > .head { display:none; } body.simfull .container { max-width:none; padding:0.6rem; }
@@ -503,6 +504,13 @@
         .joystick-zone.left { left: 20px; }
         .joystick-zone.right { right: 20px; }
         /* #187 modo zurdo: joystick y palanca a la derecha, botones grandes a la izquierda */
+        @media (orientation: portrait) and (max-width: 700px) {   /* #211 celular vertical: columna izquierda (velocímetro, estabilidad, joystick) sobre los botones; nada se encima */
+            body.simfull .joystick-zone.left { left: 40px; bottom: 296px; width: 120px; height: 120px; }
+            body.simfull .speedo { left: 172px; transform: none; bottom: 296px; width: 128px; height: 92px; } body.simfull .speedo .kmh { font-size: 16px; }
+            body.simfull .tipbar { left: 172px; transform: none; bottom: 394px; width: 128px; }
+            body.simfull .big-btns { right: 8px; bottom: 8px; }
+            body.simfull.seg-visible .joystick-zone.left, body.simfull.seg-visible .speedo { bottom: 356px; } body.simfull.seg-visible .tipbar { bottom: 454px; }
+            body.simfull.zurdo .joystick-zone.left { left: auto; right: 14px; } body.simfull.zurdo .speedo, body.simfull.zurdo .tipbar { left: auto; right: 14px; } body.simfull.zurdo .big-btns { right: auto; left: 8px; } }
         body.zurdo .joystick-zone.left { left: auto; right: 20px; } body.zurdo .big-btns { right: auto; left: 20px; } body.zurdo .lever { left: auto; right: 38px; }
         @media (min-width: 701px) { body.zurdo .speedo, body.zurdo .tipbar { left: auto; right: 175px; } }
         @media (max-width: 700px) { body.zurdo .lever { left: auto; right: 6px; } }
@@ -2424,7 +2432,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.12.02 · v40.6 Reversa segura';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.12.02 · v40.7 Celular vertical';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -3617,7 +3625,7 @@
         /* #189 pastilla de seguridad: verde si llave, cinturón y freno están listos; si falta algo se pone roja y abre los interruptores */
         function safeListo() { return !!(SAFE.keyOn && SAFE.belt && !SAFE.brake); }
         function safePillUi() { const p = document.getElementById('safePill'), bb = document.querySelector('.big-btns'); if (!p || !bb) return; const ok = safeListo(); const f = []; if (!SAFE.keyOn) f.push('🔑 Enciende'); if (!SAFE.belt) f.push('🔒 Cinturón'); if (SAFE.brake) f.push('🅿️ Quita el freno');
-            if (!ok) bb.classList.add('ver-seg'); else if (!SAFE.verManual) bb.classList.remove('ver-seg'); p.classList.toggle('falta', !ok); p.textContent = ok ? (bb.classList.contains('ver-seg') ? '✅ Listo · ocultar' : '✅ Listo para operar') : '⚠️ ' + f.join(' · '); }
+            if (!ok) bb.classList.add('ver-seg'); else if (!SAFE.verManual) bb.classList.remove('ver-seg'); p.classList.toggle('falta', !ok); p.textContent = ok ? (bb.classList.contains('ver-seg') ? '✅ Listo · ocultar' : '✅ Listo para operar') : '⚠️ ' + f.join(' · '); document.body.classList.toggle('seg-visible', bb.classList.contains('ver-seg')); }   /* #211 la columna del joystick sube cuando aparece la fila de seguridad */
         function safeVer() { const bb = document.querySelector('.big-btns'); if (!bb) return; const v = !bb.classList.contains('ver-seg'); SAFE.verManual = v; bb.classList.toggle('ver-seg', v || !safeListo()); safePillUi(); }
         /* #195 Turno nocturno: poca luz en el almacén; los faros del montacargas y la luz azul se vuelven clave. Se recuerda en el dispositivo (dicka_nocturno). */
         const NOCHE = { on: (() => { try { return localStorage.getItem('dicka_nocturno') === '1'; } catch (e) { return false; } })(), base: null };
