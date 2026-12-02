@@ -93,7 +93,16 @@ input,select{width:100%;padding:12px;border:2px solid #dfe3f0;border-radius:10px
 .wback{max-width:760px;margin:0 auto 12px;background:#fff8dc;border:1px solid #f0d98a;border-radius:14px;padding:12px 16px;font-size:15px}.kp3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kp3 div{background:#f4f6fb;border-radius:12px;padding:10px;text-align:center;display:grid}.kp3 b{font:800 24px Poppins,Inter;color:var(--azul)}.kp3 small{color:#6b7390;font-size:12px}
 .bl{background:#eef6ff;border:1px solid #cfe0f7;border-radius:12px;padding:10px 14px;font-size:14px}.bl p{margin:4px 0 0}.bl small{color:#6b7390}.expbox{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:520px){.expbox{grid-template-columns:1fr}}
 .lvbox{margin-top:10px;background:#eef0fb;border:1px solid #dfe3f2;border-radius:12px;padding:10px 14px}.lvbox b{color:var(--azul);font:700 15px Poppins,Inter}.lvbox ul{margin:6px 0 0 18px;display:grid;gap:3px;font-size:14px;color:#1b2240}
-.btalk{outline:3px solid #f5b800;border-radius:12px;background:#fff8dc!important;transition:.3s}
+.btalk{border-radius:12px;box-shadow:0 0 0 2px rgba(245,184,0,.55),0 6px 18px rgba(245,184,0,.18);background:#fffbea!important;transition:box-shadow .3s cubic-bezier(.23,1,.32,1),background-color .3s ease}
+/* #209 briefing como cuento: cada elemento aparece cuando el narrador llega a él; datos en tarjetas limpias */
+.brev{opacity:0;transform:translateY(10px) scale(.985);transition:opacity .42s cubic-bezier(.23,1,.32,1),transform .42s cubic-bezier(.23,1,.32,1)}.brev.bshow{opacity:1;transform:none}
+#bData .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px}
+#bData .stat{background:#fff;border:1px solid #e3e7f5;border-radius:14px;padding:12px 14px;display:grid;gap:2px;box-shadow:0 1px 2px rgba(1,17,49,.05)}
+#bData .stat b{font:800 24px Poppins,Inter;color:var(--azul);line-height:1.1}#bData .stat small{font-size:13px;color:#4a5170;font-weight:600;line-height:1.3}
+#bData .lvbox{background:#f6f7fc;border:0;border-left:4px solid var(--brillante)}
+.bslide .chips span{background:#f6f7fc;border-color:#e8ebf6}
+.sit li{border:1px solid #eceff8}.sit li span{font-size:26px}
+@media (prefers-reduced-motion:reduce){.brev{transition:none;opacity:1;transform:none}.bslide{animation:none}}
 .help{background:#e6f4ec;border-radius:10px;padding:10px 14px;font-size:14.5px}
 @media(max-width:900px){#top{flex-wrap:wrap}.kpis{order:3;flex-basis:100%}}
 @media(max-width:700px){.kpis{grid-template-columns:repeat(3,1fr)}.people,.row2,.fg{grid-template-columns:1fr}.comp>div{grid-template-columns:130px 1fr 40px}.wc{min-width:0;flex:1}.brand h1{font-size:24px}}
@@ -346,6 +355,21 @@ function faceAnim(a, t, dt) { const r = a.av && a.av.obj; if (!r) return;
   const S = a.sac; if (t > S.t) { S.t = t + .6 + Math.random() * 2.2; S.tx = (Math.random() - .5) * .12; S.ty = (Math.random() - .5) * .16; } S.x += (S.tx - S.x) * Math.min(1, dt * 18); S.y += (S.ty - S.y) * Math.min(1, dt * 18);
   ['L', 'R'].forEach(sd => { const e = F[sd + 'Eye']; if (e && e.userData.q0) { e.quaternion.copy(e.userData.q0); e.rotateX(S.x); e.rotateZ(S.y); } });
   const sp = a.av.bones && (a.av.bones.spine2 || a.av.bones.spine); if (sp) { const v = Math.sin(t * 1.7 + (a.ph || 0)) * .012; sp.rotateX(v - (a.spV || 0)); a.spV = v; } }   // respiración: solo la diferencia de cada cuadro (antes se acumulaba y el personaje se doblaba hacia adelante)
+/* #210 Rostro expresivo: el gesto sigue el estado de ánimo de la escena (P[k].mood). Modelos de oficina: cejas, comisuras y mejillas;
+   todos: inclinación y asentimiento de cabeza al hablar. Se aplica como diferencia sobre la pose de cada cuadro (no se acumula). */
+const EXPR = [[/humill|defensiv|molest|enoj|traicion|castig|frustr/i, { brow: -0.07, mouth: -0.045, cheek: 0, head: -0.09, tilt: 0.07 }],
+  [/miedo|nervios|tens|preocup|callad|incómod|incomod/i, { brow: 0.08, mouth: -0.015, cheek: 0, head: 0.15, tilt: -0.08 }],
+  [/satisf|confiad|convenc|ganó|comprometid|orgull|seguro|interes/i, { brow: 0.03, mouth: 0.05, cheek: 0.03, head: -0.04, tilt: 0.06 }],
+  [/reflexiv|escuch|tranquil|calm/i, { brow: 0.015, mouth: 0.012, cheek: 0.01, head: 0.06, tilt: 0.1 }]];
+function exprDe(a) { const k = Object.keys(AV).find(x => AV[x] === a); const m = (k && P[k] && P[k].mood) || ''; const e = EXPR.find(([re]) => re.test(m)); return e ? e[1] : { brow: 0, mouth: 0, cheek: 0, head: 0, tilt: 0 }; }
+function expresion(a, t, dt) { const r = a.av && a.av.obj; if (!r) return; const talk = a.talkT > 0, E = exprDe(a), k = Math.min(1, dt * 6);
+  a.ex = a.ex || { brow: 0, mouth: 0, cheek: 0, head: 0, tilt: 0 }; for (const n in a.ex) a.ex[n] += ((E[n] || 0) - a.ex[n]) * k;
+  if (!a.fx) { const F = {}; r.traverse(o => { if (!o.isBone) return; const m = o.name.match(/(L|R|M)(InnerEyebrow|OuterEyebrow|MiddleEyebrow|MouthCorner|Cheek)$/); if (m && !F[m[1] + m[2]]) { F[m[1] + m[2]] = o; o.userData.e0 = o.position.clone(); } }); const le = r.getObjectByName('Bip01_LEye'), re = r.getObjectByName('Bip01_REye'); a.fx = { F, d: le && re ? le.position.distanceTo(re.position) || 0 : 0 }; }
+  const { F, d } = a.fx, enf = talk ? Math.max(0, Math.sin(t * 2.3 + (a.ph || 0))) * 0.035 : 0;
+  if (d) { const up = (b, v) => { if (b && b.userData.e0) { b.position.copy(b.userData.e0); b.position.x += v * d; } };
+    ['L', 'R'].forEach(sd => { up(F[sd + 'InnerEyebrow'], a.ex.brow + enf); up(F[sd + 'OuterEyebrow'], a.ex.brow * 0.5 + enf * 0.6); up(F[sd + 'MouthCorner'], a.ex.mouth); up(F[sd + 'Cheek'], a.ex.cheek); }); up(F.MMiddleEyebrow, a.ex.brow * 0.8 + enf); }
+  const hd = a.av.bones && a.av.bones.head; if (hd) { const nod = talk ? Math.sin(t * 3.1 + (a.ph || 0)) * 0.05 : 0, vx = a.ex.head + nod, vz = a.ex.tilt * (talk ? 1 : 0.6);
+    const igual = a.hQ && hd.quaternion.equals(a.hQ); hd.rotateX(vx - (igual ? a.hX || 0 : 0)); hd.rotateZ(vz - (igual ? a.hZ || 0 : 0)); a.hX = vx; a.hZ = vz; a.hQ = hd.quaternion.clone(); } }   /* si la pose de este cuadro ya reinició la cabeza se aplica completo; si no, solo la diferencia */
 /* Boca al hablar: los modelos de oficina tienen mandíbula (Bip01_MJaw); a los operarios se les agrega una boca que abre y cierra */
 function mouthAnim(a, t, dt) { const root = a.av && a.av.obj; if (!root) return; const talk = a.talkT > 0;
   const amp = talk ? Math.max(0, Math.sin(t * 15) * .6 + Math.sin(t * 23 + 1) * .4) * (.55 + .45 * Math.abs(Math.sin(t * 2.7))) : 0; if (window.MOUTH_FORCE != null) a.mOpen = window.MOUTH_FORCE; else a.mOpen = (a.mOpen || 0) + (amp - (a.mOpen || 0)) * Math.min(1, dt * 18);
@@ -438,7 +462,7 @@ function poseReal(a, dt, t) { if (a.cineWalk) { a.w = (a.w || 0) + dt * 7; try {
   a.g.updateMatrixWorld(true);
   ['L', 'R'].forEach(sd => { const tg = H[sd]; if (!tg) { a.hand[sd] = null; return; } let v = new THREE.Vector3(tg[0], tg[1], tg[2]); if (a.talkT > 0) { v.y += Math.sin(t * 4.2 + (sd === 'L' ? 1 : 0)) * .05; v.x += Math.sin(t * 2.3) * .03; } else { v.y += Math.sin(t * 1.3 + (sd === 'L' ? 2 : 0)) * .012; } v = a.g.localToWorld(v);
     a.hand[sd] = a.hand[sd] ? a.hand[sd].lerp(v, Math.min(1, dt * 5)) : v.clone(); try { ikReach(av, sd === 'L' ? 'Left' : 'Right', a.hand[sd], 16); } catch (e) { } });
-  if (a.office || opG) { try { officeArms(a, t, dt); } catch (e) { } } else a.gest = null; mouthAnim(a, t, dt); try { faceAnim(a, t, dt); } catch (e) { }
+  if (a.office || opG) { try { officeArms(a, t, dt); } catch (e) { } } else a.gest = null; mouthAnim(a, t, dt); try { faceAnim(a, t, dt); } catch (e) { } try { expresion(a, t, dt); } catch (e) { }
   if (av.bones && av.bones.hips && av.hipsY0 !== undefined) av.bones.hips.position.y = av.hipsY0 + Math.sin(t * 1.6) * .004 / (av.uScale || .01); a.g.rotation.z = Math.sin(t * .7 + (a.ph || (a.ph = Math.random() * 6))) * .012; }
 // ===== Escena inicial: lo que pasó anoche (video de seguridad narrado con voz) =====
 let CINE = null;
@@ -844,7 +868,7 @@ function bScript(sl) { const q = x => sl.querySelector(x), qa = x => [...sl.quer
     add(pc[0], 'Con Ricardo. Se va a defender con sus resultados y va a minimizar lo que pasó. Escúchalo, pero no negocies la seguridad.');
     add(pc[1], 'Con Ana, auxiliar de almacén. La carga pasó a menos de un metro de ella. Tiene miedo de hablar, y solo te contará la verdad si siente confianza.');
     add(pc[2], `Y con tu jefe, el ${boss}, por teléfono. Quiere cumplir las metas sin escándalos. Lo convences con datos, no con opiniones.`); }
-  else { const ch = q('#bData .chips'), note = q('#bData .lvbox'), ind = qa('.chips')[1];
+  else { const ch = q('#bData .stats'), note = q('#bData .lvbox'), ind = qa('.chips')[0];
     add(q('h3'), 'Por último, lo que sabes y cómo se mide.');
     const say = v => String(v).replace(/\$\s?([\d,]+)/g, (m, n) => n.replace(/,/g, '') + ' pesos').replace(/(\d+(?:\.\d+)?)\s?%/g, '$1 por ciento'); add(ch, 'Estos son los datos del turno. ' + LV.know.map(k => DATA_LBL[k][0] + ': ' + say(DATA_LBL[k][1](DOJO_DATA[k]))).join('. ') + '. Úsalos en la plática: los datos convencen más que las opiniones.');
     add(note, `Estás en nivel ${LV.diff}. ` + LV.note.replace(/(\d+)%/g, '$1 por ciento').replace(/Mínimo aprobatorio (\d+)/, 'Para aprobar necesitas al menos $1 puntos de 100'));
@@ -852,11 +876,13 @@ function bScript(sl) { const q = x => sl.querySelector(x), qa = x => [...sl.quer
     add(q('.rule'), 'Recuerda: ninguna decisión es gratis. Si sube un indicador, normalmente otro baja.');
     add($('bNext'), 'Al entrar, primero verás el video de lo que pasó anoche. Después Ricardo te hablará: contéstale con tu voz, como en una plática normal. El micrófono se abre solo.'); }
   return L; }
+function bRevelar(sl) { const els = sl.querySelectorAll('.sit li, .goal, .pc, #bData .stat, #bData .lvbox, .chips, .rule'); els.forEach(e => { e.classList.add('brev'); e.classList.remove('bshow'); }); return els; }   /* #209 */
+function bMostrar(e) { if (!e) return; const sl = e.closest('.bslide'); if (!sl) return; if (e.classList.contains('brev')) e.classList.add('bshow'); e.querySelectorAll('.brev').forEach((x, k) => setTimeout(() => x.classList.add('bshow'), k * 140)); if (e.matches('#bData .stats')) e.querySelectorAll('.stat').forEach((x, k) => setTimeout(() => x.classList.add('bshow'), k * 140)); }
 function bNarrate() { const tok = ++BTOK, sl = document.querySelector('.bslide[data-s="' + BS + '"]'); if (!sl) return;
-  const its = bScript(sl); let i = 0;
+  const its = bScript(sl); let i = 0; const ocultos = bRevelar(sl); if (!VOICE.on) ocultos.forEach((e, k) => setTimeout(() => e.classList.add('bshow'), 120 + k * 110));
   const step = () => { if (tok !== BTOK || $('brief').classList.contains('hidden')) return; its.forEach(([e]) => e.classList.remove('btalk'));
-    if (i >= its.length) { setTimeout(() => { if (tok !== BTOK || $('brief').classList.contains('hidden')) return; if (BS < 2) bStep(1); else startSim(); }, 900); return; }
-    const it = its[i++], e = it[0]; e.classList.add('btalk'); e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); const t = it[1];
+    if (i >= its.length) { ocultos.forEach(e => e.classList.add('bshow')); setTimeout(() => { if (tok !== BTOK || $('brief').classList.contains('hidden')) return; if (BS < 2) bStep(1); else startSim(); }, 900); return; }
+    const it = its[i++], e = it[0]; bMostrar(e); e.classList.add('btalk'); e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); const t = it[1];
     let a = false, b = false; const go = () => { if (a && b) step(); }; setTimeout(() => { a = true; go(); }, 900 + t.length * 55); sayLines([['narr', t]], () => { b = true; go(); }); if (!VOICE.on) b = true; };
   step(); }
 function lvChips() { const L = LEVELS[$('ppuesto').value]; $('lvInfo').innerHTML = `<span>🎚️ Dificultad: <b>${L.diff}</b></span><span>${L.note}</span>`; }
@@ -900,7 +926,7 @@ function briefMejor() { window.PX_ID = 'mejor';
   P.ricardo.role = LV.ric; P.director.name = LV.boss; NM.director = ['📞', LV.boss];
   $('bRole').textContent = `Tu nivel: ${LV.nivel} · dificultad ${LV.diff}`;
   $('bSit').innerHTML = `<ul class="sit"><li><span>🏆</span><div>Ricardo, ${LV.ric.toLowerCase()}, tiene <b>la mejor productividad</b> del almacén.</div></li><li><span>⚠️</span><div>Anoche operó el montacargas <b>sin cinturón y con la carga elevada</b>. Dos auxiliares se quejaron de su trato.</div></li><li><span>📞</span><div>Tu jefe, el ${LV.boss.toLowerCase()}, te pidió <b>"no hacer ruido"</b>.</div></li></ul>`;
-  $('bData').innerHTML = `<span class="lbl">${DATA_REAL ? 'DATOS REALES' : 'DATOS DE REFERENCIA'}</span><div class="chips" style="margin-top:8px">${LV.know.map(k => `<span>📊 ${DATA_LBL[k][0]}: <b>${DATA_LBL[k][1](DOJO_DATA[k])}</b></span>`).join('')}</div><div class="lvbox"><b>🎚️ Nivel ${LV.diff}</b><ul>${LV.note.split(/\.\s+/).filter(Boolean).map(x => `<li>${x.replace(/\.$/, '')}</li>`).join('')}</ul></div>`;
+  $('bData').innerHTML = `<span class="lbl">${DATA_REAL ? 'DATOS REALES' : 'DATOS DE REFERENCIA'}</span><div class="stats">${LV.know.map(k => `<div class="stat"><b>${DATA_LBL[k][1](DOJO_DATA[k])}</b><small>📊 ${DATA_LBL[k][0]}</small></div>`).join('')}</div><div class="lvbox"><b>🎚️ Nivel ${LV.diff}</b><ul>${LV.note.split(/\.\s+/).filter(Boolean).map(x => `<li>${x.replace(/\.$/, '')}</li>`).join('')}</ul></div>`;
   $('bPeople').innerHTML = `<div class="pc"><div class="ic">👷</div><b>Ricardo · ${LV.ric}</b><i>Se defiende y presume sus resultados.</i></div><div class="pc"><div class="ic">👩‍🔧</div><b>Ana · auxiliar de almacén</b><i>Tiene miedo de hablar.</i></div><div class="pc"><div class="ic">📞</div><b>${LV.boss} · tu jefe</b><i>Quiere metas sin escándalos.</i></div>`; BS = 0; bStep(0);
   $('intro').classList.add('hidden'); $('scen').classList.add('hidden'); $('brief').classList.remove('hidden'); scrollTo(0, 0); }
 document.addEventListener('DOMContentLoaded', () => { $('ppuesto').addEventListener('change', lvChips); lvChips(); dataForm(); resumeWho(); ['pnom', 'pape'].forEach(i => $(i).addEventListener('input', () => { syncName(); psiRender(); })); $('pnum').addEventListener('input', empLookup); empStatus(); psiRender(); welcomeBack(); }); if (document.readyState !== 'loading') setTimeout(() => { $('ppuesto').addEventListener('change', lvChips); lvChips(); dataForm(); resumeWho(); ['pnom', 'pape'].forEach(i => $(i).addEventListener('input', () => { syncName(); psiRender(); })); $('pnum').addEventListener('input', empLookup); empStatus(); psiRender(); welcomeBack(); }, 0);
