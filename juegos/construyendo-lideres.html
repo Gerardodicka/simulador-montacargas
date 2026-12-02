@@ -1351,20 +1351,20 @@ function abrirModulo(m) {
 /* materiales de ENTRENAMIENTO con visor de diapositivas: manuales por pilar y presentaciones */
 const MANUALES = {
   m1: [
-    { key: 'manual', base: 'assets/materiales/manual-pilar-1/', total: 19, pdf: 'manual-pilar-1.pdf', titulo: 'Manual · Pilar 1 · Tú eres una pieza clave' },
-    { key: 'pres', base: 'assets/materiales/presentacion-pilar-1/', total: 40, pdf: 'presentacion-pilar-1.pdf', titulo: 'Presentación · Pilar 1 · 2026' }
+    { key: 'manual', tipo: 'Manual', base: 'assets/materiales/manual-pilar-1/', total: 19, pdf: 'manual-pilar-1.pdf', titulo: 'Manual · Pilar 1 · Tú eres una pieza clave', resena: 'Identidad, comunicación y gestión de equipos. Manual del participante para la fase “Tú eres una pieza clave como líder”.' },
+    { key: 'pres', tipo: 'Presentación', base: 'assets/materiales/presentacion-pilar-1/', total: 40, pdf: 'presentacion-pilar-1.pdf', titulo: 'Presentación · Pilar 1 · 2026', resena: 'Presentación de apoyo para trabajar el Pilar 1: identidad, comunicación y gestión de equipos.' }
   ],
   m2: [
-    { key: 'manual', base: 'assets/materiales/manual-pilar-2/', total: 12, pdf: 'manual-pilar-2.pdf', titulo: 'Manual · Pilar 2 · Construimos excelencia' },
-    { key: 'pres2', base: 'assets/materiales/presentacion-pilar-2/', total: 20, pdf: 'presentacion-pilar-2.pdf', titulo: 'Presentación · Pilar 2 · 2026' }
+    { key: 'manual', tipo: 'Manual', base: 'assets/materiales/manual-pilar-2/', total: 12, pdf: 'manual-pilar-2.pdf', titulo: 'Manual · Pilar 2 · Construimos excelencia', resena: 'Seguridad, calidad y normatividad: prevención, cumplimiento, calidad y cultura de seguridad. Manual del participante.' },
+    { key: 'pres2', tipo: 'Presentación', base: 'assets/materiales/presentacion-pilar-2/', total: 20, pdf: 'presentacion-pilar-2.pdf', titulo: 'Presentación · Pilar 2 · 2026', resena: 'Presentación de apoyo para el Pilar 2: prevención, cumplimiento, calidad y cultura de seguridad.' }
   ],
   m3: [
-    { key: 'manual', base: 'assets/materiales/manual-pilar-3/', total: 9, pdf: 'manual-pilar-3.pdf', titulo: 'Manual · Pilar 3 · Movimientos que construyen' },
-    { key: 'pres3', base: 'assets/materiales/presentacion-pilar-3/', total: 9, pdf: 'presentacion-pilar-3.pdf', titulo: 'Presentación · Pilar 3 · 2026' }
+    { key: 'manual', tipo: 'Manual', base: 'assets/materiales/manual-pilar-3/', total: 9, pdf: 'manual-pilar-3.pdf', titulo: 'Manual · Pilar 3 · Movimientos que construyen', resena: 'Procesos operativos: dominio de la operación, productividad, control y solución de problemas. Manual del participante.' },
+    { key: 'pres3', tipo: 'Presentación', base: 'assets/materiales/presentacion-pilar-3/', total: 9, pdf: 'presentacion-pilar-3.pdf', titulo: 'Presentación · Pilar 3 · 2026', resena: 'Presentación de apoyo para el Pilar 3: dominio de la operación, productividad, control y solución de problemas.' }
   ],
   m4: [
-    { key: 'manual', base: 'assets/materiales/manual-pilar-4/', total: 6, pdf: 'manual-pilar-4.pdf', titulo: 'Manual · Pilar 4 · Tu herramienta clave' },
-    { key: 'pres4', base: 'assets/materiales/presentacion-pilar-4/', total: 7, pdf: 'presentacion-pilar-4.pdf', titulo: 'Presentación · Pilar 4 · 2026' }
+    { key: 'manual', tipo: 'Manual', base: 'assets/materiales/manual-pilar-4/', total: 6, pdf: 'manual-pilar-4.pdf', titulo: 'Manual · Pilar 4 · Tu herramienta clave', resena: 'Especialización: WMS. Uso del sistema, procesos, transacciones y resolución de excepciones. Manual del participante.' },
+    { key: 'pres4', tipo: 'Presentación', base: 'assets/materiales/presentacion-pilar-4/', total: 7, pdf: 'presentacion-pilar-4.pdf', titulo: 'Presentación · Pilar 4 · 2026', resena: 'Presentación de apoyo para el Pilar 4: uso del sistema, procesos, transacciones y resolución de excepciones.' }
   ]
 };
 const VISORES = {};
@@ -1379,7 +1379,20 @@ function visorHTML(c) {
     </div>
     <p style="margin-top:10px"><a class="btn" href="${c.base}${c.pdf}" target="_blank" rel="noopener">Descargar PDF</a></p></div>`;
 }
-function bloqueManual(modId) { return (MANUALES[modId] || []).map(visorHTML).join(''); }
+const LIBRO = {};
+// Biblioteca digital del módulo: portada, tipo, reseña y páginas por documento; "Leer" abre el visor
+function bloqueManual(modId) {
+  const docs = MANUALES[modId] || [];
+  docs.forEach(d => { LIBRO[d.key] = d; });
+  const tarjetas = docs.map(d => `<article class="libro-card">
+      <button class="libro-portada" onclick="abrirLibro('${d.key}')" aria-label="Leer ${d.titulo}"><img src="${d.base}slide-01.jpg" alt="Portada de ${d.titulo}" loading="lazy"></button>
+      <div class="libro-info"><span class="libro-tipo">${d.tipo}</span><h4>${d.titulo}</h4><p class="libro-resena">${d.resena}</p>
+        <div class="libro-pie"><span>${d.total} páginas</span><button class="libro-btn" onclick="abrirLibro('${d.key}')">Leer</button><a class="libro-btn sec" href="${d.base}${d.pdf}" target="_blank" rel="noopener">PDF</a></div></div></article>`).join('');
+  return `<div class="biblioteca"><div class="biblioteca-cab">📚 Biblioteca digital · ${docs.length} documentos</div><div class="libro-grid">${tarjetas}</div><div id="visorLibro"></div></div>`;
+}
+function abrirLibro(key) { const d = LIBRO[key], cont = document.getElementById('visorLibro'); if (!d || !cont) return; cont.innerHTML = visorHTML(d); cont.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+const LIBRO_CSS = `.biblioteca{margin-top:4px}.biblioteca-cab{font-weight:800;color:#1D2586;margin:4px 0 12px}.libro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.libro-card{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.12);display:flex;flex-direction:column}.libro-portada{border:0;padding:0;background:#f2f4fb;cursor:pointer;aspect-ratio:3/4;display:block;width:100%;background:#fff}.libro-portada img{width:100%;height:100%;object-fit:contain;display:block}.libro-info{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}.libro-tipo{align-self:flex-start;background:#eef1ff;color:#2138D3;font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;text-transform:uppercase;letter-spacing:.04em}.libro-info h4{margin:0;color:#1D2586;font-size:15px;line-height:1.25}.libro-resena{margin:0;color:#4a5170;font-size:13px;line-height:1.4;flex:1}.libro-pie{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#6b7392;margin-top:4px}.libro-pie span{margin-right:auto}.libro-btn{background:#2138D3;color:#fff;border:0;border-radius:9px;padding:7px 12px;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none}.libro-btn.sec{background:#eef1ff;color:#2138D3}#visorLibro:not(:empty){margin-top:14px}`;
+document.head.appendChild(Object.assign(document.createElement('style'), { textContent: LIBRO_CSS }));
 function cambiarVisor(key, d) {
   const v = VISORES[key];
   v.i = Math.min(v.total, Math.max(1, v.i + d));
