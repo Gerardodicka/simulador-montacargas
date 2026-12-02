@@ -95,7 +95,7 @@
             border-radius: 15px;
             padding: 2rem;
             cursor: pointer;
-            transition: all 0.3s;
+            transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 200ms cubic-bezier(0.23, 1, 0.32, 1), border-color 200ms ease;   /* #190 */
         }
 
         .menu-card:hover {
@@ -235,7 +235,7 @@
             font-weight: 500;
             color: #333;
             text-align: left;
-            transition: all 0.2s;
+            transition: background-color 150ms ease, border-color 150ms ease, transform 150ms cubic-bezier(0.23, 1, 0.32, 1);   /* #190 */
         }
 
         .option-btn:hover {
@@ -487,8 +487,8 @@
         @media(max-width:700px){.gp-grid{grid-template-columns:1fr}}
         .cam-badge{position:absolute;top:50px;right:12px;background:rgba(1,17,49,.8);border:1px solid #2138D3;color:#9fb0ff;border-radius:8px;padding:.25rem .6rem;font-size:10px;font-weight:800;letter-spacing:1px;z-index:6}
         .big.horn:active{background:#ff1f3a!important;transform:scale(.96)}
-        .horn-ring{position:absolute;left:50%;top:50%;width:40px;height:40px;border:3px solid #ff5252;border-radius:50%;transform:translate(-50%,-50%);animation:ring .8s ease-out forwards;pointer-events:none;z-index:7}
-        @keyframes ring{to{width:420px;height:420px;opacity:0}}
+        .horn-ring{position:absolute;left:50%;top:50%;width:40px;height:40px;border:3px solid #ff5252;border-radius:50%;transform:translate(-50%,-50%) scale(1);animation:ring .45s cubic-bezier(0.23, 1, 0.32, 1) forwards;pointer-events:none;z-index:7;will-change:transform,opacity}   /* #190 anillo con transform (sin recalcular tamaño) */
+        @keyframes ring{to{transform:translate(-50%,-50%) scale(10.5);opacity:0}}
         .npc-reply{position:absolute;left:50%;top:36%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:7;pointer-events:none}
         .npc-reply div{background:rgba(1,17,49,.9);border:2px solid #f5c400;color:#fff;padding:.4rem .9rem;border-radius:20px;font-size:12px;font-weight:800;animation:reply 2.4s forwards}
         @keyframes reply{0%{opacity:0;transform:translateY(10px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
@@ -547,7 +547,7 @@
         .fault-toast {
             position: absolute; top: 90px; left: 50%; transform: translateX(-50%) translateY(-20px);
             background: #c62828; color: #fff; padding: 0.7rem 1.4rem; border-radius: 10px; font-weight: 800; font-size: 15px;
-            border: 2px solid #ff8a80; box-shadow: 0 6px 20px rgba(0,0,0,0.5); z-index: 8; opacity: 0; transition: all 0.25s; pointer-events: none; text-align: center;
+            border: 2px solid #ff8a80; box-shadow: 0 6px 20px rgba(0,0,0,0.5); z-index: 8; opacity: 0; transition: opacity 200ms ease-out, transform 200ms cubic-bezier(0.23, 1, 0.32, 1); pointer-events: none; text-align: center;
         }
         .fault-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
         .fault-toast small { display: block; font-size: 11px; font-weight: 600; opacity: 0.9; }
@@ -602,7 +602,7 @@
         .mission {
             position: absolute; top: 92px; right: 12px; left: auto; transform: none; max-width: min(340px, 42%);   /* instrucciones generales a la derecha, bajo los indicadores */
             background: rgba(1,17,49,0.88); border: 2px solid #2138D3; color: #fff; border-radius: 12px;
-            padding: 0.6rem 1.2rem; text-align: center; z-index: 6; min-width: 260px; transition: all .35s ease;
+            padding: 0.6rem 1.2rem; text-align: center; z-index: 6; min-width: 260px; transition: opacity 200ms ease-out, transform 200ms cubic-bezier(0.23, 1, 0.32, 1), border-color 200ms ease;
         }
         /* Modo compacto: la tarjeta se vuelve una pastilla pequeña arriba a la izquierda para no tapar la carga al elevar */
         body.minihud .mission { left: 12px; right: auto; top: 92px; transform: none; min-width: 0; padding: .35rem .7rem; border-radius: 20px; background: rgba(1,17,49,.78); }
@@ -616,6 +616,7 @@
         .mission-float .mf-h { display: block; font-size: .72em; font-weight: 900; letter-spacing: .08em; margin-bottom: .2rem; }
         .mission-float .mf-d { display: inline-block; margin-top: .35rem; background: #011131; color: #f5c400; border-radius: 999px; padding: .1rem .7rem; font-size: .7em; font-weight: 900; }
         .mission-float.nudge { animation: mfPulse 1.2s ease-in-out 2; }
+        @media (prefers-reduced-motion: reduce){ .horn-ring, .mission, .fault-toast, .menu-card, .big, .safe-pill { animation-duration: .01ms !important; transition-duration: .01ms !important; } }   /* #190 movimiento reducido */
         @keyframes mfPulse { 0%,100% { box-shadow: 0 8px 24px rgba(0,0,0,.35); } 50% { box-shadow: 0 0 0 6px rgba(245,196,0,.45), 0 8px 24px rgba(0,0,0,.35); } }
         @media (max-width: 700px) { .mission-float { bottom: 30%; font-size: 17px; padding: .6rem .9rem; } }
         .brief { display:none; position:absolute; inset:0; z-index:30; background:rgba(1,17,49,.88); align-items:center; justify-content:center; padding:12px; }
@@ -733,6 +734,15 @@
         .esc-back { margin-left: 8px; border: 1.5px solid #1D2586; background: transparent; color: #1D2586; border-radius: 99px; padding: 4px 12px; font: 700 12px Poppins, Arial; cursor: pointer; } .esc-back:hover { background: #1D2586; color: #fff; }
         @media (max-width: 520px) { .esc-card { grid-template-columns: 1fr; } .esc-map { width: 100%; height: 150px; } }
         .big-row { display: flex; gap: 10px; }
+        /* #189 menú compacto: seguridad en una pastilla y dispositivos en «⚙️ Más» */
+        .safe-pill { flex: 1; min-height: 44px; border-radius: 12px; border: 2px solid #7dffb0; background: rgba(46,158,91,.9); color: #fff; font: 800 13px Poppins, Arial; letter-spacing: .3px; cursor: pointer; padding: 6px 10px; }
+        .safe-pill.falta { background: rgba(150,20,20,.92); border-color: #ff8a80; }
+        .big-btns .safety-row { display: none; } .big-btns.ver-seg .safety-row { display: flex; }
+        .more-btn { flex: 0 0 auto; min-width: 64px; }
+        .more-dev { display: none; position: absolute; right: 0; bottom: calc(100% + 8px); background: rgba(1,17,49,.94); border: 2px solid #2138D3; border-radius: 14px; padding: 8px; gap: 8px; flex-wrap: wrap; width: min(340px, 92vw); z-index: 9; }
+        .more-dev.open { display: flex; } .more-dev .big { flex: 1 1 30%; height: 56px !important; }
+        body.zurdo .more-dev { right: auto; left: 0; }
+        @media (hover: none) and (pointer: coarse) { .keys-help { display: none; } }
         .safety-row .sbtn { flex: 1; height: 46px; font-size: 16px; background: rgba(120,20,20,.85); border-color: #ff5252; } .safety-row .sbtn.on { background: rgba(46,158,91,.9); border-color: #7dffb0; } .safety-row .sbtn.mid { background: rgba(29,37,134,.85); border-color: #9fb0ff; }
         .big {
             width: 86px; height: 86px; border-radius: 16px; border: 2px solid #2138D3; background: rgba(29,37,134,0.85);
@@ -1204,6 +1214,7 @@
                         <button class="big" id="btnReach">⇤⇥<small id="reachLbl">EXTENDER</small></button>
                         <button class="big action" id="btnGrab" onclick="toggleLoad()">✋<small id="grabLbl">AGARRAR</small></button>
                     </div>
+                    <div class="big-row"><button class="safe-pill" id="safePill" type="button" onclick="safeVer()">✅ Listo para operar</button></div>
                     <div class="big-row safety-row">
                         <button class="big sbtn" id="btnBelt" onclick="safeToggle('belt')">🔒<small id="beltLbl">CINTURÓN</small></button>
                         <button class="big sbtn" id="btnBrake" onclick="safeToggle('brake')">🅿️<small id="brakeLbl">FRENO</small></button>
@@ -1213,9 +1224,9 @@
                     <div class="big-row">
                         <button class="big horn" id="btnHorn" onclick="honk()" style="flex:1;height:56px;font-size:20px;background:#c8102e;border-color:#ff5252">📣<small>CLAXON</small></button>
                         <button class="big" id="btnCam" onclick="cycleCam()" style="flex:1;height:56px;font-size:18px">📷<small id="camLbl">HORQ.</small></button>
-                        <button class="big" id="btnGp" onclick="openGpPanel()" style="flex:1;height:56px;font-size:18px;background:rgba(29,37,134,.85)">🎮<small id="gpLbl">USB</small></button>
+                        <button class="big more-btn" id="btnMas" type="button" onclick="masToggle()" style="height:56px;font-size:18px;background:rgba(29,37,134,.85)">⚙️<small>MÁS</small></button><div class="more-dev" id="moreDev"><button class="big" id="btnGp" onclick="openGpPanel()" style="flex:1;height:56px;font-size:18px;background:rgba(29,37,134,.85)">🎮<small id="gpLbl">USB</small></button>
                         <button class="big" id="btnWheel" onclick="openGpPanel()" style="flex:1;height:56px;font-size:18px;background:rgba(29,37,134,.85)">🛞<small id="wheelLbl">G920</small></button><button class="big" id="btnHyb" onclick="SCREENS.mode = 'single'; document.body.classList.remove('surround3'); document.getElementById('screensPanel').classList.remove('open'); document.getElementById('hybPanel').classList.toggle('open')" style="flex:1;height:56px;font-size:18px;background:#7a2bd9">📱<small>CABINA VR</small></button><button class="big" id="btnMVR" onclick="mvrAsk()" style="flex:1;height:56px;font-size:18px;background:#7a2bd9;display:none">📱<small>VR CELULAR</small></button><button class="big" id="btnVR" onclick="questChoose()" style="flex:1;height:56px;font-size:18px;background:#5b2bd9;display:inline-flex">🥽<small>META QUEST</small></button><button class="big" id="btnScreens" onclick="document.getElementById('screensPanel').classList.toggle('open')" style="flex:1;height:56px;font-size:18px;background:rgba(29,37,134,.85)">🖥️<small>3 PANT.</small></button>
-                    </div>
+                    </div></div>
                 </div>
                 <div class="npc-reply" id="npcReply"></div>
 
@@ -2053,6 +2064,7 @@
                 add(new THREE.BoxGeometry(0.7, 0.07, 0.6), steel, 0, 0.35, 1.05, 'reach1'); add(new THREE.BoxGeometry(0.07, 0.07, 0.6), steel, -0.33, 0.35, 1.05, 'reach1'); add(new THREE.BoxGeometry(0.07, 0.07, 0.6), steel, 0.33, 0.35, 1.05, 'reach1');
                 if (sp.reachStages === 2) { add(new THREE.BoxGeometry(0.62, 0.07, 0.6), steel, 0, 0.3, 1.5, 'reach2'); }
                 add(new THREE.BoxGeometry(0.9, 0.9, 0.05), black, 0, 0.55, sp.forkZ - 0.25, 'fork'); // respaldo de carga
+                [-0.38, 0.38].forEach(dx => { [0.34, 0.62].forEach(y => { const z0 = 0.78, z1 = sp.forkZ - 0.27, a = add(new THREE.BoxGeometry(0.06, 0.07, 1), steel, dx, y, (z0 + z1) / 2, 'reachArm'); a.scale.z = z1 - z0; a.userData.z0 = z0; a.userData.z1 = z1; }); });   /* #191 brazos del pantógrafo: unen el carro con el respaldo y se estiran al extender */
                 forks(sp.forkZ, 1.15);
                 logo(0.9, 0, 0.65, -2.09, Math.PI); logo(0.8, -W / 2 - 0.04, 0.6, -1.3, -Math.PI / 2); logo(0.8, W / 2 + 0.04, 0.6, -1.3, Math.PI / 2);
                 dicka(0.5, 0, 1.6, -0.86, Math.PI); beacon(0, 2.45, -0.6); raymondReachDetail(forklift, W, 3.6);
@@ -2095,7 +2107,7 @@
                     add(new THREE.BoxGeometry(W, 0.12, 0.72), new THREE.MeshStandardMaterial({ color: 0xf5c400 }), 0, 1.22, -2.0);   // franja amarilla de identificación en el contrapeso
                     const ccT = makeTextTexture([{ text: 'CARTON CLAMP', size: 70, color: '#011131' }], { w: 512, h: 128, bg: '#f5c400' }); const ccP = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.22), new THREE.MeshBasicMaterial({ map: ccT })); ccP.position.set(0, 1.0, -2.36); ccP.rotation.y = Math.PI; forklift.add(ccP);
                     [-1, 1].forEach(sd => { [0.55, 1.15].forEach(ay => { const ar = add(new THREE.BoxGeometry(1, 0.11, 0.14), steel, sd * 0.575, ay, 1.02, 'clampArm' + (sd < 0 ? 'L' : 'R')); ar.scale.x = 1.15; });   // brazos laterales del bastidor a cada placa (se estiran al abrir)
-                        const pad = add(new THREE.BoxGeometry(0.05, 1.25, 1.5), PAD_M, sd * 1.15, 0.75, 1.7, 'clampPad' + (sd < 0 ? 'L' : 'R'));
+                        const pad = add(new THREE.BoxGeometry(0.05, 1.25, 1.5), PAD_M, sd * 1.15, 0.75, 1.7, 'clampPad' + (sd < 0 ? 'L' : 'R')); add(new THREE.BoxGeometry(0.14, 0.95, 0.24), steel, sd * 1.15, 0.85, 1.06, 'clampPad' + (sd < 0 ? 'L' : 'R'));   /* #191 soporte que une brazos y placa */
                         });
                     add(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 10), steel, 0, 1.1, 0.95, 'fork').rotation.z = Math.PI / 2;   // cilindro hidráulico transversal
                 } else { add(new THREE.BoxGeometry(0.95, 1.0, 0.04), black, 0, 0.9, 0.8, 'fork'); forks(1.0, 1.15); }
@@ -2129,7 +2141,7 @@
                 add(new THREE.CylinderGeometry(0.02, 0.02, 0.56, 10), dark, W / 2 - 0.03, 1.28, -1.47).rotation.x = Math.PI / 2;   // pasamanos superior lado de entrada
                 wheel(0.13, 0.12, 0, 0.13, -0.75, 'wheelSteer'); [-0.3, 0.3].forEach(dx => wheel(0.06, 0.08, dx * 1.3, 0.06, -1.6, 'wheelCast')); [-1, 1].forEach(sd => wheel(0.09, 0.08, sd * 0.3, 0.09, 1.9, 'wheelRoll'));
                 add(new THREE.BoxGeometry(0.9, 0.95, 0.06), dark, 0, 0.6, -0.32, 'carriage');   // respaldo de carga
-                [-0.3, 0.3].forEach(dx => add(new THREE.BoxGeometry(0.17, 0.07, 2.3), black, dx, 0.09, 0.9, 'fork'));
+                [-0.3, 0.3].forEach(dx => { add(new THREE.BoxGeometry(0.17, 0.07, 2.4), black, dx, 0.09, 0.85, 'fork'); add(new THREE.BoxGeometry(0.17, 0.3, 0.08), black, dx, 0.2, -0.29, 'fork'); });   /* #191 horquillas unidas al respaldo (talón) */
                 logo(0.6, -W / 2 - 0.01, 0.55, -0.75, -Math.PI / 2); logo(0.6, W / 2 + 0.01, 0.55, -0.75, Math.PI / 2); logo(0.6, 0, 1.2, -1.83, Math.PI);
             }
             buildPlayerOperator();
@@ -2401,7 +2413,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.11.30 · v39.6 Contacto visual';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.12.02 · v39.8 Menú y equipos';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -3518,7 +3530,13 @@
         function safeAuto() { return (typeof XR !== 'undefined' && XR.active) || (typeof MVR !== 'undefined' && MVR.on); }   // en VR los pasos se dan por hechos (no hay botones)
         function safeHint(msg) { const n = performance.now(); if (n - SAFE.hintAt > 2500) { SAFE.hintAt = n; toast(msg); } }
         function safeFault(code, secs) { const n = performance.now(); if ((SAFE.cd[code] || 0) > n) return; SAFE.cd[code] = n + secs * 1000; registerFault(code); }
-        function safeUi() { const set = (id, lbl, on, txt) => { const b = document.getElementById(id); if (!b) return; b.classList.toggle('on', on); document.getElementById(lbl).textContent = txt; };
+        /* #189 pastilla de seguridad: verde si llave, cinturón y freno están listos; si falta algo se pone roja y abre los interruptores */
+        function safeListo() { return !!(SAFE.keyOn && SAFE.belt && !SAFE.brake); }
+        function safePillUi() { const p = document.getElementById('safePill'), bb = document.querySelector('.big-btns'); if (!p || !bb) return; const ok = safeListo(); const f = []; if (!SAFE.keyOn) f.push('🔑 Enciende'); if (!SAFE.belt) f.push('🔒 Cinturón'); if (SAFE.brake) f.push('🅿️ Quita el freno');
+            if (!ok) bb.classList.add('ver-seg'); else if (!SAFE.verManual) bb.classList.remove('ver-seg'); p.classList.toggle('falta', !ok); p.textContent = ok ? (bb.classList.contains('ver-seg') ? '✅ Listo · ocultar' : '✅ Listo para operar') : '⚠️ ' + f.join(' · '); }
+        function safeVer() { const bb = document.querySelector('.big-btns'); if (!bb) return; const v = !bb.classList.contains('ver-seg'); SAFE.verManual = v; bb.classList.toggle('ver-seg', v || !safeListo()); safePillUi(); }
+        function masToggle() { const m = document.getElementById('moreDev'); if (m) m.classList.toggle('open'); }
+        function safeUi() { try { safePillUi(); } catch (e) { } const set = (id, lbl, on, txt) => { const b = document.getElementById(id); if (!b) return; b.classList.toggle('on', on); document.getElementById(lbl).textContent = txt; };
             set('btnKey', 'keyLbl', SAFE.keyOn, SAFE.keyOn ? 'ENCENDIDO' : 'APAGADO'); set('btnBelt', 'beltLbl', SAFE.belt, SAFE.belt ? 'ABROCHADO' : 'SIN CINTURÓN'); set('btnBrake', 'brakeLbl', !SAFE.brake, SAFE.brake ? 'FRENO PUESTO' : 'FRENO LIBRE');
             const t = document.getElementById('btnTilt'); if (t) { t.classList.remove('on', 'mid'); t.classList.add(SAFE.tilt === -1 ? 'on' : 'mid'); document.getElementById('tiltLbl').textContent = SAFE.tilt === -1 ? 'MÁSTIL ATRÁS' : SAFE.tilt === 1 ? 'MÁSTIL FRENTE' : 'NIVEL'; } }
         function safeToggle(k) { if (k === 'key') { if (SAFE.keyOn) { if (mastM() > 0.3) safeFault('estacionamientoInseguro', 6); SAFE.keyOn = false; velKmh = 0; toast('🔑 Equipo apagado'); } else { SAFE.keyOn = true; toast(SAFE.belt ? '🔑 Equipo encendido' : '🔑 Equipo encendido · abróchate el cinturón (B)'); } }
@@ -3532,7 +3550,7 @@
             if (SAFE.brake) { safeHint('🅿️ Libera el freno de estacionamiento (P)'); return 0; }
             return fwd; }
         function safeRules(dtS) { const sp = spec(); if (!forklift) return;
-            const tiltParts = ['mastRail', 'carriage', 'fork', 'reach1', 'reach2', 'clampArmL', 'clampArmR', 'clampPadL', 'clampPadR']; forklift.children.forEach(c => { if (tiltParts.includes(c.name)) c.rotation.x += ((sp.tiller ? 0 : -SAFE.tilt * .06) - c.rotation.x) * .2; });   // inclinación visible del mástil
+            const tiltParts = ['mastRail', 'carriage', 'fork', 'reach1', 'reach2', 'reachArm', 'clampArmL', 'clampArmR', 'clampPadL', 'clampPadR']; forklift.children.forEach(c => { if (tiltParts.includes(c.name)) c.rotation.x += ((sp.tiller ? 0 : -SAFE.tilt * .06) - c.rotation.x) * .2; });   // inclinación visible del mástil
             if (safeAuto() || sp.tiller) return;
             if (hasLoad && simSpeed > 1.5 && SAFE.tilt !== -1) { safeFault('inclinacionTraslado', 12); safeHint('⦦ Inclina el mástil hacia atrás (R) para trasladar la carga'); }
             if (hasLoad && mastM() > 1 && SAFE.tilt === 1) { safeFault('inclinacionAltura', 10); safeHint('⚠️ No inclines al frente con la carga elevada'); }
@@ -3563,6 +3581,7 @@
                 if (child.name === 'carriage') child.position.y = b.y + mastHeight;
                 if (child.name === 'reach1') { child.position.y = b.y + mastHeight; child.position.z = b.z + r1 * 0.5; }
                 if (child.name === 'reach2') { child.position.y = b.y + mastHeight; child.position.z = b.z + r1 + r2 * 0.5; }
+                if (child.name === 'reachArm') { const u = child.userData, z1 = u.z1 + r1 + r2; child.position.y = b.y + mastHeight; child.position.z = (u.z0 + z1) / 2; child.scale.z = Math.max(0.05, z1 - u.z0); }   /* #191 */
                 if (child.name === 'fork') { child.position.y = b.y + mastHeight; child.position.z = b.z + r1 + r2; }
                 if (child.name.startsWith('clampPad') || child.name.startsWith('clampArm')) { const sd = child.name.endsWith('L') ? -1 : 1; const uh = (cargo && cargo.userData.cat && WG_CATS[cargo.userData.cat]) ? WG_CATS[cargo.userData.cat].h : 1.78; child.position.y = b.y + mastHeight + (child.name.startsWith('clampPad') ? (uh - 1.78) / 2 : 0); if (child.name.startsWith('clampArm')) { child.position.x = sd * CLAMP.gap / 4; child.scale.x = Math.max(0.2, CLAMP.gap / 2); } else child.position.x = sd * (CLAMP.gap / 2 + 0.03); if (child.name.startsWith('clampPad')) child.scale.y = Math.max(0.55, uh / 1.78); }
                 if (child.name === 'platform') child.position.y = b.y + mastHeight;

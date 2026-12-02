@@ -123,6 +123,22 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
       else { const av = pd.gltf, yaw = () => { av.obj.updateMatrixWorld(true); const q = new THREE.Quaternion(); av.bones.head.getWorldQuaternion(q); return new THREE.Euler().setFromQuaternion(q, 'YXZ').y; }, run = (r, n) => { av.mirarRel = r; for (let i = 0; i < n; i++) gltfWalkPose(av, false, 0, 1000, false, 0); return yaw(); };
         const b0 = run(null, 80), iz = run(1, 80), de = run(-1, 80), b1 = run(null, 120); av.mirarRel = null;
         add('Simulador', '#188 los peatones voltean la cabeza hacia el montacargas', iz - de > 1.5 && Math.abs(b1 - b0) < 0.05, `giro=${(iz - de).toFixed(2)} vuelta=${(b1 - b0).toFixed(3)}`); } }
+    { const s0 = { k: SAFE.keyOn, b: SAFE.belt, f: SAFE.brake, v: SAFE.verManual }, sr = document.querySelector('.big-btns .safety-row'), vis = () => getComputedStyle(sr).display !== 'none', pill = () => document.getElementById('safePill').textContent;   // #189 menú compacto
+      SAFE.keyOn = false; SAFE.belt = false; SAFE.brake = true; SAFE.verManual = false; safeUi(); const a = { vis: vis(), pill: pill() };
+      SAFE.keyOn = true; SAFE.belt = true; SAFE.brake = false; safeUi(); const b = { vis: vis(), pill: pill() }; safeVer(); const c = vis(); safeVer(); const d = vis();
+      const md = document.getElementById('moreDev'), m0 = md.classList.contains('open'); masToggle(); const m1 = md.classList.contains('open'); masToggle();
+      SAFE.keyOn = s0.k; SAFE.belt = s0.b; SAFE.brake = s0.f; SAFE.verManual = s0.v; safeUi();
+      add('Simulador', '#189 menú compacto: seguridad visible solo si falta algo, botón de estado y menú MÁS', a.vis && a.pill.includes('Cinturón') && !b.vis && b.pill.includes('Listo') && c && !d && !m0 && m1, JSON.stringify({ a, b, c, d, m0, m1 })); }
+    { const m0 = currentModel, r = {};   // #191 figuras completas: pantógrafo del reach, soporte del clamp y talón del patín
+      for (const k of ['reach', 'clamp', 'pallet']) { currentModel = k; createForklift(); forklift.userData.base = null; applyForkliftPose(0, 0, 0); const n = x => forklift.children.filter(c => c.name === x);
+        if (k === 'reach') { const a = n('reachArm')[0]; const z0 = n('carriage')[0].position.z, zr = Math.min(...n('fork').map(c => c.position.z)); r.reach = { n: n('reachArm').length, v: [a.position.z, a.scale.z, z0, zr].map(v => +v.toFixed(2)), toca: Math.abs(a.position.z - a.scale.z / 2 - z0) < 0.1 && Math.abs(a.position.z + a.scale.z / 2 - zr) < 0.15 }; const L0 = a.scale.z; applyForkliftPose(0, 0.6, 0); r.reach.estira = a.scale.z - L0 > 0.5; applyForkliftPose(0, 0, 0); }
+        if (k === 'clamp') r.clamp = n('clampPadL').length === 2 && n('clampPadR').length === 2;
+        if (k === 'pallet') { const zs = n('fork').map(c => { const b = new THREE.Box3().setFromObject(c); return b.min.z; }); r.pallet = n('fork').length === 4; } }
+      currentModel = m0; createForklift(); forklift.userData.base = null;
+      add('Simulador', '#191 figuras completas: el pantógrafo une carro y respaldo (y se estira), el clamp tiene soporte y el patín talón', r.reach.n === 4 && r.reach.toca && r.reach.estira && r.clamp && r.pallet, JSON.stringify(r)); }
+    { const css = [...document.styleSheets].flatMap(sh => { try { return [...sh.cssRules].map(r => r.cssText); } catch (e) { return []; } }).join('\n'), sel = ['.fault-toast', '.mission', '.menu-card'];   // #190 animaciones de interfaz
+      const r = sel.map(q => { const e = document.querySelector(q); return e ? getComputedStyle(e).transitionProperty : 'sin-elemento'; }), sinAll = r.every(v => v !== 'all' && !/(^|, )all(,|$)/.test(v)), red = /prefers-reduced-motion/.test(css), anillo = /@keyframes ring\s*\{[^}]*transform/.test(css);
+      add('Simulador', '#190 animaciones: sin «transition: all», anillo del claxon con transform y movimiento reducido', sinAll && red && anillo, JSON.stringify({ r, red, anillo })); }
     // cámara: un rack entre el equipo y la cámara la acerca
     const RX = RACK_LAYOUT.xs[2], L = new THREE.Vector3(AISLES[1].x, 6, -20), T = new THREE.Vector3(RX - 1.9, 7, -20); camUnblock(L, T, true); add('Cámara', 'no queda detrás de un rack', T.x > RX + 1.3 && camLineFree(L, T.x, T.y, T.z, true), 'x=' + T.x.toFixed(2) + ' y=' + T.y.toFixed(2));
     return R; });
