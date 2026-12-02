@@ -219,6 +219,34 @@
     <div class="seccion"><h2>Listado de personal</h2><div id="mx-listado" style="max-height:420px;overflow:auto"></div></div>
   </section>
 
+  <section class="seccion" id="lapzo">
+    <h2>Porcentaje de capacitación LAPZO <span class="aviso" style="margin-left:6px">DATO IMPORTADO · REPORTE LAPZO</span></h2>
+    <p class="sub" style="margin:0 0 6px">Semáforo: verde ≥ 90 % (meta) · amarillo 75–89 % · rojo &lt; 75 %. Primero lo que más necesita atención.</p>
+    <p class="sub" style="margin:0 0 10px">Vista con totales, sin nombres ni números de empleado. El archivo se procesa solo en tu navegador.</p>
+    <div class="filtros" style="align-items:flex-end">
+      <label>Cargar reporte LAPZO (.xlsx)
+        <input id="lp-archivo" type="file" accept=".xlsx,.csv" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px">
+      </label>
+      <button type="button" id="lp-cargar" style="background:#2e9e5b;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer">Cargar</button>
+      <label>Mes<br><select id="lp-mes" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:140px"><option>Todos</option></select></label>
+      <label>CEDIS<br><select id="lp-cedis" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:160px"><option>Todos</option></select></label>
+      <label>Cuenta / Área<br><select id="lp-cuenta" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:200px"><option>Todas</option></select></label>
+    </div>
+    <p id="lp-msg" class="sub" style="margin:8px 0 12px;min-height:18px"></p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:12px">
+      <div class="card" style="--c:#3f51b5"><h3>INSCRIPCIONES</h3><div class="big" id="lp-total">—</div></div>
+      <div class="card" style="--c:#2e9e5b"><h3>APROBADOS</h3><div class="big" id="lp-aprobados">—</div></div>
+      <div class="card" id="lp-card-pct" style="--c:#f5c400"><h3>% APROBADO · META 90 %</h3><div class="big" id="lp-pct">— %</div><div class="det" id="lp-brecha"></div></div>
+      <div class="card" style="--c:#f26b1d"><h3>SITIOS BAJO META</h3><div class="big" id="lp-sitios-bajo">—</div><div class="det" id="lp-sitios-det"></div></div>
+      <div class="card" style="--c:#8a93b3"><h3>PENDIENTES POR APROBAR</h3><div class="big" id="lp-pendientes">—</div><div class="det" id="lp-pendientes-det"></div></div>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+      <div class="card" style="--c:#2e9e5b"><h3>ESTATUS DEL CURSO POR SITIO</h3><div id="lp-estatus-sitio"></div></div>
+      <div class="card" style="--c:#3f51b5"><h3>% APROBADO POR CURSO</h3><div id="lp-cursos"></div></div>
+      <div class="card" style="--c:#f26b1d"><h3>% APROBADO POR CEDIS</h3><div id="lp-cedis-barras"></div></div>
+    </div>
+  </section>
+
   </section>
 
   <!-- ===== Calificaciones y resultados (demo) ===== -->
@@ -300,6 +328,82 @@
   document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.vista === 'res') { document.getElementById('colab').classList.add('oculto'); document.getElementById('ejec').classList.add('oculto'); document.getElementById('res').classList.remove('oculto'); }
   }));
+
+
+  // ===== Dashboard LAPZO (procesa en el navegador; solo totales y porcentajes) =====
+  let LP = null;
+  const lpVal = x => String(x == null ? '' : x).trim();
+  const LP_META = 90;
+  const lpColor = pct => pct >= LP_META ? '#2e9e5b' : pct >= 75 ? '#f5c400' : '#e5484d';
+  // Barras con semáforo; el orden es de menor a mayor % (lo que más requiere atención va primero)
+  function lpBarrasPct(mapa) {
+    const entradas = Object.entries(mapa).sort((a, b) => a[1].pct - b[1].pct || b[1].total - a[1].total);
+    return entradas.map(([k, v]) => '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>' + k + '</span><b>' + v.pct + ' % · ' + v.aprob.toLocaleString('es-MX') + ' de ' + v.total.toLocaleString('es-MX') + '</b></div><div style="height:9px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:' + v.pct + '%;background:' + lpColor(v.pct) + ';border-radius:6px"></i></div></div>').join('') || '<p class="sub">Sin datos con esos filtros.</p>';
+  }
+  function lpDibujar() {
+    if (!LP) return;
+    const mes = document.getElementById('lp-mes').value, ced = document.getElementById('lp-cedis').value, cta = document.getElementById('lp-cuenta').value;
+    const f = LP.filter(r => (mes === 'Todos' || r.mes === mes) && (ced === 'Todos' || r.cedis === ced) && (cta === 'Todas' || r.cuenta === cta));
+    const cont = { aprobado: 0, progreso: 0, sin: 0 };
+    const porCurso = {}, porCedis = {};
+    f.forEach(r => { cont[r.est]++; const c = porCurso[r.curso] = porCurso[r.curso] || { total: 0, aprob: 0 }; c.total++; if (r.est === 'aprobado') c.aprob++; const d = porCedis[r.cedis] = porCedis[r.cedis] || { total: 0, aprob: 0 }; d.total++; if (r.est === 'aprobado') d.aprob++; });
+    const total = f.length, pct = total ? Math.round(cont.aprobado * 100 / total) : 0;
+    document.getElementById('lp-total').textContent = total.toLocaleString('es-MX');
+    document.getElementById('lp-aprobados').textContent = cont.aprobado.toLocaleString('es-MX');
+    document.getElementById('lp-pct').textContent = total ? pct + ' %' : '— %';
+    document.getElementById('lp-card-pct').style.setProperty('--c', total ? lpColor(pct) : '#f5c400');
+    document.getElementById('lp-brecha').textContent = total ? (pct >= LP_META ? 'Arriba de la meta' : 'Faltan ' + (LP_META - pct) + ' puntos para la meta') : '';
+    const porSitio = {}; f.forEach(r => { const d = porSitio[r.cedis] = porSitio[r.cedis] || { total: 0, aprob: 0 }; d.total++; if (r.est === 'aprobado') d.aprob++; });
+    const sitiosList = Object.entries(porSitio).filter(([, v]) => v.total > 0).map(([k, v]) => [k, Math.round(v.aprob * 100 / v.total)]);
+    const bajo = sitiosList.filter(([, p]) => p < LP_META).length;
+    document.getElementById('lp-sitios-bajo').textContent = sitiosList.length ? bajo + ' de ' + sitiosList.length : '—';
+    document.getElementById('lp-sitios-det').textContent = sitiosList.length ? 'Peor: ' + sitiosList.sort((a, b) => a[1] - b[1])[0][0] + ' (' + sitiosList.sort((a, b) => a[1] - b[1])[0][1] + ' %)' : '';
+    const pendientes = cont.progreso + cont.sin;
+    document.getElementById('lp-pendientes').textContent = pendientes.toLocaleString('es-MX');
+    document.getElementById('lp-pendientes-det').textContent = total ? Math.round(pendientes * 100 / total) + ' % de las inscripciones' : '';
+    document.getElementById('lp-estatus-sitio').innerHTML = lpEstatusSitio(f);
+    const conPct = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { total: v.total, aprob: v.aprob, pct: v.total ? Math.round(v.aprob * 100 / v.total) : 0 }]));
+    document.getElementById('lp-cursos').innerHTML = lpBarrasPct(conPct(Object.fromEntries(Object.entries(porCurso).filter(([, v]) => v.total >= 20).sort((a, b) => (a[1].aprob / a[1].total) - (b[1].aprob / b[1].total)).slice(0, 10))));
+    document.getElementById('lp-cedis-barras').innerHTML = lpBarrasPct(conPct(porCedis));
+  }
+  // Estatus del curso por sitio (CEDIS): barras apiladas con el número de registros de cada estatus
+  function lpEstatusSitio(filas) {
+    const por = {};
+    filas.forEach(r => { const d = por[r.cedis] = por[r.cedis] || { aprobado: 0, progreso: 0, sin: 0, total: 0 }; d[r.est]++; d.total++; });
+    const leyenda = '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-bottom:6px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#2e9e5b;margin-right:4px"></i>Aprobado</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#f5c400;margin-right:4px"></i>En progreso</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#8a93b3;margin-right:4px"></i>Sin comenzar</span></div>';
+    const filasHTML = Object.entries(por).sort((a, b) => b[1].total - a[1].total).map(([k, d]) => {
+      const seg = (n, c) => d.total ? '<i style="display:block;height:100%;width:' + (n * 100 / d.total).toFixed(2) + '%;background:' + c + '"></i>' : '';
+      return '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>' + k + '</span><b>' + d.total.toLocaleString('es-MX') + '</b></div><div style="height:10px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden;display:flex">' + seg(d.aprobado, '#2e9e5b') + seg(d.progreso, '#f5c400') + seg(d.sin, '#8a93b3') + '</div></div>';
+    }).join('');
+    return leyenda + (filasHTML || '<p class="sub">Sin datos con esos filtros.</p>');
+  }
+  const lpSinAcentos = x => lpVal(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  function lpEstado(x) { const n = lpVal(x).toLowerCase(); if (n === 'aprobado') return 'aprobado'; if (n === 'en progreso') return 'progreso'; return 'sin'; }
+  function lpLlenar(sel, lista, todos) { const prev = sel.value; sel.innerHTML = [todos].concat(lista).map(x => '<option>' + x + '</option>').join(''); if ([...sel.options].some(o => o.value === prev)) sel.value = prev; }
+  document.getElementById('lp-cargar').addEventListener('click', () => {
+    const f = document.getElementById('lp-archivo').files[0]; const msg = document.getElementById('lp-msg');
+    if (!f) { msg.textContent = 'Primero elige el reporte de LAPZO.'; return; }
+    if (typeof XLSX === 'undefined') { msg.textContent = 'No se pudo cargar el lector de Excel (revisa la conexión).'; return; }
+    msg.textContent = 'Leyendo ' + f.name + '…';
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const wb = XLSX.read(new Uint8Array(r.result), { type: 'array', cellDates: true });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        let maxR = 0; Object.keys(ws).forEach(k => { if (k[0] !== '!') { const m = /(\d+)$/.exec(k); if (m && +m[1] > maxR) maxR = +m[1]; } });
+        const rango = XLSX.utils.decode_range(ws['!ref'] || 'A1'); if (maxR) rango.e.r = maxR - 1; ws['!ref'] = XLSX.utils.encode_range(rango);
+        const filas = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        LP = filas.filter(x => lpVal(x['ID de empleado']) !== '').map(x => ({ id: lpVal(x['ID de empleado']), est: lpEstado(x['Estatus del curso']), curso: lpVal(x['Nombre del curso']), mes: lpVal(x['MES']).toUpperCase(), cedis: lpSinAcentos(x['CEDIS']), cuenta: lpSinAcentos(x['Cuenta- Área']) }));
+        lpLlenar(document.getElementById('lp-mes'), [...new Set(LP.map(r => r.mes))].filter(Boolean).sort(), 'Todos');
+        lpLlenar(document.getElementById('lp-cedis'), [...new Set(LP.map(r => r.cedis))].filter(Boolean).sort(), 'Todos');
+        lpLlenar(document.getElementById('lp-cuenta'), [...new Set(LP.map(r => r.cuenta))].filter(Boolean).sort(), 'Todas');
+        msg.textContent = 'Reporte cargado: ' + LP.length.toLocaleString('es-MX') + ' registros. Usa los filtros para cambiar la vista.';
+        lpDibujar();
+      } catch (err) { msg.textContent = 'No se pudo leer el archivo: ' + (err && err.message ? err.message : err); }
+    };
+    r.readAsArrayBuffer(f);
+  });
+  ['lp-mes', 'lp-cedis', 'lp-cuenta'].forEach(id => document.getElementById(id).addEventListener('change', lpDibujar));
 
   // ===== Tablero visual de la matriz 2026 (procesa en el navegador; no guarda ni envía datos) =====
   const MX = { filas: null };
