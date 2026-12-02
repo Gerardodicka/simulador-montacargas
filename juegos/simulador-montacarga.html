@@ -1248,7 +1248,7 @@
 
     <script src="comun/three-libs.js?v=12.2"></script><script src="js/humanos.js"></script>
     <script src="comun/almacen-comun.js?v=13.7"></script>
-    <script src="comun/avatares.js?v=14.9"></script>
+    <script src="comun/avatares.js?v=15.0"></script>
     <script src="escenarios/agave1.js?v=14.6"></script>
     
     <script>
@@ -2413,7 +2413,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.12.02 · v39.8 Menú y equipos';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.12.02 · v39.9 Mocap y chofer';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -2888,7 +2888,7 @@
             look = Object.assign({ height: 1.0, prop: 'radio', ponytail: false }, look || {});
             const g = new THREE.Group(); let gltfAv = null;
             let gltfLow = null;
-            if (GLTF_AVATAR.ok) { gltfAv = pickAvatar(look.fem); gltfAv.obj.name = 'gltfBody'; g.add(gltfAv.obj); if (!GLTF_AVATAR.clips.walk || gltfAv.fem || gltfAv.extra) { gltfAv.mixer.stopAllAction(); gltfAv.procedural = true; gltfPrepareBones(gltfAv); }
+            if (GLTF_AVATAR.ok) { gltfAv = pickAvatar(look.fem, look.rol); gltfAv.obj.name = 'gltfBody'; g.add(gltfAv.obj); if (!GLTF_AVATAR.clips.walk || gltfAv.fem || gltfAv.extra) { gltfAv.mixer.stopAllAction(); gltfAv.procedural = true; gltfPrepareBones(gltfAv); }
                 if (GLTF_LOD.gltf && !gltfAv.fem && !gltfAv.extra) { gltfLow = makeGLTFAvatar(true); gltfLow.obj.name = 'gltfBodyLow'; gltfLow.obj.visible = false; gltfLow.mixer.stopAllAction(); gltfLow.procedural = true; gltfPrepareBones(gltfLow); gltfLow.obj.traverse(o => { if (o.isMesh) o.castShadow = false; }); g.add(gltfLow.obj); } }   // peatones realistas: clip Walk si existe, si no marcha procedural sobre el esqueleto
             const body = gltfAv ? new THREE.Group() : buildHuman(Object.assign({ radio: look.prop === 'radio' }, look), { seated: false }); body.name = body.name || 'body'; g.add(body);
             const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, metalness: 0 }, o || {}));
@@ -3007,6 +3007,7 @@
             if (GLTF_FEM.gltf) { npcPed('Operaria de surtido', [[28.6, 41.8], [28.6, -41]], 0.25, { fem: true, prop: 'scanner' }); npcPed('Supervisora de turno', [[-28.6, -41], [-28.6, 41.8]], 0.6, { fem: true, prop: 'clipboard' });
                 npcPed('Auxiliar de inventario', [[28.6, 41.8], [-28.6, 41.8]], 0.55, { fem: true, prop: 'radio' }); npcPed('Inspectora de calidad', [[28.6, -41], [28.6, 41.8]], 0.8, { fem: true, prop: 'clipboard' }); }   // 4 operarias
             npcPed('Verificador', [[-28.6, 41.8], [-28.6, -41]], 0.3, { skin: 0xcf9a72, hair: 0x3a2618, shirt: 0xffffff, pants: 0x2d4a80, vest: 0x1e4fd8, helmet: 0xffffff, height: 1.0, prop: 'clipboard' });
+            npcPed('Chofer de tráiler', [[-22, 41.8], [-14, 41.8]], 0.4, { rol: 'chofer', skin: 0xc68a5e, hair: 0x1a1a1a, shirt: 0x1a2340, pants: 0x3a3c40, vest: 0xff6a00, helmet: 0xc62828, height: 1.0, prop: 'clipboard' });   /* #193 chofer con chaleco naranja y gorra roja, va y viene frente a los andenes con sus papeles */
             // más personal en piso: recorren los pasos peatonales (frente de andenes y perimetrales)
             npcPed('Auxiliar de embarque', [[28.6, 41.8], [-28.6, 41.8]], 0.72, { skin: 0xc68a5e, hair: 0x1a1a1a, shirt: 0x2a5a9c, pants: 0x223f6e, vest: 0x1769aa, helmet: 0xf5c400, height: 1.0, prop: 'scanner' });
             npcPed('Montacarguista en relevo', [[-28.6, -41], [-28.6, 41.8]], 0.62, { skin: 0xb9804f, hair: 0x2a1a10, shirt: 0xf2f2f2, pants: 0x2d4a80, vest: 0x1769aa, helmet: 0xf5c400, height: 1.0, prop: 'radio' });
