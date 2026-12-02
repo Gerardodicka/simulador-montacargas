@@ -1225,7 +1225,7 @@
                         <button class="big horn" id="btnHorn" onclick="honk()" style="flex:1;height:56px;font-size:20px;background:#c8102e;border-color:#ff5252">📣<small>CLAXON</small></button>
                         <button class="big" id="btnCam" onclick="cycleCam()" style="flex:1;height:56px;font-size:18px">📷<small id="camLbl">HORQ.</small></button>
                         <button class="big more-btn" id="btnMas" type="button" onclick="masToggle()" style="height:56px;font-size:18px;background:rgba(29,37,134,.85)">⚙️<small>MÁS</small></button><div class="more-dev" id="moreDev"><button class="big" id="btnGp" onclick="openGpPanel()" style="flex:1;height:56px;font-size:18px;background:rgba(29,37,134,.85)">🎮<small id="gpLbl">USB</small></button>
-                        <button class="big" id="btnWheel" onclick="openGpPanel()" style="flex:1;height:56px;font-size:18px;background:rgba(29,37,134,.85)">🛞<small id="wheelLbl">G920</small></button><button class="big" id="btnHyb" onclick="SCREENS.mode = 'single'; document.body.classList.remove('surround3'); document.getElementById('screensPanel').classList.remove('open'); document.getElementById('hybPanel').classList.toggle('open')" style="flex:1;height:56px;font-size:18px;background:#7a2bd9">📱<small>CABINA VR</small></button><button class="big" id="btnMVR" onclick="mvrAsk()" style="flex:1;height:56px;font-size:18px;background:#7a2bd9;display:none">📱<small>VR CELULAR</small></button><button class="big" id="btnVR" onclick="questChoose()" style="flex:1;height:56px;font-size:18px;background:#5b2bd9;display:inline-flex">🥽<small>META QUEST</small></button><button class="big" id="btnScreens" onclick="document.getElementById('screensPanel').classList.toggle('open')" style="flex:1;height:56px;font-size:18px;background:rgba(29,37,134,.85)">🖥️<small>3 PANT.</small></button>
+                        <button class="big" id="btnWheel" onclick="openGpPanel()" style="flex:1;height:56px;font-size:18px;background:rgba(29,37,134,.85)">🛞<small id="wheelLbl">G920</small></button><button class="big" id="btnHyb" onclick="SCREENS.mode = 'single'; document.body.classList.remove('surround3'); document.getElementById('screensPanel').classList.remove('open'); document.getElementById('hybPanel').classList.toggle('open')" style="flex:1;height:56px;font-size:18px;background:#7a2bd9">📱<small>CABINA VR</small></button><button class="big" id="btnMVR" onclick="mvrAsk()" style="flex:1;height:56px;font-size:18px;background:#7a2bd9;display:none">📱<small>VR CELULAR</small></button><button class="big" id="btnVR" onclick="questChoose()" style="flex:1;height:56px;font-size:18px;background:#5b2bd9;display:inline-flex">🥽<small>META QUEST</small></button><button class="big" id="btnScreens" onclick="document.getElementById('screensPanel').classList.toggle('open')" style="flex:1;height:56px;font-size:18px;background:rgba(29,37,134,.85)">🖥️<small>3 PANT.</small></button><button class="big" id="btnNoche" type="button" onclick="setNocturno(!NOCHE.on, true)" style="flex:1;height:56px;font-size:18px;background:rgba(29,37,134,.85)">🌙<small id="nocheLbl">NOCHE</small></button>
                     </div></div>
                 </div>
                 <div class="npc-reply" id="npcReply"></div>
@@ -1616,6 +1616,7 @@
             buildDock();
             }
             createForklift();
+            if (NOCHE.on) setTimeout(() => { try { setNocturno(true); } catch (e) { } }, 1500);   /* #195 recuerda el turno nocturno */
             createCargo();
             makeBeacon();
             if (SCENARIO === 'agave1') buildTrafficAgave(); else buildTraffic();
@@ -2146,7 +2147,7 @@
             }
             buildPlayerOperator();
             // Joystick de cabina (control multifunción): se inclina con la entrada del operador; la mano derecha del avatar procedural lo toma
-            buildCabinJoystick(forklift, sp);
+            buildCabinJoystick(forklift, sp); try { nocheFaros(); } catch (e) { }   /* #195 */
             // Placa de identificación DICKA y número de unidad
             const plateT = makeTextTexture([{ text: 'UNIDAD MC-' + (Object.keys(FORK_SPECS).indexOf(currentModel) + 1).toString().padStart(2, '0'), size: 60, color: '#fff' }], { w: 512, h: 128, bg: '#011131' });
             const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshBasicMaterial({ map: plateT })); plate.position.set(0, 1.4, -sp.len / 2 - 0.5); plate.rotation.y = Math.PI; forklift.add(plate);
@@ -2413,7 +2414,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.12.02 · v40.0 Texturas reales';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.12.02 · v40.1 Turno nocturno';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -3536,6 +3537,24 @@
         function safePillUi() { const p = document.getElementById('safePill'), bb = document.querySelector('.big-btns'); if (!p || !bb) return; const ok = safeListo(); const f = []; if (!SAFE.keyOn) f.push('🔑 Enciende'); if (!SAFE.belt) f.push('🔒 Cinturón'); if (SAFE.brake) f.push('🅿️ Quita el freno');
             if (!ok) bb.classList.add('ver-seg'); else if (!SAFE.verManual) bb.classList.remove('ver-seg'); p.classList.toggle('falta', !ok); p.textContent = ok ? (bb.classList.contains('ver-seg') ? '✅ Listo · ocultar' : '✅ Listo para operar') : '⚠️ ' + f.join(' · '); }
         function safeVer() { const bb = document.querySelector('.big-btns'); if (!bb) return; const v = !bb.classList.contains('ver-seg'); SAFE.verManual = v; bb.classList.toggle('ver-seg', v || !safeListo()); safePillUi(); }
+        /* #195 Turno nocturno: poca luz en el almacén; los faros del montacargas y la luz azul se vuelven clave. Se recuerda en el dispositivo (dicka_nocturno). */
+        const NOCHE = { on: (() => { try { return localStorage.getItem('dicka_nocturno') === '1'; } catch (e) { return false; } })(), base: null };
+        function enMontacargas(o) { for (let p = o; p; p = p.parent) if (p === forklift) return true; return false; }
+        function nocheFaros() { if (typeof forklift === 'undefined' || !forklift) return; let f = forklift.getObjectByName('faroNoche');
+            if (!f) { const sp = spec(); f = new THREE.SpotLight(0xfff1d6, 0, 26, 0.5, 0.55, 1.2); f.name = 'faroNoche'; f.position.set(0, 2.0, sp.len / 2 - 0.2); f.target.position.set(0, 0, sp.len / 2 + 9); forklift.add(f); forklift.add(f.target); }
+            f.intensity = NOCHE.on ? 3.2 : 0; forklift.children.forEach(c => { if (c.isSpotLight && c !== f) { if (c.userData.i0 === undefined) c.userData.i0 = c.intensity; c.intensity = NOCHE.on ? c.userData.i0 * 2.6 : c.userData.i0; } }); }
+        function setNocturno(on, avisar) { NOCHE.on = !!on; try { localStorage.setItem('dicka_nocturno', NOCHE.on ? '1' : '0'); } catch (e) { }
+            const lbl = document.getElementById('nocheLbl'); if (lbl) lbl.textContent = NOCHE.on ? 'DÍA' : 'NOCHE'; const bt = document.getElementById('btnNoche'); if (bt) bt.firstChild.textContent = NOCHE.on ? '☀️' : '🌙';
+            if (typeof scene === 'undefined' || !scene || !renderer) return;
+            if (!NOCHE.base) { NOCHE.base = { exp: renderer.toneMappingExposure, bg: scene.background && scene.background.getHex ? scene.background.getHex() : null, fog: scene.fog ? [scene.fog.near, scene.fog.far, scene.fog.color.getHex()] : null, lights: [] }; }
+            scene.traverse(o => { if (o.isLight && !enMontacargas(o)) { if (o.userData.n0 === undefined) { o.userData.n0 = o.intensity; NOCHE.base.lights.push(o); } } });
+            NOCHE.base.lights.forEach(l => { l.intensity = NOCHE.on ? l.userData.n0 * (l.isPointLight ? 0.3 : 0.1) : l.userData.n0; });
+            if (NOCHE.on) { if (scene.environment) { NOCHE.env = scene.environment; scene.environment = null; } } else if (NOCHE.env) { scene.environment = NOCHE.env; NOCHE.env = null; }
+            if (scene.fog && NOCHE.base.fog) { scene.fog.near = NOCHE.on ? 10 : NOCHE.base.fog[0]; scene.fog.far = NOCHE.on ? 42 : NOCHE.base.fog[1]; scene.fog.color.setHex(NOCHE.on ? 0x03060d : NOCHE.base.fog[2]); }
+            if (scene.background && scene.background.setHex && NOCHE.base.bg !== null) scene.background.setHex(NOCHE.on ? 0x03060d : NOCHE.base.bg);
+            nocheFaros(); scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
+            if (avisar && typeof toast === 'function') toast(NOCHE.on ? '🌙 Turno nocturno: baja la velocidad, usa el claxon en cruces y busca la luz azul de los equipos' : '☀️ Turno de día');
+            try { if (avisar && NOCHE.on) instrSay('Turno nocturno. Baja la velocidad y usa el claxon en cada cruce.'); } catch (e) { } }
         function masToggle() { const m = document.getElementById('moreDev'); if (m) m.classList.toggle('open'); }
         function safeUi() { try { safePillUi(); } catch (e) { } const set = (id, lbl, on, txt) => { const b = document.getElementById(id); if (!b) return; b.classList.toggle('on', on); document.getElementById(lbl).textContent = txt; };
             set('btnKey', 'keyLbl', SAFE.keyOn, SAFE.keyOn ? 'ENCENDIDO' : 'APAGADO'); set('btnBelt', 'beltLbl', SAFE.belt, SAFE.belt ? 'ABROCHADO' : 'SIN CINTURÓN'); set('btnBrake', 'brakeLbl', !SAFE.brake, SAFE.brake ? 'FRENO PUESTO' : 'FRENO LIBRE');
