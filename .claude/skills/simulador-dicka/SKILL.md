@@ -59,6 +59,19 @@ Sitio estático (HTML + JavaScript + Three.js) publicado en Netlify. No hay comp
 - Las prácticas guardan su resultado en `dicka_practicas` *después* de `onPracticeSummary()`: el historial que lees ahí no incluye la práctica actual.
 - Funciones de pruebas que cambian datos (`finishPractice`, `finishChecklist`) deben restaurar `localStorage` y `currentUser` al terminar.
 
+- Desde `file://` los avatares GLB (peatones, operarios) casi nunca alcanzan a cargar: la suite marca esas pruebas como «omitido». Para verlos, sirve el sitio con `python3 -m http.server 8188 --bind 127.0.0.1` y abre `http://127.0.0.1:8188/juegos/…`; en este entorno tardan ~70 s en aparecer (espera con un ciclo de `waitForTimeout`, no con `waitForFunction`).
+
+## Otras skills y herramientas del proyecto
+
+| Nombre | Para qué | Cuándo |
+|---|---|---|
+| `game-engine` | Guía de juegos web 3D (ciclo de juego, física, controles, WebGL) | Física, colisiones, controles, rendimiento, pérdida de contexto 3D |
+| `improve-animations` / `review-animations` | Auditar y revisar la animación de la interfaz (easing, duración, accesibilidad) | Paneles, avisos, botones y transiciones CSS; no para avatares 3D |
+| `freecad-scripts` | Programar FreeCAD | Solo para preparar piezas 3D fuera del sitio (requiere FreeCAD) |
+| MCP `three-live` (en `.mcp.json`) | Revisar, renderizar, simular y exportar escenas Three.js a GLB/USDZ | Antes de meter un modelo o escena nueva; no uses su enlace público con contenido de la empresa |
+
+Esta skill manda sobre las demás en reglas de diseño, pruebas y privacidad.
+
 ## Publicar
 
 - Rama de trabajo, commit con el número de mejora, push, PR a `main` y merge solo con la suite al 100 %.
