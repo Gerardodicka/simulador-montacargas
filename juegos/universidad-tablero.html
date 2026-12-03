@@ -213,7 +213,7 @@
     <div class="filtros" style="align-items:flex-end;margin-bottom:12px">
       <label>Sitio<br><select id="mt-sitio" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:170px"><option>Todos</option></select></label>
       <label>Cuenta / Área<br><select id="mt-cuenta" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:170px;min-width:220px"><option>Todas</option></select></label>
-      <div class="card" style="--c:#3f51b5;min-width:200px;padding:10px 14px"><h3 style="margin:0">AVANCE LAPZO · MISMO SITIO Y CUENTA</h3><div class="big" id="mt-lapzo" style="font-size:26px">— %</div></div>
+      <div class="card" style="--c:#3f51b5;min-width:200px;padding:10px 14px"><h3 style="margin:0">CAPACITACIÓN TÉCNICA VIGENTE · MISMO SITIO Y CUENTA</h3><div class="big" id="mt-lapzo" style="font-size:26px">— %</div></div>
     </div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
       <div class="card" style="--c:#2e9e5b"><h3>ESTATUS DE CERTIFICACIONES</h3><div id="mx-donut"></div></div>
@@ -467,7 +467,7 @@
       const j = await fetch(API_LAPZO, { cache: 'no-store' }).then(r => r.json());
       lapzoRequiereClave = j.requiereClave !== false;
       if (!j.ok || !j.filas.length) { msg.textContent = 'Aún no hay reporte LAPZO en la base. Carga el primero con Cargar.'; return; }
-      LP = j.filas.map(r => Object.assign({}, r, { cedis: lpSitio(r.cedis) })); lpAplicarFiltros(); lpDibujar(); llenarFiltrosMatriz(); pintarAvanceLapzo(); mtLlenarFiltros(); pintarMatrizFiltrada();
+      LP = j.filas.map(r => Object.assign({}, r, { cedis: lpSitio(r.cedis) })); lpAplicarFiltros(); lpDibujar(); llenarFiltrosMatriz(); pintarAvanceLapzo();
       msg.textContent = 'Reporte LAPZO actualizado ' + new Date(j.actualizado).toLocaleString('es-MX') + ' · ' + j.total.toLocaleString('es-MX') + ' registros.';
     } catch (e) { msg.textContent = 'No se pudo leer el reporte LAPZO (revisa la conexión).'; }
   }
@@ -509,26 +509,20 @@
     document.getElementById('mx-cursos').innerHTML = barras(agg.cursos, null, '#f26b1d');
   }
   pintarMatriz({"estatus": {"vigente": 459, "proximo": 7, "vencido": 168, "sin_dato": 3}, "sitios": {"AGAVE 1": 163, "TEPOTZOTLAN": 118, "MEZQUITE 1": 117, "AGAVE 3": 77, "CELAYA": 69, "TOLUCA": 44, "TLALNEPANTLA": 36, "MEZQUITE 2": 11, "VILLAHERMOSA": 1, "ESCOBEDO": 1}, "cursos": {"Trabajos en alturas": 185, "Montacargas reach & contrabalanceado": 163, "Patineta eléctrica": 142, "Montacargas clamp": 46, "Supervisor de seguridad": 34, "Trabajos en caliente": 30, "Temperaturas abatidas": 9, "Corte y soldadura": 7}});
-  // Filtros por sitio y cuenta de la matriz técnica, con el avance LAPZO del mismo sitio y cuenta
-  function mtLapzoPct(s, c) {
-    if (!LP || !LP.length) return null;
-    const f = LP.filter(r => (s === 'Todos' || r.cedis === s) && (c === 'Todas' || r.cuenta === lpSinAcentos(c)));
-    const total = f.reduce((a, r) => a + r.n, 0), ap = f.filter(r => r.est === 'aprobado').reduce((a, r) => a + r.n, 0);
-    return total ? Math.round(ap * 100 / total) : null;
-  }
+  // Filtros por sitio y cuenta de la matriz técnica
   function mtLlenarFiltros() {
     const SITIOS_FIJOS = ['AGAVE 1', 'AGAVE 3', 'APODACA', 'CELAYA', 'ESCOBEDO', 'GUADALAJARA', 'MERIDA', 'MEZQUITE 1', 'MEZQUITE 2', 'TEPOTZOTLAN', 'TLALNEPANTLA', 'TOLUCA', 'VILLAHERMOSA'];
-    const sitios = [...new Set([...SITIOS_FIJOS, ...LISTADO_MX.map(r => sitioNorm(r.sitio)), ...(LP || []).map(r => r.cedis)])].filter(x => x && x !== 'SIN SITIO').sort();
-    const cuentas = [...new Set([...LISTADO_MX.map(r => lpSinAcentos(r.cuenta)), ...(LP || []).map(r => r.cuenta)])].filter(Boolean).sort();
+    const sitios = [...new Set([...SITIOS_FIJOS, ...LISTADO_MX.map(r => sitioNorm(r.sitio))])].filter(x => x && x !== 'SIN SITIO').sort();
+    const cuentas = [...new Set(LISTADO_MX.map(r => lpSinAcentos(r.cuenta)))].filter(Boolean).sort();
     lpLlenar(document.getElementById('mt-sitio'), sitios, 'Todos');
     lpLlenar(document.getElementById('mt-cuenta'), cuentas, 'Todas');
   }
   function pintarMatrizFiltrada() {
     const s = document.getElementById('mt-sitio').value, c = document.getElementById('mt-cuenta').value;
-    const p = mtLapzoPct(s, c);
-    document.getElementById('mt-lapzo').textContent = p === null ? '— %' : p + ' %';
-    if (!LISTADO_MX.length) return;   // sin matriz cargada se queda la vista de demostración
+    if (!LISTADO_MX.length) { document.getElementById('mt-lapzo').textContent = '— %'; return; }   // sin matriz cargada se queda la vista de demostración
     const filas = LISTADO_MX.filter(r => (s === 'Todos' || sitioNorm(r.sitio) === s) && (c === 'Todas' || lpSinAcentos(r.cuenta) === lpSinAcentos(c)));
+    const vig = filas.filter(r => ESTADO[norm(r.estatus)] === 'vigente').length;
+    document.getElementById('mt-lapzo').textContent = filas.length ? Math.round(vig * 100 / filas.length) + ' %' : '— %';
     const agg = { estatus: {}, sitios: {}, cursos: {} };
     filas.forEach(r => {
       const est = ESTADO[norm(r.estatus)] || 'sin_dato'; agg.estatus[est] = (agg.estatus[est] || 0) + 1;
@@ -552,7 +546,6 @@
       (porEmp[emp] = porEmp[emp] || []).push({ nombre: f[c('NOMBRE')], puesto: f[c('PUESTO')], curso: f[c('CURSO')], vence: f[c('VENCIMIENTO')], estatus: f[c('ESTATUS')] });
     });
     MX.filas = porEmp;
-    mtLlenarFiltros(); pintarMatrizFiltrada();
     // cursos top 8
     agg.cursos = Object.fromEntries(Object.entries(agg.cursos).sort((a,b)=>b[1]-a[1]).slice(0,8));
     pintarMatriz(agg);
@@ -560,6 +553,7 @@
     filtrarListado(norm(document.getElementById('mx-num').value));
     llenarFiltrosMatriz();
     pintarKpisMatriz();
+    mtLlenarFiltros(); pintarMatrizFiltrada();
     document.getElementById('mx-msg').textContent = 'Base cargada: ' + reg.length + ' registros de ' + Object.keys(porEmp).length + ' personas. Escribe un número de empleado para filtrar.';
   }
   document.getElementById('mx-archivo').addEventListener('change', e => {
