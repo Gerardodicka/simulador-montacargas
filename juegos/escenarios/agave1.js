@@ -175,7 +175,9 @@ function buildAgaveWorld() { const A = AGV, H = 12;
   // Piso de concreto
   const fw = A.east - A.west, fd = A.offZ1 - A.north; const floor = new THREE.Mesh(new THREE.PlaneGeometry(fw, fd), new THREE.MeshStandardMaterial({ map: concreteTex(), roughness: .6, metalness: .08 }));
   floor.rotation.x = -Math.PI / 2; floor.position.set((A.west + A.east) / 2, 0, (A.north + A.offZ1) / 2); floor.receiveShadow = true; scene.add(floor);
-  loadRealTex('piso.jpg', fw / 4, fd / 4, t => { floor.material.map = t; floor.material.color.setRGB(1.15, 1.15, 1.15); floor.material.needsUpdate = true; });
+  const pbr = typeof navePisoPBR === 'function' && navePisoPBR(floor, fw, fd, 'agave1');   /* #AAA concreto pulido con desgaste (nave-pbr.js) */
+  loadRealTex('piso.jpg', fw / 4, fd / 4, t => { floor.material.map = t; if (!pbr) floor.material.color.setRGB(1.15, 1.15, 1.15); floor.material.needsUpdate = true; });
+  if (pbr) { loadRealTex('piso_rough.jpg', fw / 4, fd / 4, t => { floor.material.roughnessMap = t; floor.material.needsUpdate = true; }); loadRealTex('piso_normal.jpg', fw / 4, fd / 4, t => { floor.material.normalMap = t; floor.material.normalScale.set(0.35, 0.35); floor.material.needsUpdate = true; }); }
   // Muros perimetrales (con vano en el andén de prácticas P6)
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xd9dde6, roughness: .95 });
   const wall = (x0, z0, x1, z1, h = H) => { const L = Math.hypot(x1 - x0, z1 - z0), m = new THREE.Mesh(new THREE.BoxGeometry(L, h, 0.5), wallMat); m.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); scene.add(m);
