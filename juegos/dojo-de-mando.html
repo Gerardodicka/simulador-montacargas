@@ -169,7 +169,7 @@ input,select{width:100%;padding:12px;border:2px solid #dfe3f0;border-radius:10px
 <script src="comun/three-libs.js?v=13.6"></script>
 <script src="comun/almacen-comun.js?v=14.1"></script>
 <script src="comun/montacargas-raymond.js?v=1"></script>
-<script src="comun/avatares.js?v=15.7"></script>
+<script src="comun/avatares.js?v=15.8"></script>
 <script src="comun/oficina-dojo.js?v=17.7"></script>
 <script src="comun/escenarios-dojo.js?v=20.2"></script>
 <script src="comun/psicometria.js?v=18.5"></script>
@@ -361,7 +361,15 @@ const EXPR = [[/humill|defensiv|molest|enoj|traicion|castig|frustr/i, { brow: -0
   [/miedo|nervios|tens|preocup|callad|incómod|incomod/i, { brow: 0.08, mouth: -0.015, cheek: 0, head: 0.15, tilt: -0.08 }],
   [/satisf|confiad|convenc|ganó|comprometid|orgull|seguro|interes/i, { brow: 0.03, mouth: 0.05, cheek: 0.03, head: -0.04, tilt: 0.06 }],
   [/reflexiv|escuch|tranquil|calm/i, { brow: 0.015, mouth: 0.012, cheek: 0.01, head: 0.06, tilt: 0.1 }]];
-function exprDe(a) { const k = Object.keys(AV).find(x => AV[x] === a); const m = (k && P[k] && P[k].mood) || ''; const e = EXPR.find(([re]) => re.test(m)); return e ? e[1] : { brow: 0, mouth: 0, cheek: 0, head: 0, tilt: 0 }; }
+function exprDeBase(a) { const k = Object.keys(AV).find(x => AV[x] === a); const m = (k && P[k] && P[k].mood) || ''; const e = EXPR.find(([re]) => re.test(m)); return e ? e[1] : { brow: 0, mouth: 0, cheek: 0, head: 0, tilt: 0 }; }
+/* #221 Microexpresiones de reacción: al oír lo que le dices, el personaje reacciona un instante (≈1.5 s) antes de contestar: ante frases duras frunce el ceño y
+   echa la cabeza atrás; ante reconocimiento o empatía sube las cejas y sonríe; ante una pregunta inclina la cabeza con interés. Luego vuelve a su ánimo de la escena. */
+const MICRO = [[/culpa|tu error|despid|corr(er|o) |sanci|castig|in[uú]til|incompetent|siempre (es )?lo mismo|grit|te voy a reportar|acta administrativa|exhib|me vale/i, { n: 'molestia', brow: -0.1, mouth: -0.05, cheek: 0, head: -0.12, tilt: 0.02, dur: 1.5 }],
+  [/gracias|reconozc|te felicito|buen trabajo|entiendo|c[oó]mo te sientes|apoy|te escucho|valoro|conf[ií]o en ti/i, { n: 'agrado', brow: 0.07, mouth: 0.07, cheek: 0.04, head: 0.04, tilt: 0.1, dur: 1.6 }],
+  [/\?|^(qu[eé]|c[oó]mo|por qu[eé]|cu[aá]ndo|d[oó]nde)\b/i, { n: 'interés', brow: 0.05, mouth: 0.01, cheek: 0, head: 0.02, tilt: 0.13, dur: 1.1 }]];
+function microReaccion(k, txt) { const a = AV[k]; if (!a || !txt) return null; const m = MICRO.find(([re]) => re.test(String(txt))); if (!m) return null; a.micro = { E: m[1], t0: performance.now() / 1000 }; window.DK_MICRO = m[1].n; return m[1].n; }
+function exprDe(a) { const base = exprDeBase(a), M = a.micro; if (!M) return base; const d = performance.now() / 1000 - M.t0, D = M.E.dur; if (d < 0 || d > D) { a.micro = null; return base; }
+  const env = Math.min(1, d / .15) * (d > D - .4 ? Math.max(0, (D - d) / .4) : 1), out = {}; for (const n of ['brow', 'mouth', 'cheek', 'head', 'tilt']) out[n] = (base[n] || 0) + ((M.E[n] || 0) - (base[n] || 0)) * env; return out; }
 function expresion(a, t, dt) { const r = a.av && a.av.obj; if (!r) return; const talk = a.talkT > 0, E = exprDe(a), k = Math.min(1, dt * 6);
   a.ex = a.ex || { brow: 0, mouth: 0, cheek: 0, head: 0, tilt: 0 }; for (const n in a.ex) a.ex[n] += ((E[n] || 0) - a.ex[n]) * k;
   if (!a.fx) { const F = {}; r.traverse(o => { if (!o.isBone) return; const m = o.name.match(/(L|R|M)(InnerEyebrow|OuterEyebrow|MiddleEyebrow|MouthCorner|Cheek)$/); if (m && !F[m[1] + m[2]]) { F[m[1] + m[2]] = o; o.userData.e0 = o.position.clone(); } }); const le = r.getObjectByName('Bip01_LEye'), re = r.getObjectByName('Bip01_REye'); a.fx = { F, d: le && re ? le.position.distanceTo(re.position) || 0 : 0 }; }
@@ -758,7 +766,7 @@ function pxLimit() { if (!PX) return false; const lt = CONV.filter(c => c.quien 
   if (au >= 3) { window.PX_END = 'autocratico'; chatLog().insertAdjacentHTML('beforeend', '<div class="help">🥋 <b>Mentor:</b> detuve la práctica: el trato fue autoritario (gritos, amenazas o imposición). Revisa la retroalimentación e inténtalo de nuevo.</div>'); setTimeout(endPractice, 1200); return true; }
   if (lt >= PX_MAX) { window.PX_END = 'limite'; chatLog().insertAdjacentHTML('beforeend', `<div class="help">⏱️ Llegaste al máximo de ${PX_MAX} intervenciones. El mentor evaluará tu plática.</div>`); setTimeout(endPractice, 1200); return true; }
   if (lt === PX_MAX - 4) chatLog().insertAdjacentHTML('beforeend', `<div class="help">⏱️ Te quedan 4 intervenciones: busca cerrar con acuerdos, responsable y fecha.</div>`); return false; }
-function localConverse(said) { const k = speakerFor(), lt = CONV.filter(c => c.quien === 'Líder').length, it = localIntent(said) || (lt >= 4 ? localIntent(CONV.filter(c => c.quien === 'Líder').map(c => c.texto).concat(said).join(' ')) : null), reply = localReply(k, said), box = document.createElement('div'); box.className = 'chat';
+function localConverse(said) { const k = speakerFor(); microReaccion(k, said); const lt = CONV.filter(c => c.quien === 'Líder').length, it = localIntent(said) || (lt >= 4 ? localIntent(CONV.filter(c => c.quien === 'Líder').map(c => c.texto).concat(said).join(' ')) : null), reply = localReply(k, said), box = document.createElement('div'); box.className = 'chat';
   box.innerHTML = lineHTML('tu', said) + lineHTML(k, reply); chatLog().append(box); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); micUI('');
   CONV.push({ quien: 'Líder', texto: said }, { quien: P[k].name, texto: reply }); HABLA.lider += palabras(said); if (AV[k]) { AV[k].listen = true; speak(k); }
   if (pxLimit()) { sayLines([[k, reply]], () => { if (AV[k]) AV[k].listen = false; }); return; }
@@ -823,7 +831,7 @@ async function handleSpeech(alts) { const said = (alts[0] || '').trim(); if (!sa
   const k = speakerFor(), p = P[k], box = document.createElement('div'); box.className = 'chat';
   box.innerHTML = lineHTML('tu', said) + lineHTML(k, '<i class="typing">está pensando<span>.</span><span>.</span><span>.</span></i>');
   chatLog().append(box); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  if (AV[k]) AV[k].listen = true; expresar(k, 'listen'); AI.busy = true; micUI(''); const wd = setTimeout(() => { if (AI.busy && box.isConnected && /está pensando/.test(box.textContent)) { AI.busy = false; box.remove(); aiBadge('⚠️ IA tardó demasiado'); localConverse(said); } }, 12000);
+  if (AV[k]) AV[k].listen = true; expresar(k, 'listen'); microReaccion(k, said); AI.busy = true; micUI(''); const wd = setTimeout(() => { if (AI.busy && box.isConnected && /está pensando/.test(box.textContent)) { AI.busy = false; box.remove(); aiBadge('⚠️ IA tardó demasiado'); localConverse(said); } }, 12000);
   /* pausa natural: si la respuesta tarda, el personaje reacciona como humano mientras piensa */
   const FILL = { ricardo: ['Mmm…', 'A ver, jefe…', 'Pues…', 'Mire…', 'Eh…'], ana: ['Eh…', 'Pues…', 'Mmm…'], director: ['Mmm.', 'A ver…', 'Ajá…'] }[k] || ['Mmm…'];
   const fillT = setTimeout(() => { if (AI.busy) { const f = FILL[Math.floor(Math.random() * FILL.length)]; if (AV[k]) speak(k); sayLines([[k, f]]); } }, 900);
