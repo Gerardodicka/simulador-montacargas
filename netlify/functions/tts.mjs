@@ -30,6 +30,10 @@ export function ajustes(personaje, emocion, modelo) { const base = { ...ESTILO[p
   if (e) { base.stability = cl(base.stability + e.d.stability); base.style = cl((base.style || 0) + e.d.style); }
   if (/v3/.test(modelo)) { base.stability = base.stability < 0.4 ? 0 : 0.5; delete base.style; }   // eleven_v3 solo acepta estabilidad 0 / 0.5 / 1
   return { ajustes: base, etiqueta: e && /v3/.test(modelo) ? `[${e.tag}] ` : "" }; }
+/* #225 ElevenLabs rechaza language_code (400) en eleven_multilingual_v2 y eleven_v3: solo los modelos turbo/flash v2.5 lo aceptan.
+   Por eso toda petición fallaba con 502 «proveedor-400». El español se detecta solo por el texto. */
+export const aceptaIdioma = (modelo) => /(turbo|flash)_v2_5/.test(String(modelo || ""));
+export function cuerpo(text, modelo, ajustesVoz) { const b = { text, model_id: modelo, voice_settings: { ...ajustesVoz, use_speaker_boost: true } }; if (aceptaIdioma(modelo)) b.language_code = "es"; return b; }
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 export default async (req) => {
@@ -56,9 +60,10 @@ export default async (req) => {
     const r = await deps.fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voz}?output_format=mp3_44100_64`, {
       method: "POST",
       headers: { "xi-api-key": key, "content-type": "application/json", accept: "audio/mpeg" },
-      body: JSON.stringify({ text: A.etiqueta + texto, model_id: MODEL(), language_code: "es", voice_settings: { ...A.ajustes, use_speaker_boost: true } }),
+      body: JSON.stringify(cuerpo(A.etiqueta + texto, MODEL(), A.ajustes)),
     });
-    if (!r.ok) return json(502, { ok: false, motivo: "proveedor-" + r.status });
+    if (!r.ok) { let det = ""; try { det = String(await r.text()).slice(0, 200); } catch {} console.error("tts proveedor", r.status, det);   /* #225 deja rastro en los registros de Netlify (sin la clave ni el texto) */
+      return json(502, { ok: false, motivo: "proveedor-" + r.status }); }
     const audio = await r.arrayBuffer();
     return new Response(audio, { status: 200, headers: { "content-type": "audio/mpeg", "cache-control": "private, max-age=86400" } });
   } catch (e) {
