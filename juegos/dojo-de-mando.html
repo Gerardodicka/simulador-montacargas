@@ -577,7 +577,7 @@ function playIncident(done) { const st = $('stage'), ov = document.createElement
 function cineUpdate(dt) { const C = CINE; C.t += dt; const t = C.t;
   const fz = -16 + t * 1.75, fx = .9; if (FK) FK.g.position.set(fx, 0, fz);   // el montacargas avanza por el pasillo con la carga arriba
   if (AV.ricardo) { /* Ricardo va sentado en el asiento del montacargas (sigue al equipo) */ const seat = FK ? FK.g.localToWorld(new THREE.Vector3(0, .45, -1.2)) : new THREE.Vector3(fx, .32, fz - .75); AV.ricardo.to = seat; AV.ricardo.ry = FK ? FK.g.rotation.y : 0; AV.ricardo.cineRide = true; AV.ricardo.sit = !!FK; }
-  if (AV.ana) { const a = AV.ana; if (t < 11.5) { a.to = new THREE.Vector3(5.5, 0, 1.2); a.ry = -Math.PI / 2; a.cineWalk = false; } else if (t < 14.1) { const k = (t - 11.5) / 2.6; a.to = new THREE.Vector3(5.5 - k * 3.8, 0, 1.2); a.ry = -Math.PI / 2; a.cineWalk = true; } else { a.to = new THREE.Vector3(2.4, 0, 1.6); a.ry = -Math.PI / 2 - .5; a.cineWalk = false; a.pose = 'down'; } }
+  if (AV.ana) { const a = AV.ana; if (t < 13) { a.to = new THREE.Vector3(5.5, 0, 1.2); a.ry = -Math.PI / 2; a.cineWalk = false; } else if (t < 15.6) { const k = (t - 13) / 2.6; a.to = new THREE.Vector3(5.5 - k * 3.8, 0, 1.2); a.ry = -Math.PI / 2; a.cineWalk = true; } else { a.to = new THREE.Vector3(2.4, 0, 1.6); a.ry = -Math.PI / 2 - .5; a.cineWalk = false; a.pose = 'down'; } }
   camLookTo.set(fx * .6 + 1, .8, Math.min(fz + 2, 3));
   /* La narración va en orden y cada frase se termina antes de empezar la siguiente (no se corta a mitad de frase) */
   if (!C.busy && C.said + 1 < CINE_LINES.length && t >= CINE_LINES[C.said + 1][0]) { const i = ++C.said, me = C; C.busy = true; const cc = $('cineCC'); if (cc) cc.textContent = CINE_LINES[i][2];
