@@ -1380,18 +1380,17 @@ function visorHTML(c) {
     <p style="margin-top:10px"><a class="btn" href="${c.base}${c.pdf}" target="_blank" rel="noopener">Descargar PDF</a></p></div>`;
 }
 const LIBRO = {};
-// Biblioteca digital del módulo: portada, tipo, reseña y páginas por documento; "Leer" abre el visor
+// Biblioteca digital del módulo: un solo recuadro con una fila por documento; "Leer" abre el visor
 function bloqueManual(modId) {
   const docs = MANUALES[modId] || [];
   docs.forEach(d => { LIBRO[d.key] = d; });
-  const tarjetas = docs.map(d => `<article class="libro-card">
-      <button class="libro-portada" onclick="abrirLibro('${d.key}')" aria-label="Leer ${d.titulo}"><img src="${d.base}slide-01.jpg" alt="Portada de ${d.titulo}" loading="lazy"></button>
-      <div class="libro-info"><span class="libro-tipo">${d.tipo}</span><h4>${d.titulo}</h4><p class="libro-resena">${d.resena}</p>
-        <div class="libro-pie"><span>${d.total} páginas</span><button class="libro-btn" onclick="abrirLibro('${d.key}')">Leer</button><a class="libro-btn sec" href="${d.base}${d.pdf}" target="_blank" rel="noopener">PDF</a></div></div></article>`).join('');
-  return `<div class="biblioteca"><div class="biblioteca-cab">📚 Biblioteca digital · ${docs.length} documentos</div><div class="libro-grid">${tarjetas}</div><div id="visorLibro"></div></div>`;
+  const filas = docs.map(d => `<div class="libro-fila">
+      <div class="libro-texto"><span class="libro-tipo">${d.tipo}</span><h4>${d.titulo}</h4><p class="libro-resena">${d.resena}</p><span class="libro-pag">${d.total} páginas</span></div>
+      <div class="libro-acc"><button class="libro-btn" onclick="abrirLibro('${d.key}')">Leer</button><a class="libro-btn sec" href="${d.base}${d.pdf}" target="_blank" rel="noopener">PDF</a></div></div>`).join('');
+  return `<div class="biblioteca"><div class="libro-caja"><div class="biblioteca-cab">📚 Biblioteca digital · ${docs.length} documentos</div>${filas}</div><div id="visorLibro"></div></div>`;
 }
 function abrirLibro(key) { const d = LIBRO[key], cont = document.getElementById('visorLibro'); if (!d || !cont) return; cont.innerHTML = visorHTML(d); cont.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-const LIBRO_CSS = `.biblioteca{margin-top:4px}.biblioteca-cab{font-weight:800;color:#1D2586;margin:4px 0 12px}.libro-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,170px));justify-content:start;gap:10px}.libro-card{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.12);display:flex;flex-direction:column}.libro-portada{border:0;padding:0;background:#f2f4fb;cursor:pointer;aspect-ratio:3/4;display:block;width:100%;background:#fff}.libro-portada img{width:100%;height:100%;object-fit:contain;display:block}.libro-info{padding:8px;display:flex;flex-direction:column;gap:4px;flex:1}.libro-tipo{align-self:flex-start;background:#eef1ff;color:#2138D3;font-size:9px;font-weight:800;border-radius:999px;padding:2px 7px;text-transform:uppercase;letter-spacing:.04em}.libro-info h4{margin:0;color:#1D2586;font-size:12px;line-height:1.25}.libro-resena{margin:0;color:#4a5170;font-size:11px;line-height:1.35;flex:1}.libro-pie{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:10px;color:#6b7392;margin-top:2px}.libro-pie span{margin-right:auto}.libro-btn{background:#2138D3;color:#fff;border:0;border-radius:7px;padding:4px 8px;font-weight:700;font-size:11px;cursor:pointer;text-decoration:none}.libro-btn.sec{background:#eef1ff;color:#2138D3}#visorLibro:not(:empty){margin-top:14px}`;
+const LIBRO_CSS = `.biblioteca{margin-top:4px}.biblioteca-cab{font-weight:800;color:#1D2586;font-size:13px;margin:2px 0 6px}.libro-caja{background:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 3px 12px rgba(0,0,0,.12);max-width:720px}.libro-fila{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e6e9f5}.libro-fila:last-child{border-bottom:0}.libro-texto{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.libro-tipo{align-self:flex-start;background:#eef1ff;color:#2138D3;font-size:9px;font-weight:800;border-radius:999px;padding:2px 7px;text-transform:uppercase;letter-spacing:.04em}.libro-texto h4{margin:2px 0 0;color:#1D2586;font-size:13px;line-height:1.25}.libro-resena{margin:0;color:#4a5170;font-size:11px;line-height:1.35}.libro-pag{color:#6b7392;font-size:10px}.libro-acc{display:flex;gap:6px;flex-shrink:0}.libro-btn{background:#2138D3;color:#fff;border:0;border-radius:7px;padding:5px 10px;font-weight:700;font-size:11px;cursor:pointer;text-decoration:none}.libro-btn.sec{background:#eef1ff;color:#2138D3}#visorLibro:not(:empty){margin-top:14px}`;
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: LIBRO_CSS }));
 function cambiarVisor(key, d) {
   const v = VISORES[key];
