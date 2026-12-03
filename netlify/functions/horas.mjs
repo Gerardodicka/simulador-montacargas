@@ -38,6 +38,16 @@ export default async function handler(req) {
   let body; try { body = await req.json(); } catch (e) { return json(400, { ok: false, error: "json_invalido" }); }
   const clave = deps.env().ADMIN_MATRIZ_KEY;
   if (clave && (!body || body.clave !== clave)) return json(401, { ok: false, error: "clave_incorrecta" });
+  // Borrar los registros capturados de un número de empleado (solo administradores)
+  if (typeof body.borrarNum === "string") {
+    const cur = texto(body.borrarNum);
+    if (!cur || !/^\d{1,12}$/.test(cur)) return json(400, { ok: false, error: "numero_invalido" });
+    const mapa = (await store.get(OPS, { type: "json" })) || {};
+    let borrados = 0;
+    for (const k of Object.keys(mapa)) { if (mapa[k].num === cur) { delete mapa[k]; borrados++; } }
+    await store.setJSON(OPS, mapa);
+    return json(200, { ok: true, borrados, total: Object.keys(mapa).length });
+  }
   if (!body || !Array.isArray(body.controles)) return json(400, { ok: false, error: "sin_controles" });
   if (body.controles.length > MAX) return json(413, { ok: false, error: "demasiadas_filas" });
 
