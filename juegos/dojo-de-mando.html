@@ -596,16 +596,16 @@ function place(sc, snap) { const S = SPOTS[sc]; ['ricardo', 'ana'].forEach(k => 
   camTo = new THREE.Vector3(S.cam[0], 1.62, S.cam[2]); camLookTo.set(S.look[0], 1.35, S.look[2]); FP.sc = sc; FP.yaw = 0; FP.pitch = 0; if (snap) { cam.position.copy(camTo); camLook.copy(camLookTo); }
   // Escena de inicio: Ricardo va sentado en el montacargas, no sobre la tarima
   if (sc === 'piso') ricardoEnMontacargas(snap); else quitarOperadorPiso(); }
-// Ricardo sentado en el asiento del montacargas al inicio (mismo modelo y asiento que la escena de la cámara)
+// Escena de inicio: Ricardo de pie en el piso, a un lado del montacargas y a una distancia (no sobre él)
 let OPERADOR_PISO = null;
 function ricardoEnMontacargas(snap) {
   if (!FK || !AV.ricardo) return;
-  FK.g.updateMatrixWorld(true); const seat = FK.g.localToWorld(new THREE.Vector3(0, .45, -1.2));
-  AV.ricardo.to = seat; AV.ricardo.ry = FK.g.rotation.y;
-  if (snap) { AV.ricardo.g.position.copy(seat); AV.ricardo.g.rotation.y = FK.g.rotation.y; }
-  loadOperarioModel();
-  const esperarModelo = (t0) => { if (CUR_SC !== 'piso') return; if (GLTF_AVATAR.ok) { if (!OPERADOR_PISO) { OPERADOR_PISO = montarOperadorSentado(); if (OPERADOR_PISO) AV.ricardo.g.visible = false; } return; } if (Date.now() - t0 < 20000) setTimeout(() => esperarModelo(t0), 300); };
-  esperarModelo(Date.now());
+  FK.g.updateMatrixWorld(true);
+  const puesto = FK.g.localToWorld(new THREE.Vector3(-1.9, 0, -0.4));
+  puesto.y = 0;
+  AV.ricardo.to = puesto; AV.ricardo.ry = FK.g.rotation.y + Math.PI / 2;
+  if (snap) { AV.ricardo.g.position.copy(puesto); AV.ricardo.g.rotation.y = AV.ricardo.ry; }
+  AV.ricardo.g.visible = true;
 }
 function quitarOperadorPiso() { if (OPERADOR_PISO) { OPERADOR_PISO.parent && OPERADOR_PISO.parent.remove(OPERADOR_PISO); OPERADOR_PISO = null; } if (AV.ricardo) AV.ricardo.g.visible = true; }
 function setPose(k, p) { if (AV[k]) AV[k].pose = p; }
