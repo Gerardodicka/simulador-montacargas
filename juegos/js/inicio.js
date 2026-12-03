@@ -1,6 +1,7 @@
 /* DICKA · botón fijo para regresar al portal desde cualquier juego */
 (function () {
   if (window.__dickaInicio) return; window.__dickaInicio = 1;
+  if (window.self !== window.top) return;   // dentro de otra página (p. ej. el tablero en el Dojo) no se muestra el botón de inicio
   function ir() {
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { }
     try { if (parent !== window) { parent.postMessage({ type: 'dicka-close' }, '*'); return; } } catch (e) { }

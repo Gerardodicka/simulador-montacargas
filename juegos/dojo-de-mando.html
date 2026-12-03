@@ -292,7 +292,7 @@ function initScene() { const st = $('stage'); renderer = new THREE.WebGLRenderer
   [-6, 8].forEach(x => { for (let z = -12; z <= 6.1; z += 2.8) [-.6, .6].forEach(dx => B(.1, 7, .11, RM.up, x + dx, 3.5, z)); for (let l = 0; l < 4; l++) { const y = .3 + l * 1.7; [-.6, .6].forEach(dx => B(.1, .14, 18.6, RM.beam, x + dx, y, -3));
       for (let z = -11; z < 6; z += 1.4) if (Math.random() < .82) { const pl = makePallet(1.0, 1.2); pl.position.set(x, y + .07, z); pl.rotation.y = Math.PI / 2; scene.add(pl); const h = .9 + Math.random() * .4; B(.95, h, 1.1, loads[(l + Math.round(z)) % 3 < 0 ? 0 : (l + Math.round(z)) % 3], x, y + .21 + h / 2, z); } }
     for (let z = -12; z <= 6.1; z += 2.8) [-.6, .6].forEach(dx => B(.24, .5, .22, M(0xf2c200), x + dx, .25, z)); });   // protectores amarillos de pata
-  { const f = buildRaymondForklift(scene, { x: 0, y: 0, z: 0 }, { y: 0 }); /* Raymond del simulador (juegos/comun/montacargas-raymond.js), en origen para medir la horquilla */ const caja = new THREE.Box3().setFromObject(f); const load = new THREE.Group(); { const pl = makePallet(1.0, 1.2); load.add(pl); const bx = new THREE.Mesh(new THREE.BoxGeometry(.95, .9, 1.1), unitLoadMat(1)); bx.position.y = .6; load.add(bx); } load.position.set(0, .1, caja.max.z - .75); f.add(load); f.position.set(-2.4, 0, -2.2); f.rotation.y = .6; f.traverse(o => o.castShadow = true); scene.add(f); window.FK = { g: f, load, home: { p: f.position.clone(), r: f.rotation.y } }; }   // montacargas de Ricardo
+  { const f = buildRaymondForklift(scene, { x: 0, y: 0, z: 0 }, { y: 0 }); /* Raymond del simulador (juegos/comun/montacargas-raymond.js), en origen para medir la horquilla */ const caja = new THREE.Box3().setFromObject(f); const load = new THREE.Group(); { const pl = makePallet(1.0, 1.2); load.add(pl); const bx = new THREE.Mesh(new THREE.BoxGeometry(.95, .9, 1.1), unitLoadMat(1)); bx.position.y = .6; load.add(bx); } const lift = f.userData.lift || f; load.position.set(0, .1, caja.max.z - .75); lift.add(load); f.position.set(-3.25, 0, -3.44); f.rotation.y = .6; f.traverse(o => o.castShadow = true); scene.add(f); window.FK = { g: f, load: lift, home: { p: f.position.clone(), r: f.rotation.y } }; }   // montacargas de Ricardo
   // oficina de turno (al fondo): muros, escritorio, pizarrón de indicadores
   buildOficinaDojo(scene);   // oficina de turno con detalle (juegos/comun/oficina-dojo.js)
   if (typeof buildEscenariosDojo === 'function') buildEscenariosDojo(scene);   // sala de juntas, andén y comedor (juegos/comun/escenarios-dojo.js)
@@ -554,31 +554,63 @@ function poseReal(a, dt, t) { if (a.cineWalk) { a.w = (a.w || 0) + dt * 7; try {
 let CINE = null;
 const CINE_LINES = [[0, 'Anoche, once cuarenta y siete. Cámara cuatro, pasillo tres.', '📹 Anoche · 23:47 · Cámara 4, pasillo 3'],
   [3.2, 'Ricardo maneja el montacargas sin cinturón… y con la carga elevada en tránsito.', '⚠️ Ricardo maneja SIN cinturón y con la carga ELEVADA en tránsito'],
-  [7.6, 'Ana cruza el pasillo. La carga pasa a menos de un metro de ella.', '😨 Ana cruza el pasillo: la carga pasa a menos de 1 m'],
-  [11.6, 'Nadie lo reportó… hasta hoy. Tú tienes el video. Ve a hablar con Ricardo.', '📱 Nadie lo reportó… hasta hoy. Tú tienes el video.']];
+  [10.9, 'Ana espera a que el montacargas pase y luego cruza el pasillo.', '🚶 Ana espera a que pase el montacargas y cruza'],
+  [14.8, 'Nadie lo reportó… hasta hoy. Tú tienes el video. Ve a hablar con Ricardo.', '📱 Nadie lo reportó… hasta hoy. Tú tienes el video.']];
+/* Operador sentado en el montacargas: mismo modelo y pose de conducción del simulador (GLTF_SEAT, pose "sit") */
+let OPERADOR_CINE = null;
+/* Espera a que el modelo del operador esté listo (puede estar cargando desde el inicio) y monta al operador; si la escena termina antes, no hace nada */
+function esperarOperario(cb, escena, t0 = Date.now()) { if (!CINE || CINE !== escena) return; if (GLTF_AVATAR.ok) return cb(); if (Date.now() - t0 > 60000) return; setTimeout(() => esperarOperario(cb, escena, t0), 300); }
+function montarOperadorSentado() {
+  if (!FK || !GLTF_AVATAR.ok || !GLTF_AVATAR.clips.sit) return null;
+  const av = makeGLTFAvatar(false); gltfPlay(av, 'sit', 0); av.mixer.update(0.05); Object.values(av.acts || {}).forEach(a => { a.paused = true; });
+  const op = new THREE.Group(); op.name = 'operadorCine'; op.add(av.obj); op.position.set(0, .62, GLTF_SEAT.z);
+  /* Asiento de montacargas: cojín bajo la cadera y respaldo detrás (van dentro del grupo del operador) */
+  const asientoMat = new THREE.MeshStandardMaterial({ color: 0x1d1f24, roughness: .8 });
+  const cojin = new THREE.Mesh(new THREE.BoxGeometry(.5, .12, .5), asientoMat); cojin.position.set(0, .46, .25); cojin.castShadow = true; op.add(cojin);
+  const respaldo = new THREE.Mesh(new THREE.BoxGeometry(.5, .55, .08), asientoMat); respaldo.position.set(0, .75, .02); respaldo.castShadow = true; op.add(respaldo);
+  FK.g.add(op); return op;
+}
 function playIncident(done) { const st = $('stage'), ov = document.createElement('div'); ov.className = 'cine tv'; ov.innerHTML = '<div class="rec"><i></i>REC · CÁM 04 · PASILLO 3 · 23:47:12</div><div class="cc" id="cineCC"></div><button class="skip" id="cineSkip">Saltar ▶</button>'; st.append(ov); st.classList.add('cctv');
   document.querySelectorAll('.who,.place').forEach(e => e.style.visibility = 'hidden'); $('talk').innerHTML = '<div class="guide">🎬 <span><b>Lo que pasó anoche.</b> Mira el video de seguridad antes de hablar con Ricardo.</span></div>';
-  CINE = { t: 0, said: -1, done, ov }; if (FK) { FK.g.rotation.y = 0; FK.load.position.y = 2.3; } camTo = new THREE.Vector3(6.5, 6.2, 9); camLookTo.set(1, .6, -3); cam.position.copy(camTo); camLook.copy(camLookTo);
+  quitarOperadorPiso(); CINE = { t: 0, said: -1, done, ov }; if (FK) { FK.g.rotation.y = 0; FK.load.position.y = .25; } loadOperarioModel(); esperarOperario(() => { OPERADOR_CINE = montarOperadorSentado(); if (OPERADOR_CINE && AV.ricardo) AV.ricardo.g.visible = false; }, CINE); camTo = new THREE.Vector3(6.5, 6.2, 9); camLookTo.set(1, .6, -3); cam.position.copy(camTo); camLook.copy(camLookTo);
   $('cineSkip').onclick = () => endIncident(); }
 function cineUpdate(dt) { const C = CINE; C.t += dt; const t = C.t;
   const fz = -16 + t * 1.75, fx = .9; if (FK) FK.g.position.set(fx, 0, fz);   // el montacargas avanza por el pasillo con la carga arriba
   if (AV.ricardo) { /* Ricardo va sentado en el asiento del montacargas (sigue al equipo) */ const seat = FK ? FK.g.localToWorld(new THREE.Vector3(0, .45, -1.2)) : new THREE.Vector3(fx, .32, fz - .75); AV.ricardo.to = seat; AV.ricardo.ry = FK ? FK.g.rotation.y : 0; AV.ricardo.cineRide = true; AV.ricardo.sit = !!FK; }
-  if (AV.ana) { const a = AV.ana; if (t < 7) { a.to = new THREE.Vector3(5.5, 0, 1.2); a.ry = -Math.PI / 2; a.cineWalk = false; } else if (t < 9.6) { const k = (t - 7) / 2.6; a.to = new THREE.Vector3(5.5 - k * 3.8, 0, 1.2); a.ry = -Math.PI / 2; a.cineWalk = true; } else { a.to = new THREE.Vector3(2.4, 0, 1.6); a.ry = -Math.PI / 2 - .5; a.cineWalk = false; a.pose = 'down'; } }
+  if (AV.ana) { const a = AV.ana; if (t < 10.9) { a.to = new THREE.Vector3(5.5, 0, 1.2); a.ry = -Math.PI / 2; a.cineWalk = false; } else if (t < 13.5) { const k = (t - 10.9) / 2.6; a.to = new THREE.Vector3(5.5 - k * 3.8, 0, 1.2); a.ry = -Math.PI / 2; a.cineWalk = true; } else { a.to = new THREE.Vector3(2.4, 0, 1.6); a.ry = -Math.PI / 2 - .5; a.cineWalk = false; a.pose = 'down'; } }
   camLookTo.set(fx * .6 + 1, .8, Math.min(fz + 2, 3));
   /* La narración va en orden y cada frase se termina antes de empezar la siguiente (no se corta a mitad de frase) */
   if (!C.busy && C.said + 1 < CINE_LINES.length && t >= CINE_LINES[C.said + 1][0]) { const i = ++C.said, me = C; C.busy = true; const cc = $('cineCC'); if (cc) cc.textContent = CINE_LINES[i][2];
     sayLines([['narr', CINE_LINES[i][1]]], () => { if (CINE === me) me.busy = false; }); }
   /* El video termina cuando ya se dijo todo (con un margen); si la voz no avisa, cierra a los 90 s */
   if ((t > 16.5 && !C.busy && C.said >= CINE_LINES.length - 1) || t > 90) endIncident(); }
-function endIncident() { if (!CINE) return; const d = CINE.done; CINE.ov.remove(); CINE = null; $('stage').classList.remove('cctv'); if (window.speechSynthesis) speechSynthesis.cancel();
-  if (FK) { FK.g.position.copy(FK.home.p); FK.g.rotation.y = FK.home.r; FK.load.position.y = .1; } Object.values(AV).forEach(a => { a.cineRide = false; a.cineWalk = false; a.sit = false; });
+function endIncident() { if (!CINE) return; const d = CINE.done; if (OPERADOR_CINE) { OPERADOR_CINE.parent && OPERADOR_CINE.parent.remove(OPERADOR_CINE); OPERADOR_CINE = null; } if (AV.ricardo) AV.ricardo.g.visible = true; CINE.ov.remove(); CINE = null; $('stage').classList.remove('cctv'); if (window.speechSynthesis) speechSynthesis.cancel();
+  if (FK) { FK.g.position.copy(FK.home.p); FK.g.rotation.y = FK.home.r; FK.load.position.y = 0; } Object.values(AV).forEach(a => { a.cineRide = false; a.cineWalk = false; a.sit = false; });
   document.querySelectorAll('.who,.place').forEach(e => e.style.visibility = ''); const st = $('stage'); st.classList.add('fade'); setTimeout(() => { place('piso', true); setPose('ricardo', 'open'); setPose('ana', 'neutral'); st.classList.remove('fade'); $('place').textContent = '📍 Hoy · 02:40 · Piso de operación · Turno nocturno'; d && d(); }, 450); }
 let CUR_SC = 'piso'; const SEEN_SC = {};
 const SCENE_DESC = { piso: 'Ahora estás en el piso de operación, en el turno nocturno. Frente a ti está Ricardo, con su chaleco de seguridad; a la derecha, Ana, la auxiliar, que se mantiene callada. Al fondo se ven los racks y el montacargas que manejaba anoche. Arriba ves tus indicadores: confianza, claridad, ejecución, clima y cumplimiento.',
   oficina: 'Ahora están en la oficina de turno, a solas. En la pared está el tablero del turno nocturno: productividad ciento doce por ciento, pero dos incidentes. Ricardo está frente a ti; detrás hay un escritorio con una computadora.' };
 function goScene(sc) { if (sc === CUR_SC) return; CUR_SC = sc; const st = $('stage'); st.classList.add('fade'); setTimeout(() => { place(sc, true); st.classList.remove('fade'); }, 450); }   // cambio de lugar: fundido y personajes ya colocados
 function place(sc, snap) { const S = SPOTS[sc]; ['ricardo', 'ana'].forEach(k => { const p = S[k]; AV[k].to = new THREE.Vector3(p[0], p[1], p[2]); AV[k].ry = p[3]; if (snap) { AV[k].g.position.copy(AV[k].to); AV[k].g.rotation.y = p[3]; } });
-  camTo = new THREE.Vector3(S.cam[0], 1.62, S.cam[2]); camLookTo.set(S.look[0], 1.35, S.look[2]); FP.sc = sc; FP.yaw = 0; FP.pitch = 0; if (snap) { cam.position.copy(camTo); camLook.copy(camLookTo); } }
+  camTo = new THREE.Vector3(S.cam[0], 1.62, S.cam[2]); camLookTo.set(S.look[0], 1.35, S.look[2]); FP.sc = sc; FP.yaw = 0; FP.pitch = 0; if (snap) { cam.position.copy(camTo); camLook.copy(camLookTo); }
+  // Escena de inicio: Ricardo va sentado en el montacargas, no sobre la tarima
+  if (sc === 'piso') ricardoEnMontacargas(snap); else quitarOperadorPiso(); }
+// Escena de inicio: Ricardo de pie en el piso, a un lado del montacargas y a una distancia (no sobre él)
+let OPERADOR_PISO = null;
+function ricardoEnMontacargas(snap) {
+  if (!FK || !AV.ricardo) return;
+  FK.g.updateMatrixWorld(true);
+  // Cerca de la cámara del jugador para poder hablar con él (sin quedar sobre la carga)
+  const puesto = new THREE.Vector3(0.0, 0, 0.4);
+  AV.ricardo.to = puesto; AV.ricardo.ry = 0.5;
+  if (snap) { AV.ricardo.g.position.copy(puesto); AV.ricardo.g.rotation.y = AV.ricardo.ry; }
+  AV.ricardo.g.visible = true;
+  // Ricardo con el modelo 3D de operario (no con bloques): se cambia cuando el modelo esté listo
+  loadOperarioModel();
+  const cambiarModelo = (t0) => { if (CUR_SC !== 'piso') return; if (GLTF_AVATAR.ok) { if (!AV.ricardo.av) { const op = makeStandingOperator(false); if (op) swapAvatar('ricardo', op); } return; } if (Date.now() - t0 < 20000) setTimeout(() => cambiarModelo(t0), 300); };
+  cambiarModelo(Date.now());
+}
+function quitarOperadorPiso() { if (OPERADOR_PISO) { OPERADOR_PISO.parent && OPERADOR_PISO.parent.remove(OPERADOR_PISO); OPERADOR_PISO = null; } if (AV.ricardo) AV.ricardo.g.visible = true; }
 function setPose(k, p) { if (AV[k]) AV[k].pose = p; }
 function speak(k) { Object.values(AV).forEach(a => a.talking = false); if (AV[k]) { AV[k].talking = true; AV[k].talkT = 2.6; } }
 // ===== Voz humana de los personajes (síntesis de voz del navegador en español) =====
