@@ -1260,6 +1260,7 @@
 
     <script src="comun/three-libs.js?v=12.2"></script><script src="js/humanos.js"></script>
     <script src="comun/almacen-comun.js?v=14.1"></script>
+    <script src="comun/nave-pbr.js?v=3"></script>
     <script src="comun/avatares.js?v=15.9"></script>
     <script src="escenarios/agave1.js?v=14.6"></script>
     
@@ -1835,14 +1836,17 @@
             { const OH = 3.2, OW = 3.0, open = [-20, -10, 0, 10]; let x0 = -hw;   // muro frontal en tramos: vanos reales (sin muro detrás) para ver la caja del tráiler con profundidad
               open.forEach(ox => { const x1 = ox - OW / 2; walls.push({ g: [x1 - x0, h, 0.5], p: [(x0 + x1) / 2, h / 2, hd] }); walls.push({ g: [OW, h - OH, 0.5], p: [ox, OH + (h - OH) / 2, hd], lintel: true }); x0 = ox + OW / 2; });
               walls.push({ g: [hw - x0, h, 0.5], p: [(x0 + hw) / 2, h / 2, hd] }); }
-            walls.forEach(w => { const t = new THREE.CanvasTexture(wc); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.repeat.set(Math.max(w.g[0], w.g[2]), h / 3);
+            const naveM = typeof naveMuroMat === 'function' ? naveMuroMat() : null;   /* #AAA lámina acanalada PBR con coordenadas de mundo, mugre y escurrimientos (nave-pbr.js) */
+            walls.forEach(w => { if (naveM) { const m = new THREE.Mesh(new THREE.BoxGeometry(...w.g), naveM); m.position.set(...w.p); m.receiveShadow = true; scene.add(m); return; } const t = new THREE.CanvasTexture(wc); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.repeat.set(Math.max(w.g[0], w.g[2]), h / 3);
                 const mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, metalness: 0.25 }); const m = new THREE.Mesh(new THREE.BoxGeometry(...w.g), mat); m.position.set(...w.p); m.receiveShadow = true; scene.add(m);
                 loadRealTex('lamina.jpg', Math.max(w.g[0], w.g[2]) / 2.5, w.g[1] / 2.5, rt => { mat.map = rt; mat.color.setRGB(1.75, 1.75, 1.8); mat.needsUpdate = true; }); });   // lámina acanalada real (≈2.5 m por mosaico)
-            { const poly = new THREE.MeshStandardMaterial({ color: new THREE.Color(0xdfeefa).convertSRGBToLinear(), emissive: new THREE.Color(0xcfe6ff).convertSRGBToLinear(), emissiveIntensity: 0.55, roughness: 0.3 });   // franja de policarbonato (luz natural)
+            { const poly = typeof navePolicarbonatoMat === 'function' ? navePolicarbonatoMat() : new THREE.MeshStandardMaterial({ color: new THREE.Color(0xdfeefa).convertSRGBToLinear(), emissive: new THREE.Color(0xcfe6ff).convertSRGBToLinear(), emissiveIntensity: 0.55, roughness: 0.3 });   // franja de policarbonato (luz natural)
               [[0, -hd + 0.27, 0, WAREHOUSE.w], [0, hd - 0.27, Math.PI, WAREHOUSE.w], [-hw + 0.27, 0, Math.PI / 2, WAREHOUSE.d], [hw - 0.27, 0, -Math.PI / 2, WAREHOUSE.d]].forEach(([x, z, ry, L]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(L - 1, 1.1), poly); m.position.set(x, h - 1.6, z); m.rotation.y = ry; scene.add(m); }); }
             // Zócalo azul marino
-            const baseMat = new THREE.MeshStandardMaterial({ color: BRAND.marino });
-            walls.forEach(w => { if (w.lintel) return; const g = w.g.slice(); g[1] = 1.2; const m = new THREE.Mesh(new THREE.BoxGeometry(g[0] + 0.05, 1.2, g[2] + 0.05), baseMat); m.position.set(w.p[0], 0.6, w.p[2]); scene.add(m); });
+            const baseMat = typeof naveZocloMat === 'function' ? naveZocloMat() : new THREE.MeshStandardMaterial({ color: BRAND.marino });   // #AAA block pintado con juntas, raspones y mugre
+            walls.forEach(w => { if (w.lintel) return; const g = w.g.slice(); g[1] = 1.2; const m = new THREE.Mesh(new THREE.BoxGeometry(g[0] + 0.05, 1.2, g[2] + 0.05), baseMat); m.position.set(w.p[0], 0.6, w.p[2]); scene.add(m);
+                if (typeof naveLaminaGalv === 'function') { const f = new THREE.Mesh(new THREE.BoxGeometry(g[0] + 0.13, 0.12, g[2] + 0.13), naveLaminaGalv()); f.position.set(w.p[0], 1.2, w.p[2]); scene.add(f); } });   // tapajunta galvanizado sobre el zoclo
+            if (typeof naveRemates === 'function') naveRemates(scene, WAREHOUSE.w, WAREHOUSE.d, h);   // #AAA esquineros y tapajuntas de la franja de policarbonato
             // Techo con vigas
             const rc = document.createElement('canvas'); rc.width = 64; rc.height = 256; { const g = rc.getContext('2d'); for (let x = 0; x < 64; x += 16) { const gr = g.createLinearGradient(x, 0, x + 16, 0); gr.addColorStop(0, '#9aa3b2'); gr.addColorStop(0.5, '#6f7889'); gr.addColorStop(1, '#a7afbd'); g.fillStyle = gr; g.fillRect(x, 0, 16, 256); } g.fillStyle = 'rgba(30,35,45,.45)'; g.fillRect(0, 254, 64, 2); }   // lámina de techo (losacero) acanalada
             const rt = new THREE.CanvasTexture(rc); rt.encoding = THREE.sRGBEncoding; rt.wrapS = rt.wrapT = THREE.RepeatWrapping; rt.repeat.set(WAREHOUSE.w / 1.0, WAREHOUSE.d / 4); rt.anisotropy = 4;
@@ -1851,9 +1855,11 @@
               for (let z = -hd + 12; z < hd - 8; z += 22) { const sk = new THREE.Mesh(new THREE.PlaneGeometry(WAREHOUSE.w - 8, 1.6), sky); sk.rotation.x = Math.PI / 2; sk.position.set(0, h - 0.02, z); scene.add(sk); }   // tragaluces de policarbonato
               for (let x = -hw + 8; x < hw - 4; x += 10) for (let z = -hd + 8; z < hd - 4; z += 10) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 0.22, 16, 1, true), lampM); l.position.set(x, h - 0.8, z); scene.add(l); const c = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.8, 0.02), lampM); c.position.set(x, h - 0.4, z); scene.add(c); } }   // luminarias LED high-bay
             roof.rotation.x = Math.PI / 2; roof.position.y = h; roof.name = 'roof'; window.roofMesh = roof; scene.add(roof);
+            const rng15 = (a, b, st) => { const r = []; for (let v = a; v < b; v += st) r.push(v); return r; };
+            const techoAAA = typeof naveTechoAAA === 'function' && naveTechoAAA(roof, { W: WAREHOUSE.w, D: WAREHOUSE.d, h, trussZ: rng15(-hd + 7.5, hd, 15), trayX: rng15(-hw + 8, hw - 4, 10), skyZ: rng15(-hd + 12, hd - 8, 22) });   /* #AAA losacero con relieve, armaduras, largueros, rociadores y charolas (se ocultan con el techo en vista aérea) */
             const beamMat = new THREE.MeshStandardMaterial({ color: BRAND.azul });
-            for (let z = -hd + 7.5; z < hd; z += 15) { const b = new THREE.Mesh(new THREE.BoxGeometry(WAREHOUSE.w, 0.6, 0.4), beamMat); b.position.set(0, h - 0.3, z); scene.add(b); }
-            for (let x = -hw + 10; x < hw; x += 20) { if (Math.abs(x) < OFF.hw + 0.5 || (x > CHARGE_ANNEX.x0 - .5 && x < CHARGE_ANNEX.x1 + .5)) continue; const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, h, 0.5), beamMat); c.position.set(x, h / 2, -hd + 0.6); scene.add(c); }
+            if (!techoAAA) for (let z = -hd + 7.5; z < hd; z += 15) { const b = new THREE.Mesh(new THREE.BoxGeometry(WAREHOUSE.w, 0.6, 0.4), beamMat); b.position.set(0, h - 0.3, z); scene.add(b); }
+            for (let x = -hw + 10; x < hw; x += 20) { if (Math.abs(x) < OFF.hw + 0.5 || (x > CHARGE_ANNEX.x0 - .5 && x < CHARGE_ANNEX.x1 + .5)) continue; if (typeof naveColumna === 'function') { naveColumna(scene, x, -hd + 0.6, h, true); continue; } const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, h, 0.5), beamMat); c.position.set(x, h / 2, -hd + 0.6); scene.add(c); }
 
             // Letrero grande DICKA en pared de fondo
             const logoTex = new THREE.TextureLoader().load(LOGO_DATA); logoTex.anisotropy = 4;
@@ -1921,10 +1927,10 @@
               lane(-xl, z0, -xl, z1); lane(xl, z0, xl, z1); lane(-xl + 0.6, zr, -hwW + 20, zr); lane(xl - 0.6, zr, hwW - 20, zr); }
             // Zona peatonal verde al frente
             paintLine(-29, 40.5, 29, 40.5, 0xf5c400, 0.1); paintLine(-29, 43.5, 29, 43.5, 0xf5c400, 0.1);   // pasillo peatonal frente a andenes: franjas amarillas (NOM-001/026-STPS)
-            paintLabel('PASILLO PEATONAL', 0, 42, 1.6, '#f5c400', 0, 10);
+            paintLabel('PASILLO PEATONAL', 0, 42, 1.6, '#f5c400', Math.PI, 10);
             // Zona de destino (staging) amarilla
             dropZone = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshStandardMaterial({ color: 0xf5c400, emissive: 0x665000, roughness: 1, transparent: true, opacity: 0.85 }));
-            dropZone.rotation.x = -Math.PI / 2; dropZone.position.set(-20, 0.013, 26); scene.add(dropZone);
+            dropZone.rotation.x = -Math.PI / 2; dropZone.position.set(-20, 0.013, 26); scene.add(dropZone); if (typeof navePintarZona === 'function') navePintarZona(dropZone);
             paintLabel('STAGING', -20, 26, 2.5, '#011131');
             // Extintor y estación de carga
             const charger = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.6, 0.6), new THREE.MeshStandardMaterial({ color: BRAND.gris }));

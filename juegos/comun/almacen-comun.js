@@ -248,10 +248,12 @@ function buildFloor() {
             const floor = new THREE.Mesh(new THREE.PlaneGeometry(WAREHOUSE.w, WAREHOUSE.d),
                 new THREE.MeshStandardMaterial({ map: concreteTex(), roughness: 0.6, metalness: 0.08 }));
             floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-            loadRealTex('piso.jpg', WAREHOUSE.w / 4, WAREHOUSE.d / 4, t => { floor.material.map = t; floor.material.color.setRGB(1.15, 1.15, 1.15); floor.material.needsUpdate = true; });   // concreto real (≈4 m por mosaico)
+            const pbr = typeof navePisoPBR === 'function' && navePisoPBR(floor, WAREHOUSE.w, WAREHOUSE.d, 'generico');   /* #AAA concreto pulido: macro-textura (huellas, aceite, polvo), juntas nítidas y rugosidad variable (nave-pbr.js) */
+            loadRealTex('piso.jpg', WAREHOUSE.w / 4, WAREHOUSE.d / 4, t => { floor.material.map = t; if (!pbr) floor.material.color.setRGB(1.15, 1.15, 1.15); floor.material.needsUpdate = true; });   // concreto real (≈4 m por mosaico)
             loadRealTex('piso_rough.jpg', WAREHOUSE.w / 4, WAREHOUSE.d / 4, t => { floor.material.roughnessMap = t; floor.material.roughness = 0.9; floor.material.needsUpdate = true; });
             loadRealTex('piso_normal.jpg', WAREHOUSE.w / 4, WAREHOUSE.d / 4, t => { floor.material.normalMap = t; floor.material.normalScale.set(0.35, 0.35); floor.material.needsUpdate = true; });   /* #194 relieve del concreto (ambientCG Concrete048, CC0) */
 
+            if (pbr) return;   // las juntas las dibuja el sombreador del piso (sin líneas de 1 px)
             // Juntas de losas
             const jointMat = new THREE.LineBasicMaterial({ color: 0x777777 });
             for (let x = -WAREHOUSE.w / 2; x <= WAREHOUSE.w / 2; x += 6) {
@@ -266,7 +268,9 @@ function buildFloor() {
 
 function paintLine(x1, z1, x2, z2, color = 0xf5c400, width = 0.12) {
             const len = Math.hypot(x2 - x1, z2 - z1);
-            const m = new THREE.Mesh(new THREE.PlaneGeometry(width, len), new THREE.MeshStandardMaterial({ color, roughness: 1 }));
+            const geo = new THREE.PlaneGeometry(width, len); let mat;
+            if (typeof navePinturaMat === 'function') { mat = navePinturaMat(color); naveUvPintura(geo, width, len); } else mat = new THREE.MeshStandardMaterial({ color, roughness: 1 });   // #AAA pintura con desgaste
+            const m = new THREE.Mesh(geo, mat);
             m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(x2 - x1, z2 - z1);
             m.position.set((x1 + x2) / 2, 0.015, (z1 + z2) / 2); scene.add(m);
         }
@@ -275,10 +279,11 @@ function paintLabel(text, x, z, size = 3, color = '#ffffff', rotY = 0, maxW = si
             // Rotulado de piso: el texto se ajusta al ancho (antes se cortaba "PASILLO n") y el plano toma la proporción real del texto
             const c = document.createElement('canvas'); c.height = 256; const g = c.getContext('2d'); let fs = 170; g.font = `900 ${fs}px Arial Black, Arial`; const tw = g.measureText(text).width;
             c.width = Math.min(2048, Math.ceil(tw + 80)); if (tw + 80 > 2048) fs = Math.floor(fs * 1968 / tw); g.font = `900 ${fs}px Arial Black, Arial`; g.textAlign = 'center'; g.textBaseline = 'middle';
-            g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = color === '#011131' ? 'rgba(255,255,255,.6)' : 'rgba(1,17,49,.85)'; g.strokeText(text, c.width / 2, 132);   // contorno oscuro: legible sobre piso claro g.fillStyle = color; g.fillText(text, c.width / 2, 132);
+            g.lineJoin = 'round'; g.lineWidth = typeof naveRotuloMat === 'function' ? 30 : 12; g.strokeStyle = color === '#011131' ? 'rgba(255,255,255,.6)' : typeof naveRotuloMat === 'function' ? 'rgba(1,10,30,.92)' : 'rgba(1,17,49,.85)'; g.strokeText(text, c.width / 2, 132);   // contorno oscuro: legible sobre piso claro
+            g.fillStyle = color; g.fillText(text, c.width / 2, 132); if (typeof naveDesgasteRotulo === 'function') naveDesgasteRotulo(c);   // #AAA relleno de la pintura (antes quedaba dentro del comentario) + desgaste por tránsito
             const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
             let pw = size * c.width / 256, ph = size; if (pw > maxW) { ph *= maxW / pw; pw = maxW; }   // no rebasa el ancho disponible (pasillo)
-            const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.renderOrder = 2;
+            const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), typeof naveRotuloMat === 'function' ? naveRotuloMat(t) : new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.renderOrder = 2;
             m.rotation.x = -Math.PI / 2; m.rotation.z = rotY; m.position.set(x, 0.02, z); scene.add(m);
         }
 
@@ -333,7 +338,7 @@ function addSign(type, x, y, z, rotY, size = 1) {
 function buildWarehouseProps() { const hw = WAREHOUSE.w / 2, hd = WAREHOUSE.d / 2, h = WAREHOUSE.h; const C = x => new THREE.Color(x).convertSRGBToLinear(); const grp = new THREE.Group(); grp.name = 'props';
             const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: C(c), roughness: .6, metalness: .2 }, o || {})); const steel = M(0x2b3a66, { metalness: .5, roughness: .45 }), yel = M(0xf5c400, { roughness: .5 }), duct = M(0xc9ced6, { metalness: .7, roughness: .3 }), dk = M(0x30343b);
             const add = (geo, mat, x, y, z, ry) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (ry) m.rotation.y = ry; m.castShadow = false; m.receiveShadow = true; grp.add(m); return m; };   /* sin sombra proyectada: ahorra el pase de sombras */
-            for (let z = -hd + 10; z < hd - 6; z += 10) [-1, 1].forEach(sd => { const x = sd * (hw - 0.45); add(new THREE.BoxGeometry(0.32, h, 0.32), steel, x, h / 2, z); add(new THREE.BoxGeometry(0.42, 0.04, 0.42), dk, x, 0.02, z); add(new THREE.BoxGeometry(0.46, 0.9, 0.46), yel, x, 0.45, z); });   // columnas perimetrales con protector
+            for (let z = -hd + 10; z < hd - 6; z += 10) [-1, 1].forEach(sd => { const x = sd * (hw - 0.45); if (typeof naveColumna === 'function') { naveColumna(grp, x, z, h, false); return; } add(new THREE.BoxGeometry(0.32, h, 0.32), steel, x, h / 2, z); add(new THREE.BoxGeometry(0.42, 0.04, 0.42), dk, x, 0.02, z); add(new THREE.BoxGeometry(0.46, 0.9, 0.46), yel, x, 0.45, z); });   // columnas perimetrales con protector
             [-12, 12].forEach(x => { const d = add(new THREE.CylinderGeometry(0.42, 0.42, WAREHOUSE.d - 6, 20, 1, true), duct, x, h - 1.3, 0); d.rotation.x = Math.PI / 2; for (let z = -hd + 6; z < hd - 4; z += 6) { add(new THREE.BoxGeometry(0.03, 0.9, 0.03), dk, x, h - 0.45, z); const v = add(new THREE.CylinderGeometry(0.18, 0.3, 0.25, 14), duct, x, h - 1.85, z); } });   // ductos de inyección de aire con difusores
             const wood = new THREE.MeshStandardMaterial({ map: woodTex(), roughness: .9 }); [[-26, -43.2, 9], [-24.6, -43.2, 6], [-26, -41.8, 4]].forEach(([x, z, n]) => { for (let k = 0; k < n; k++) add(palletGeometry(), wood, x, 0.072 + k * 0.146, z, (k % 2) * 0.02); });   // tarimas vacías estibadas
             [[-21, 0x1e6fd8, 'PAPEL'], [-19.8, 0x2e9e5b, 'PLÁSTICO'], [-18.6, 0x8a8f99, 'BASURA'], [-17.4, 0xc8102e, 'RPBI']].forEach(([x, col, t]) => { add(new THREE.BoxGeometry(1.0, 1.1, 0.8), M(col, { roughness: .5 }), x, 0.55, -43.8); const l = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.22), new THREE.MeshBasicMaterial({ map: makeTextTexture([{ text: t, size: 70, color: '#fff' }], { w: 320, h: 90, bg: '#011131' }) })); l.position.set(x, 0.85, -43.39); grp.add(l); });   // contenedores de separación de residuos
@@ -1675,11 +1680,11 @@ function makeBeacon() {
             beacon.position.y = 15; scene.add(beacon);
             slotMarker = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.2, 1.3), new THREE.MeshBasicMaterial({ color: 0x2e9e5b, transparent: true, opacity: 0.35 })); slotMarker.visible = false; scene.add(slotMarker);
             // Zona RECEPCIÓN
-            const rz = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshStandardMaterial({ color: 0x2e9e5b, emissive: 0x0a3d1c, transparent: true, opacity: 0.85 })); rz.rotation.x = -Math.PI / 2; const RP = (typeof window !== 'undefined' && window.RECEP_POS) || { x: -8, z: 20 }; rz.position.set(RP.x, 0.013, RP.z); scene.add(rz); paintLabel('RECEPCIÓN', RP.x, RP.z, 2.2, '#ffffff');
+            const rz = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshStandardMaterial({ color: 0x2e9e5b, emissive: 0x0a3d1c, transparent: true, opacity: 0.85 })); rz.rotation.x = -Math.PI / 2; const RP = (typeof window !== 'undefined' && window.RECEP_POS) || { x: -8, z: 20 }; rz.position.set(RP.x, 0.013, RP.z); scene.add(rz); if (typeof navePintarZona === 'function') navePintarZona(rz); paintLabel('RECEPCIÓN', RP.x, RP.z, 2.2, '#ffffff');
             // Zona de estacionamiento (baterías)
-            const pz = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 4.5), new THREE.MeshStandardMaterial({ color: 0x2138D3, emissive: 0x0a1560, transparent: true, opacity: 0.85 })); pz.rotation.x = -Math.PI / 2; pz.position.set(22.5, 0.013, 40.5); scene.add(pz); paintLabel('ESTACIONAR', 22.5, 40.5, 2, '#ffffff');
+            const pz = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 4.5), new THREE.MeshStandardMaterial({ color: 0x2138D3, emissive: 0x0a1560, transparent: true, opacity: 0.85 })); pz.rotation.x = -Math.PI / 2; pz.position.set(22.5, 0.013, 40.5); scene.add(pz); if (typeof navePintarZona === 'function') navePintarZona(pz); paintLabel('ESTACIONAR', 22.5, 40.5, 2, '#ffffff', Math.PI);
             // Línea de ALTO antes del paso peatonal
-            paintLine(-6, 39.3, 6, 39.3, 0xffffff, 0.4); paintLabel('ALTO', 0, 38.2, 2.2, '#ffffff');
+            paintLine(-6, 39.3, 6, 39.3, 0xffffff, 0.4); paintLabel('ALTO', 0, 38.2, 2.2, '#ffffff', Math.PI);   // se lee al acercarse a la línea de alto (rumbo a andenes)
             const stop = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.08, 8), new THREE.MeshStandardMaterial({ color: 0xc62828 })); stop.position.set(6.8, 2.2, 39.3); stop.rotation.x = Math.PI / 2; scene.add(stop);
             const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x838383 })); pole.position.set(6.8, 1.1, 39.3); scene.add(pole);
         }
