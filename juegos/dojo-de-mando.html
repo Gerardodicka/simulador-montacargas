@@ -606,6 +606,10 @@ function ricardoEnMontacargas(snap) {
   AV.ricardo.to = puesto; AV.ricardo.ry = FK.g.rotation.y + Math.PI / 2;
   if (snap) { AV.ricardo.g.position.copy(puesto); AV.ricardo.g.rotation.y = AV.ricardo.ry; }
   AV.ricardo.g.visible = true;
+  // Ricardo con el modelo 3D de operario (no con bloques): se cambia cuando el modelo esté listo
+  loadOperarioModel();
+  const cambiarModelo = (t0) => { if (CUR_SC !== 'piso') return; if (GLTF_AVATAR.ok) { if (!AV.ricardo.av) { const op = makeStandingOperator(false); if (op) swapAvatar('ricardo', op); } return; } if (Date.now() - t0 < 20000) setTimeout(() => cambiarModelo(t0), 300); };
+  cambiarModelo(Date.now());
 }
 function quitarOperadorPiso() { if (OPERADOR_PISO) { OPERADOR_PISO.parent && OPERADOR_PISO.parent.remove(OPERADOR_PISO); OPERADOR_PISO = null; } if (AV.ricardo) AV.ricardo.g.visible = true; }
 function setPose(k, p) { if (AV[k]) AV[k].pose = p; }
