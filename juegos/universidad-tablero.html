@@ -267,7 +267,7 @@
     <details style="margin:0 0 12px">
       <summary style="cursor:pointer;font-weight:700;color:#fff">➕ Agregar un colaborador a mano</summary>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:flex-end">
-        <label style="font-size:12px">Nombre del operador<br><input id="hvm-nombre" type="text" placeholder="Nombre completo" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:200px"></label>
+        <label style="font-size:12px">Nombre del operador<br><input id="hvm-nombre" type="text" placeholder="Nombre completo" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:200px"></label><label style="font-size:12px">Número de empleado<br><input id="hvm-num" type="text" inputmode="numeric" placeholder="Ej. 10457" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label>
         <label style="font-size:12px">Ruta<br><select id="hvm-ruta" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:250px"><option>CONTRABALANCEADO CON EXPERIENCIA</option><option>CONTRABALANCEADO SIN EXPERIENCIA</option><option>REACH SIN EXPERIENCIA</option><option>REACH CON EXPERIENCIA</option><option>CLAMP CON EXPERIENCIA</option><option>CLAMP SIN EXPERIENCIA</option></select></label>
         <label style="font-size:12px">CEDIS<br><select id="hvm-cedis" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:170px"><option>AGAVE 1</option><option>AGAVE 3</option><option>APODACA</option><option>CELAYA</option><option>ESCOBEDO</option><option>GUADALAJARA</option><option>MERIDA</option><option>MEZQUITE 1</option><option>MEZQUITE 2</option><option>TEPOTZOTLAN</option><option>TLALNEPANTLA</option><option>TOLUCA</option><option>VILLAHERMOSA</option></select></label>
         <label style="font-size:12px">Práctica · horas reales<br><input id="hvm-realp" type="number" min="0" step="0.5" value="0" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;width:110px"></label>
@@ -277,7 +277,7 @@
         <label style="font-size:12px">Estatus<br><select id="hvm-estatus" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:170px"><option>EN ENTRENAMIENTO</option><option>COMPLETO</option><option>PENDIENTE</option></select></label>
         <button type="button" id="hvm-guardar" style="background:#2e9e5b;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer">Guardar operador</button>
       </div>
-      <p class="sub" style="margin:8px 0 0">El nombre no se guarda: la base solo conserva un código derivado de él, así que volver a capturar el mismo nombre actualiza su registro.</p>
+      <p class="sub" style="margin:8px 0 0">Cada captura queda como un registro nuevo. Con el número de empleado puedes buscar sus horas acumuladas más abajo.</p>
     </details>
     <p id="hv-msg" class="sub" style="margin:8px 0 12px;min-height:18px"></p>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:12px">
@@ -291,6 +291,11 @@
       <div class="card" style="--c:#2e9e5b"><h3>AVANCE POR RUTA</h3><div id="hv-rutas"></div></div>
       <div class="card" style="--c:#3f51b5"><h3>AVANCE POR CEDIS</h3><div id="hv-cedis"></div></div>
       <div class="card" style="--c:#8a93b3"><h3>ESTATUS GENERAL</h3><div id="hv-estatus"></div></div>
+    </div>
+    <div class="seccion" style="margin-top:14px"><h2>Registros capturados</h2><div id="hv-registros" style="max-height:360px;overflow:auto"></div></div>
+    <div class="seccion" style="margin-top:14px"><h2>Horas acumuladas por número de empleado</h2>
+      <div class="filtros" style="align-items:flex-end"><label>Número de empleado<br><input id="hv-buscar-num" type="text" inputmode="numeric" placeholder="Ej. 10457" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label><button type="button" id="hv-buscar" style="background:#f5c400;color:#1a1a2e;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer">Buscar</button></div>
+      <div id="hv-acumulado" style="margin-top:10px"></div>
     </div>
   </section>
 
@@ -558,7 +563,7 @@
       const j = await fetch(API_HORAS, { cache: 'no-store' }).then(r => r.json());
       horasRequiereClave = j.requiereClave !== false;
       HV = j.operadores || [];
-      hvPintar();
+      hvPintar(); hvRegistrosPintar();
       msg.textContent = HV.length ? 'Base de horas actualizada · ' + HV.length + ' controles guardados.' : 'Aún no hay controles en la base. Carga el primero con Cargar.';
     } catch (e) { msg.textContent = 'No se pudo leer la base de horas (revisa la conexión).'; }
   }
@@ -605,18 +610,43 @@
     await hvGuardar(controles);
   });
   hvCargarServidor();
-  // Captura manual de un colaborador: misma base y misma llave (hash del nombre) que la carga de archivos
+  // Captura manual: un registro por captura, identificado por el número de empleado
+  const HV_TABLA = (filas) => '<table><tr><th>Número</th><th>Nombre</th><th>Ruta</th><th>CEDIS</th><th>Práctica</th><th>Simulador</th><th>Estatus</th><th>Actualizado</th></tr>' + filas.map(r => '<tr><td>' + (r.num || '—') + '</td><td>' + (r.nombre || '—') + '</td><td>' + r.ruta + '</td><td>' + r.cedis + '</td><td>' + r.realP + ' de ' + r.metaP + ' h</td><td>' + r.realS + ' de ' + r.metaS + ' h</td><td>' + r.estatus + '</td><td>' + (r.actualizado ? r.actualizado.slice(0, 10) : '—') + '</td></tr>').join('') + '</table>';
+  function hvRegistrosPintar() {
+    const cont = document.getElementById('hv-registros');
+    const manuales = HV.filter(r => r.num);
+    cont.innerHTML = manuales.length ? HV_TABLA(manuales) : '<p class="sub">Aún no hay registros capturados a mano.</p>';
+  }
+  async function hvBuscarNumero() {
+    const num = document.getElementById('hv-buscar-num').value.trim(); const out = document.getElementById('hv-acumulado');
+    if (!/^\d{1,12}$/.test(num)) { out.innerHTML = '<p class="sub">Escribe un número de empleado válido.</p>'; return; }
+    out.innerHTML = '<p class="sub">Buscando…</p>';
+    try {
+      const j = await fetch(API_HORAS + '?num=' + encodeURIComponent(num), { cache: 'no-store' }).then(r => r.json());
+      if (!j.encontrado) { out.innerHTML = '<p class="sub">No hay horas registradas para el número ' + num + '.</p>'; return; }
+      const a = j.acumulado, pct = (r, m) => (m ? Math.round(r * 100 / m) : 0);
+      const real = a.realP + a.realS, meta = a.metaP + a.metaS;
+      out.innerHTML = '<div class="card" style="--c:#3f51b5"><h3>Número ' + num + ' · ' + j.registros.length + ' registro(s)</h3>'
+        + '<div style="display:flex;gap:18px;flex-wrap:wrap;margin:8px 0"><div><b>' + real + ' h</b> <small>de ' + meta + ' h (' + pct(real, meta) + ' %)</small></div>'
+        + '<div><b>' + a.realP + ' h</b> <small>práctica de ' + a.metaP + ' h (' + pct(a.realP, a.metaP) + ' %)</small></div>'
+        + '<div><b>' + a.realS + ' h</b> <small>simulador de ' + a.metaS + ' h (' + pct(a.realS, a.metaS) + ' %)</small></div></div>'
+        + HV_TABLA(j.registros) + '</div>';
+    } catch (e) { out.innerHTML = '<p class="sub">No se pudo consultar (revisa la conexión).</p>'; }
+  }
+  document.getElementById('hv-buscar').addEventListener('click', hvBuscarNumero);
+  document.getElementById('hv-buscar-num').addEventListener('keydown', e => { if (e.key === 'Enter') hvBuscarNumero(); });
   document.getElementById('hvm-guardar').addEventListener('click', async () => {
     const msg = document.getElementById('hv-msg');
     const v = id => document.getElementById(id).value.trim();
-    const nombre = v('hvm-nombre').toUpperCase();
+    const nro = v('hvm-num'); const nombre = v('hvm-nombre');
     const num = id => { const n = Number(document.getElementById(id).value); return Number.isFinite(n) && n >= 0 ? n : NaN; };
     const vals = { metaP: num('hvm-metap'), realP: num('hvm-realp'), metaS: num('hvm-metas'), realS: num('hvm-reals') };
     if (!nombre) { msg.textContent = 'Escribe el nombre del operador.'; return; }
+    if (!/^\d{1,12}$/.test(nro)) { msg.textContent = 'Escribe el número de empleado (solo dígitos).'; return; }
     if (Object.values(vals).some(x => Number.isNaN(x))) { msg.textContent = 'Las horas deben ser números mayores o iguales a 0.'; return; }
-    const control = Object.assign({ k: await hvSha(nombre), ruta: v('hvm-ruta') || 'SIN RUTA', cedis: v('hvm-cedis') || 'SIN CEDIS', estatus: document.getElementById('hvm-estatus').value }, vals);
+    const control = Object.assign({ k: crypto.randomUUID(), num: nro, nombre, origen: 'manual', ruta: v('hvm-ruta') || 'SIN RUTA', cedis: v('hvm-cedis') || 'SIN CEDIS', estatus: document.getElementById('hvm-estatus').value }, vals);
     await hvGuardar([control]);
-    document.getElementById('hvm-nombre').value = '';
+    document.getElementById('hvm-num').value = ''; document.getElementById('hvm-nombre').value = '';
   });
   // ===== Tablero visual de la matriz 2026 (procesa en el navegador; no guarda ni envía datos) =====
   const MX = { filas: null };

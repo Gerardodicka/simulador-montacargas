@@ -30,6 +30,19 @@ await t('controles con valores inválidos se descartan', async () => { fresh();
   const r = await call('POST', { clave: CLAVE, controles: [C({ k: 'corto' }), C({ realP: -5 }), C({ metaS: 'abc' })] }); eq(r.j.agregados, 0); eq(r.j.total, 0); });
 await t('sin ADMIN_MATRIZ_KEY la carga no pide clave', async () => { fresh({}); eq((await call('POST', { controles: [C()] })).status, 200); eq((await call('GET')).j.requiereClave, false); });
 
+await t('cada captura manual queda como registro propio y se suma por número de empleado', async () => { fresh();
+  await call('POST', { clave: CLAVE, controles: [C({ k: 'manual-0001-aaaa', num: '10457', origen: 'manual', realP: 40 })] });
+  await call('POST', { clave: CLAVE, controles: [C({ k: 'manual-0002-bbbb', num: '10457', origen: 'manual', ruta: 'REACH CON EXPERIENCIA', realP: 30, realS: 5 })] });
+  await call('POST', { clave: CLAVE, controles: [C({ k: 'manual-0003-cccc', num: '99999', origen: 'manual', realP: 80 })] });
+  const g = await call('GET'); eq(g.j.total, 3, 'tres registros');
+  const n = await (await handler(new Request(URL0 + '?num=10457'))).json();
+  eq(n.encontrado, true); eq(n.registros.length, 2, 'dos registros del número');
+  eq(n.acumulado, { metaP: 160, realP: 70, metaS: 40, realS: 5 }, 'acumulado'); });
+await t('un número sin registros no encuentra nada', async () => { fresh();
+  const n = await (await handler(new Request(URL0 + '?num=12345'))).json(); eq(n.encontrado, false); eq(n.acumulado.realP, 0); });
+await t('un número de empleado inválido se descarta', async () => { fresh();
+  const r = await call('POST', { clave: CLAVE, controles: [C({ k: 'manual-0004-dddd', num: 'ABC-1' })] }); eq(r.j.agregados, 0); });
+
 const fallos = res.filter(r => !r[0]);
 res.forEach(r => console.log(r[0] ? '✓' : '✗', r[1], r[2] || ''));
 console.log(fallos.length ? `\n${fallos.length} prueba(s) fallaron` : `\nTodas las pruebas pasaron (${res.length})`);
