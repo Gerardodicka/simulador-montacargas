@@ -144,6 +144,10 @@ function buildRaymondForklift(scene, forkPosition, forkRotation) {
     const plateT = makeTextTexture([{ text: 'UNIDAD MC-' + (Object.keys(FORK_SPECS).indexOf(currentModel) + 1).toString().padStart(2, '0'), size: 60, color: '#fff' }], { w: 512, h: 128, bg: '#011131' });
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshBasicMaterial({ map: plateT })); plate.position.set(0, 1.4, -sp.len / 2 - 0.5); plate.rotation.y = Math.PI; forklift.add(plate);
     forklift.userData.base = null; forklift.userData.wheels = null;
+    // Horquillas y carro en un grupo propio ("lift") para que puedan elevarse con la carga
+    const lift = new THREE.Group(); lift.name = 'lift';
+    forklift.children.slice().forEach(c => { if (c.name === 'fork' || c.name === 'carriage') lift.add(c); });
+    forklift.add(lift); forklift.userData.lift = lift;
     mergeStaticMeshes(forklift); forklift.traverse(o => { if (o.isMesh) o.castShadow = o.geometry.attributes.position.count > 200; });
     scene.add(forklift);
     return forklift;
