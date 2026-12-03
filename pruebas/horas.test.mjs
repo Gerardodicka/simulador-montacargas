@@ -43,6 +43,12 @@ await t('un número sin registros no encuentra nada', async () => { fresh();
 await t('un número de empleado inválido se descarta', async () => { fresh();
   const r = await call('POST', { clave: CLAVE, controles: [C({ k: 'manual-0004-dddd', num: 'ABC-1' })] }); eq(r.j.agregados, 0); });
 
+await t('borrar por número de empleado quita solo sus registros y pide la clave', async () => { fresh();
+  await call('POST', { clave: CLAVE, controles: [C({ k: 'manual-0010-aaaa', num: '10457', origen: 'manual' }), C({ k: 'manual-0011-bbbb', num: '99999', origen: 'manual' })] });
+  eq((await call('POST', { borrarNum: '10457' })).status, 401, 'sin clave');
+  const r = await call('POST', { clave: CLAVE, borrarNum: '10457' }); eq(r.j.borrados, 1); eq(r.j.total, 1);
+  eq((await call('GET')).j.total, 1); });
+
 const fallos = res.filter(r => !r[0]);
 res.forEach(r => console.log(r[0] ? '✓' : '✗', r[1], r[2] || ''));
 console.log(fallos.length ? `\n${fallos.length} prueba(s) fallaron` : `\nTodas las pruebas pasaron (${res.length})`);
