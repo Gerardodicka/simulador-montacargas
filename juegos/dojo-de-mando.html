@@ -169,7 +169,7 @@ input,select{width:100%;padding:12px;border:2px solid #dfe3f0;border-radius:10px
 <script src="comun/three-libs.js?v=13.6"></script>
 <script src="comun/almacen-comun.js?v=14.1"></script>
 <script src="comun/montacargas-raymond.js?v=1"></script>
-<script src="comun/avatares.js?v=15.3"></script>
+<script src="comun/avatares.js?v=15.4"></script>
 <script src="comun/oficina-dojo.js?v=17.7"></script>
 <script src="comun/escenarios-dojo.js?v=20.2"></script>
 <script src="comun/psicometria.js?v=18.5"></script>
@@ -499,7 +499,7 @@ function poseReal(a, dt, t) { if (a.cineWalk) { a.w = (a.w || 0) + dt * 7; try {
   a.g.updateMatrixWorld(true);
   ['L', 'R'].forEach(sd => { const tg = H[sd]; if (!tg) { a.hand[sd] = null; return; } let v = new THREE.Vector3(tg[0], tg[1], tg[2]); if (a.talkT > 0) { v.y += Math.sin(t * 4.2 + (sd === 'L' ? 1 : 0)) * .05; v.x += Math.sin(t * 2.3) * .03; } else { v.y += Math.sin(t * 1.3 + (sd === 'L' ? 2 : 0)) * .012; } v = a.g.localToWorld(v);
     a.hand[sd] = a.hand[sd] ? a.hand[sd].lerp(v, Math.min(1, dt * 5)) : v.clone(); try { ikReach(av, sd === 'L' ? 'Left' : 'Right', a.hand[sd], 16); } catch (e) { } });
-  if (a.office || opG) { try { officeArms(a, t, dt); } catch (e) { } } else a.gest = null; try { manosVivas(a, t, dt); } catch (e) { } mouthAnim(a, t, dt); try { faceAnim(a, t, dt); } catch (e) { } try { expresion(a, t, dt); } catch (e) { }
+  if (a.office || opG) { try { officeArms(a, t, dt); } catch (e) { } } else a.gest = null; try { manosVivas(a, t, dt); } catch (e) { } mouthAnim(a, t, dt); try { faceAnim(a, t, dt); } catch (e) { } try { if (!a.face || !Object.keys(a.face).length) parpadeo(a.av, t, dt, a.talkT > 0); } catch (e) { }   /* #217 sin huesos de párpados: párpados virtuales */ try { expresion(a, t, dt); } catch (e) { }
   if (av.bones && av.bones.hips && av.hipsY0 !== undefined) av.bones.hips.position.y = av.hipsY0 + Math.sin(t * 1.6) * .004 / (av.uScale || .01); a.g.rotation.z = Math.sin(t * .7 + (a.ph || (a.ph = Math.random() * 6))) * .012; }
 // ===== Escena inicial: lo que pasó anoche (video de seguridad narrado con voz) =====
 let CINE = null;
