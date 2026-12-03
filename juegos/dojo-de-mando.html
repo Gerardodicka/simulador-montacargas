@@ -169,7 +169,7 @@ input,select{width:100%;padding:12px;border:2px solid #dfe3f0;border-radius:10px
 <script src="comun/three-libs.js?v=13.6"></script>
 <script src="comun/almacen-comun.js?v=14.1"></script>
 <script src="comun/montacargas-raymond.js?v=1"></script>
-<script src="comun/avatares.js?v=15.6"></script>
+<script src="comun/avatares.js?v=15.7"></script>
 <script src="comun/oficina-dojo.js?v=17.7"></script>
 <script src="comun/escenarios-dojo.js?v=20.2"></script>
 <script src="comun/psicometria.js?v=18.5"></script>
@@ -338,7 +338,7 @@ function officeArms(a, t, dt) { dt = dt || .016; a.calm = window.CALM_K === a.ki
   if (t > G.next || talk !== G.talk) { const S = a.office ? (talk ? TALK_SETS : IDLE_SETS) : (talk ? TALK_SETS_OP : IDLE_SETS_OP); let n; do { n = S[Math.floor(Math.random() * S.length)]; } while (S.length > 1 && n.join() === G.set.join()); G.set = n; G.talk = talk; G.next = t + (talk ? (1.1 + Math.random() * 1.6) * (a.calm ? 3 : 1) : (4 + Math.random() * 5) * (a.calm ? 2 : 1)); }
   const B = a.armB, gq = new THREE.Quaternion(), k = 1 - Math.pow(talk ? .02 : .1, dt); a.g.getWorldQuaternion(gq);
   [['Left', 1, 0], ['Right', -1, 1]].forEach(([sd, sx, i]) => { const ua = B[sd + 'Arm'], fa = B[sd + 'ForeArm'], hd = B[sd + 'Hand']; if (!ua || !fa || !hd) return;
-    const P = ARM_POSES[G.set[i]], beat = talk ? Math.sin(t * 4.2 + i * 2.1 + G.ph) * .14 * (a.calm ? .3 : 1) : 0, br = Math.sin(t * 1.25 + G.ph) * .015;
+    const P = ARM_POSES[G.set[i]], pz = talk ? pulsoHabla(a) : null, beat = talk ? (pz !== null ? (pz * (i === (a.manoDom || 1) ? .26 : .1) - .05) : Math.sin(t * 4.2 + i * 2.1 + G.ph) * .14) * (a.calm ? .3 : 1) : 0,   /* #220 el golpe de la mano sigue el acento de la voz */ br = Math.sin(t * 1.25 + G.ph) * .015;
     const tu = new THREE.Vector3(P[0][0] * sx, P[0][1], P[0][2] + br), tf = new THREE.Vector3(P[1][0] * sx, P[1][1] + beat, P[1][2] + beat * .3);
     const cur = G[sd] = G[sd] || { u: tu.clone(), f: tf.clone() }; cur.u.lerp(tu, k); cur.f.lerp(tf, k);
     aimBone(ua, fa, cur.u.clone().normalize().applyQuaternion(gq)); aimBone(fa, hd, cur.f.clone().normalize().applyQuaternion(gq));
@@ -368,7 +368,7 @@ function expresion(a, t, dt) { const r = a.av && a.av.obj; if (!r) return; const
   const { F, d } = a.fx, bc = asiente(a, t), enf = (talk ? Math.max(0, Math.sin(t * 2.3 + (a.ph || 0))) * 0.035 : 0) + bc.b;
   if (d) { const up = (b, v) => { if (b && b.userData.e0) { b.position.copy(b.userData.e0); b.position.x += v * d; } };
     ['L', 'R'].forEach(sd => { up(F[sd + 'InnerEyebrow'], a.ex.brow + enf); up(F[sd + 'OuterEyebrow'], a.ex.brow * 0.5 + enf * 0.6); up(F[sd + 'MouthCorner'], a.ex.mouth); up(F[sd + 'Cheek'], a.ex.cheek); }); up(F.MMiddleEyebrow, a.ex.brow * 0.8 + enf); }
-  const hd = a.av.bones && a.av.bones.head; if (hd) { const nod = talk ? Math.sin(t * 3.1 + (a.ph || 0)) * 0.05 : 0, vx = a.ex.head + nod + bc.v, vz = a.ex.tilt * (talk ? 1 : 0.6), vy = mirada(a, t, dt);
+  const hd = a.av.bones && a.av.bones.head; if (hd) { const pzc = talk ? pulsoHabla(a) : null, nod = talk ? (pzc !== null ? pzc * .07 - .01 : Math.sin(t * 3.1 + (a.ph || 0)) * 0.05) : 0, vx = a.ex.head + nod + bc.v, vz = a.ex.tilt * (talk ? 1 : 0.6), vy = mirada(a, t, dt);
     const igual = a.hQ && hd.quaternion.equals(a.hQ); hd.rotateX(vx - (igual ? a.hX || 0 : 0)); hd.rotateZ(vz - (igual ? a.hZ || 0 : 0)); hd.updateMatrixWorld(true); const up = new THREE.Vector3(0, 1, 0).applyQuaternion(hd.getWorldQuaternion(new THREE.Quaternion()).invert()); hd.rotateOnAxis(up.normalize(), vy - (igual ? a.hY || 0 : 0)); a.hX = vx; a.hZ = vz; a.hY = vy; a.hQ = hd.quaternion.clone(); } }
 /* #215 Manos vivas: los dedos ya no quedan rectos y rígidos. En reposo se curvan de forma natural (el meñique más que el índice);
    al explicar se abren, al señalar se extiende el índice, con las manos juntas o los brazos cruzados se cierran. El eje de flexión
@@ -387,6 +387,15 @@ function manosVivas(a, t, dt) { if (!a.av || !a.av.obj) return; if (!a.manos || 
   ['L', 'R'].forEach((sd, i) => { const M = a.manos[sd]; if (!M) return; const P = MANO_POSE[manoDe(a, i)], resp = Math.sin(t * 1.3 + i * 1.7 + (a.ph || 0)) * .025; M.pose = manoDe(a, i);
     M.cur = M.cur || {}; DEDOS.forEach(f => { const obj = (P[f] !== undefined ? P[f] : P.c + DEDO_EXTRA[f] * (P.c > .5 ? .3 : 1)) * (f === 'Thumb' ? .45 : 1) + resp; M.cur[f] = M.cur[f] === undefined ? obj : M.cur[f] + (obj - M.cur[f]) * k;
       (M.F[f] || []).forEach((s, j) => { s.b.quaternion.copy(s.q0).multiply(q.setFromAxisAngle(s.ax, M.cur[f] * [1, 1.25, .8][j])); }); }); }); }
+/* #220 Gestos al ritmo de la voz: al hablar, las personas marcan con la mano y la cabeza las sílabas acentuadas. Con la voz de ElevenLabs cada subida
+   fuerte del volumen (medido en el navegador) da un golpe; con la voz del navegador lo dan las palabras largas (las de contenido). El golpe decae en ~0.3 s.
+   Devuelve 0..1, o null si no hay voz que seguir (entonces queda el vaivén anterior). */
+function pulsoHabla(a) { const now = performance.now() / 1000, Z = a.pulso = a.pulso || { t0: -9, rms: 0, palT: 0, fuente: null };
+  const k = Object.keys(AV).find(x => AV[x] === a), audio = LIPS.an && LIPS.el && LIPS.k === k && !LIPS.el.paused && !LIPS.el.ended;
+  if (audio && a.lipRms !== undefined) { Z.fuente = 'audio'; const r = a.lipRms; if (r > .045 && r > Z.rms * 1.35 && now - Z.t0 > .22) { Z.t0 = now; a.manoDom = Math.random() < .7 ? 1 : 0; } Z.rms = Z.rms * .8 + r * .2; }
+  else if (a.palabraT && performance.now() - a.palabraT < 1500) { Z.fuente = 'texto'; if (a.palabraT !== Z.palT) { Z.palT = a.palabraT; if ((a.palTxt || '').length >= 5 && now - Z.t0 > .25) { Z.t0 = now; a.manoDom = Math.random() < .7 ? 1 : 0; } } }
+  else { Z.fuente = null; return null; }
+  const d = now - Z.t0; return d < 0 ? 0 : Math.exp(-d * 9) * Math.min(1, d * 30); }
 /* #218 Asentir al escuchar: mientras otro personaje habla, o tú hablas por micrófono o le escribes, quien escucha asiente con la cabeza
    (uno o dos movimientos cortos cada 2.5–5.5 s) y levanta un poco las cejas: señal de atención, como en una conversación real. */
 function asiente(a, t) { const otro = Object.values(AV).some(b => b !== a && b.talkT > 0 && b.g && b.g.visible), esc = !(a.talkT > 0) && (otro || a.listen || (typeof LISTEN !== 'undefined' && LISTEN)), N = a.asi = a.asi || { t0: -9, next: 0, n: 1 };

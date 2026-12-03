@@ -1154,6 +1154,13 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
       const forma = VISEMAS.I.w > VISEMAS.A.w && VISEMAS.O.w < VISEMAS.A.w && VISEMAS.M.h === 0;
       return { letras, txt, grave, medio, agudo, silencio, ok: letras === 'AEIOUMM-' && txt === 'OOAA' && /[OU]/.test(grave) && medio === 'A' && /[EI]/.test(agudo) && silencio === 'M' && forma }; } catch (e) { return { err: e.message }; } }); await q.close();
     ok('Dojo de Mando', '#219 visemas: la boca toma la forma del sonido (a abierta, e/i estirada, o/u redonda, m cerrada) por texto y por espectro de la voz', r.ok, JSON.stringify(r)); }
+  { const q = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await q.goto(url('juegos/dojo-de-mando.html')); await q.waitForTimeout(1500);   // #220 gestos al ritmo de la voz
+    const r = await q.evaluate(() => { try { const a = { talkT: 5 }; AV.__b = a; const sinVoz = pulsoHabla(a);
+      a.palTxt = 'de'; a.palabraT = performance.now(); pulsoHabla(a); const corta = a.pulso.t0 < 0;
+      a.palTxt = 'seguridad'; a.palabraT = performance.now() + 1; pulsoHabla(a); const larga = performance.now() / 1000 - a.pulso.t0 < .05;
+      a.pulso.t0 = performance.now() / 1000 - .05; const pico = pulsoHabla(a); a.pulso.t0 = performance.now() / 1000 - .6; const despues = pulsoHabla(a); delete AV.__b;
+      return { sinVoz, corta, larga, pico: +pico.toFixed(2), despues: +despues.toFixed(3), ok: sinVoz === null && corta && larga && pico > .5 && despues < .01 }; } catch (e) { return { err: e.message }; } }); await q.close();
+    ok('Dojo de Mando', '#220 gestos al ritmo de la voz: las palabras acentuadas dan un golpe de mano y cabeza que decae; sin voz queda el vaivén anterior', r.ok, JSON.stringify(r)); }
   { const q = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await q.goto(url('juegos/simulador-montacarga.html')); await q.waitForTimeout(1500);   // #211 celular vertical
     await q.evaluate(() => { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById('simulatorScreen').classList.add('active'); document.body.classList.add('simfull'); initSimulator(); }); await q.waitForTimeout(3000);
     const r = await q.evaluate(() => { window.dispatchEvent(new Event('resize')); const R = q => document.querySelector(q).getBoundingClientRect(), cruza = (a, b) => !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
