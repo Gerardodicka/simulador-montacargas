@@ -528,6 +528,14 @@
     const est = filas.find(r => String(r[5] || '').trim() === 'ESTATUS GENERAL');
     return { cedis, ruta, metaP: suma('PRÁCTICA', 3), realP: suma('PRÁCTICA', 4), metaS: suma('SIMULADOR', 3), realS: suma('SIMULADOR', 4), estatus: est ? String(est[6] || '').trim() || 'SIN ESTATUS' : 'SIN ESTATUS' };
   }
+  // Tarjeta superior de horas de vuelo: suma las horas del sitio elegido (en "Todos", el total)
+  function hvKpiTop() {
+    const el = document.getElementById('kpi-horas'); if (!el) return;
+    if (!HV.length) { el.textContent = '— h'; return; }
+    const s = document.getElementById('ej-sitio').value;
+    const f = HV.filter(r => s === 'Todos' || lpSitio(r.cedis) === lpSitio(s));
+    el.textContent = f.reduce((a, r) => a + r.realP + r.realS, 0).toLocaleString('es-MX') + ' h';
+  }
   const hvPct = (r, m) => (m ? Math.round(r * 100 / m) : null);
   function hvBarras(mapa) {
     const entradas = Object.entries(mapa).sort((a, b) => (a[1].pct ?? -1) - (b[1].pct ?? -1));
@@ -536,12 +544,11 @@
   function hvPintar() {
     const ops = HV.length;
     document.getElementById('hv-ops').textContent = ops ? ops.toLocaleString('es-MX') : '—';
-    if (!ops) { ['hv-real','hv-pct','hv-pct-p','hv-pct-s'].forEach(id => document.getElementById(id).textContent = '— ' + (id === 'hv-real' ? 'h' : '%')); document.getElementById('kpi-horas').textContent = '— h'; document.getElementById('hv-rutas').innerHTML = ''; document.getElementById('hv-cedis').innerHTML = ''; document.getElementById('hv-estatus').innerHTML = ''; return; }
+    if (!ops) { ['hv-real','hv-pct','hv-pct-p','hv-pct-s'].forEach(id => document.getElementById(id).textContent = '— ' + (id === 'hv-real' ? 'h' : '%')); document.getElementById('hv-rutas').innerHTML = ''; document.getElementById('hv-cedis').innerHTML = ''; document.getElementById('hv-estatus').innerHTML = ''; return; }
     const sum = k => HV.reduce((a, h) => a + h[k], 0);
     const mT = sum('metaP') + sum('metaS'), rT = sum('realP') + sum('realS');
     document.getElementById('hv-real').textContent = rT.toLocaleString('es-MX') + ' h';
     document.getElementById('hv-meta').textContent = 'de ' + mT.toLocaleString('es-MX') + ' h meta';
-    document.getElementById('kpi-horas').textContent = rT.toLocaleString('es-MX') + ' h';
     document.getElementById('hv-pct').textContent = (hvPct(rT, mT) ?? '—') + (hvPct(rT, mT) === null ? '' : ' %');
     const pP = hvPct(sum('realP'), sum('metaP')), pS = hvPct(sum('realS'), sum('metaS'));
     document.getElementById('hv-pct-p').textContent = pP === null ? '— %' : pP + ' %';
@@ -563,7 +570,7 @@
       const j = await fetch(API_HORAS, { cache: 'no-store' }).then(r => r.json());
       horasRequiereClave = j.requiereClave !== false;
       HV = j.operadores || [];
-      hvPintar(); hvRegistrosPintar();
+      hvPintar(); hvRegistrosPintar(); hvKpiTop();
       msg.textContent = HV.length ? 'Base de horas actualizada · ' + HV.length + ' controles guardados.' : 'Aún no hay controles en la base. Carga el primero con Cargar.';
     } catch (e) { msg.textContent = 'No se pudo leer la base de horas (revisa la conexión).'; }
   }
@@ -788,7 +795,7 @@
     el.textContent = total ? Math.round(ap * 100 / total) + ' %' : '— %';
   }
   function pintarKpisMatriz() {
-    pintarAvanceLapzo();
+    pintarAvanceLapzo(); hvKpiTop();
     if (!LISTADO_MX.length) return;
     const s = document.getElementById('ej-sitio').value, c = document.getElementById('ej-cuenta').value;
     const filas = LISTADO_MX.filter(r => (s === 'Todos' || sitioNorm(r.sitio) === s.toUpperCase()) && (c === 'Todas' || norm(r.cuenta) === norm(c)));
