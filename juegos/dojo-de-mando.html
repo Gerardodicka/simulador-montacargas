@@ -169,7 +169,7 @@ input,select{width:100%;padding:12px;border:2px solid #dfe3f0;border-radius:10px
 <script src="comun/three-libs.js?v=13.6"></script>
 <script src="comun/almacen-comun.js?v=14.1"></script>
 <script src="comun/montacargas-raymond.js?v=1"></script>
-<script src="comun/avatares.js?v=15.8"></script>
+<script src="comun/avatares.js?v=15.9"></script>
 <script src="comun/oficina-dojo.js?v=17.7"></script>
 <script src="comun/escenarios-dojo.js?v=20.2"></script>
 <script src="comun/psicometria.js?v=18.5"></script>
@@ -376,7 +376,7 @@ function expresion(a, t, dt) { const r = a.av && a.av.obj; if (!r) return; const
   const { F, d } = a.fx, bc = asiente(a, t), enf = (talk ? Math.max(0, Math.sin(t * 2.3 + (a.ph || 0))) * 0.035 : 0) + bc.b;
   if (d) { const up = (b, v) => { if (b && b.userData.e0) { b.position.copy(b.userData.e0); b.position.x += v * d; } };
     ['L', 'R'].forEach(sd => { up(F[sd + 'InnerEyebrow'], a.ex.brow + enf); up(F[sd + 'OuterEyebrow'], a.ex.brow * 0.5 + enf * 0.6); up(F[sd + 'MouthCorner'], a.ex.mouth); up(F[sd + 'Cheek'], a.ex.cheek); }); up(F.MMiddleEyebrow, a.ex.brow * 0.8 + enf); }
-  const hd = a.av.bones && a.av.bones.head; if (hd) { const pzc = talk ? pulsoHabla(a) : null, nod = talk ? (pzc !== null ? pzc * .07 - .01 : Math.sin(t * 3.1 + (a.ph || 0)) * 0.05) : 0, vx = a.ex.head + nod + bc.v, vz = a.ex.tilt * (talk ? 1 : 0.6), vy = mirada(a, t, dt);
+  const hd = a.av.bones && a.av.bones.head; if (hd) { const pzc = talk ? pulsoHabla(a) : null, nod = talk ? (pzc !== null ? pzc * .07 - .01 : Math.sin(t * 3.1 + (a.ph || 0)) * 0.05) : 0, vy = mirada(a, t, dt), vx = a.ex.head + nod + bc.v + ((a.mir && a.mir.p) || 0), vz = a.ex.tilt * (talk ? 1 : 0.6);
     const igual = a.hQ && hd.quaternion.equals(a.hQ); hd.rotateX(vx - (igual ? a.hX || 0 : 0)); hd.rotateZ(vz - (igual ? a.hZ || 0 : 0)); hd.updateMatrixWorld(true); const up = new THREE.Vector3(0, 1, 0).applyQuaternion(hd.getWorldQuaternion(new THREE.Quaternion()).invert()); hd.rotateOnAxis(up.normalize(), vy - (igual ? a.hY || 0 : 0)); a.hX = vx; a.hZ = vz; a.hY = vy; a.hQ = hd.quaternion.clone(); } }
 /* #215 Manos vivas: los dedos ya no quedan rectos y rígidos. En reposo se curvan de forma natural (el meñique más que el índice);
    al explicar se abren, al señalar se extiende el índice, con las manos juntas o los brazos cruzados se cierran. El eje de flexión
@@ -416,6 +416,14 @@ function mirada(a, t, dt) { const o = Object.values(AV).find(b => b !== a && b.t
   let p = o ? o.g.position : (typeof cam !== 'undefined' ? cam.position : null), y = 0; M.obj = o ? 'avatar' : 'jugador';
   if (p && a.g) { const dx = p.x - a.g.position.x, dz = p.z - a.g.position.z; y = Math.atan2(dx, dz) - a.g.rotation.y; y = Math.atan2(Math.sin(y), Math.cos(y)); y = Math.max(-GAZE.max, Math.min(GAZE.max, y)); }
   if (a.talkT > 0 && !o) { if (t > M.avT) { M.av = (Math.random() < .5 ? -1 : 1) * (.18 + Math.random() * .12); M.avEnd = t + .5 + Math.random() * .5; M.avT = t + 3 + Math.random() * 3; } if (M.avEnd && t > M.avEnd) { M.av = 0; M.avEnd = 0; } y += M.av; } else M.av = 0;
+  /* #222 Mirada en reposo: si nadie habla y no te está escuchando, cada 4–8 s echa un vistazo breve (a un lado, al piso o a un compañero) y vuelve a ti */
+  const reposo = !(a.talkT > 0) && !o && !a.listen && !(typeof LISTEN !== 'undefined' && LISTEN); M.p = M.p || 0; let pit = 0;
+  if (!reposo) { M.gl = null; M.glT = t + 2 + Math.random() * 3; }
+  else { if (M.glT === undefined) M.glT = t + 2 + Math.random() * 4; if (!M.gl && t > M.glT) { const r = Math.random(), otro = Object.values(AV).find(b => b !== a && b.g && b.g.visible);
+      if (r < .25) M.gl = { y: (Math.random() - .5) * .2, p: .14, n: 'piso' }; else if (r < .4 && otro) { const gy = Math.atan2(otro.g.position.x - a.g.position.x, otro.g.position.z - a.g.position.z) - a.g.rotation.y; M.gl = { y: Math.atan2(Math.sin(gy), Math.cos(gy)) - y, p: 0, n: 'compañero' }; } else M.gl = { y: (Math.random() < .5 ? -1 : 1) * (.3 + Math.random() * .2), p: (Math.random() - .5) * .06, n: 'lado' };
+      M.gl.fin = t + .8 + Math.random() * .7; M.glN = M.gl.n; window.DK_VISTAZO = (window.DK_VISTAZO || 0) + 1; }
+    if (M.gl) { if (t > M.gl.fin) { M.gl = null; M.glT = t + 4 + Math.random() * 4; } else { y += M.gl.y; pit = M.gl.p; } } }
+  y = Math.max(-GAZE.max, Math.min(GAZE.max, y)); M.p += (pit - M.p) * Math.min(1, dt * GAZE.k);
   M.y += (y - M.y) * Math.min(1, dt * GAZE.k); return M.y; }   /* si la pose de este cuadro ya reinició la cabeza se aplica completo; si no, solo la diferencia */
 /* #213 Labios sincronizados con la voz: con la voz de ElevenLabs se mide el volumen real del audio (Web Audio, en el navegador, nada sale del equipo)
    y la boca abre con cada sílaba; con la voz del navegador cada palabra (evento boundary) da un golpe de apertura que decae. Sin datos, queda el patrón anterior. */
