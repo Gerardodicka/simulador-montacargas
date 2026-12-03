@@ -572,7 +572,7 @@ function montarOperadorSentado() {
 }
 function playIncident(done) { const st = $('stage'), ov = document.createElement('div'); ov.className = 'cine tv'; ov.innerHTML = '<div class="rec"><i></i>REC · CÁM 04 · PASILLO 3 · 23:47:12</div><div class="cc" id="cineCC"></div><button class="skip" id="cineSkip">Saltar ▶</button>'; st.append(ov); st.classList.add('cctv');
   document.querySelectorAll('.who,.place').forEach(e => e.style.visibility = 'hidden'); $('talk').innerHTML = '<div class="guide">🎬 <span><b>Lo que pasó anoche.</b> Mira el video de seguridad antes de hablar con Ricardo.</span></div>';
-  CINE = { t: 0, said: -1, done, ov }; if (FK) { FK.g.rotation.y = 0; FK.load.position.y = .25; } loadOperarioModel(); esperarOperario(() => { OPERADOR_CINE = montarOperadorSentado(); if (OPERADOR_CINE && AV.ricardo) AV.ricardo.g.visible = false; }, CINE); camTo = new THREE.Vector3(6.5, 6.2, 9); camLookTo.set(1, .6, -3); cam.position.copy(camTo); camLook.copy(camLookTo);
+  quitarOperadorPiso(); CINE = { t: 0, said: -1, done, ov }; if (FK) { FK.g.rotation.y = 0; FK.load.position.y = .25; } loadOperarioModel(); esperarOperario(() => { OPERADOR_CINE = montarOperadorSentado(); if (OPERADOR_CINE && AV.ricardo) AV.ricardo.g.visible = false; }, CINE); camTo = new THREE.Vector3(6.5, 6.2, 9); camLookTo.set(1, .6, -3); cam.position.copy(camTo); camLook.copy(camLookTo);
   $('cineSkip').onclick = () => endIncident(); }
 function cineUpdate(dt) { const C = CINE; C.t += dt; const t = C.t;
   const te = t < 7 ? t : (t < 10.5 ? 7 : t - 3.5);   // se detiene mientras Ana cruza
@@ -593,7 +593,21 @@ const SCENE_DESC = { piso: 'Ahora estás en el piso de operación, en el turno n
   oficina: 'Ahora están en la oficina de turno, a solas. En la pared está el tablero del turno nocturno: productividad ciento doce por ciento, pero dos incidentes. Ricardo está frente a ti; detrás hay un escritorio con una computadora.' };
 function goScene(sc) { if (sc === CUR_SC) return; CUR_SC = sc; const st = $('stage'); st.classList.add('fade'); setTimeout(() => { place(sc, true); st.classList.remove('fade'); }, 450); }   // cambio de lugar: fundido y personajes ya colocados
 function place(sc, snap) { const S = SPOTS[sc]; ['ricardo', 'ana'].forEach(k => { const p = S[k]; AV[k].to = new THREE.Vector3(p[0], p[1], p[2]); AV[k].ry = p[3]; if (snap) { AV[k].g.position.copy(AV[k].to); AV[k].g.rotation.y = p[3]; } });
-  camTo = new THREE.Vector3(S.cam[0], 1.62, S.cam[2]); camLookTo.set(S.look[0], 1.35, S.look[2]); FP.sc = sc; FP.yaw = 0; FP.pitch = 0; if (snap) { cam.position.copy(camTo); camLook.copy(camLookTo); } }
+  camTo = new THREE.Vector3(S.cam[0], 1.62, S.cam[2]); camLookTo.set(S.look[0], 1.35, S.look[2]); FP.sc = sc; FP.yaw = 0; FP.pitch = 0; if (snap) { cam.position.copy(camTo); camLook.copy(camLookTo); }
+  // Escena de inicio: Ricardo va sentado en el montacargas, no sobre la tarima
+  if (sc === 'piso') ricardoEnMontacargas(snap); else quitarOperadorPiso(); }
+// Ricardo sentado en el asiento del montacargas al inicio (mismo modelo y asiento que la escena de la cámara)
+let OPERADOR_PISO = null;
+function ricardoEnMontacargas(snap) {
+  if (!FK || !AV.ricardo) return;
+  FK.g.updateMatrixWorld(true); const seat = FK.g.localToWorld(new THREE.Vector3(0, .45, -1.2));
+  AV.ricardo.to = seat; AV.ricardo.ry = FK.g.rotation.y;
+  if (snap) { AV.ricardo.g.position.copy(seat); AV.ricardo.g.rotation.y = FK.g.rotation.y; }
+  loadOperarioModel();
+  const esperarModelo = (t0) => { if (CUR_SC !== 'piso') return; if (GLTF_AVATAR.ok) { if (!OPERADOR_PISO) { OPERADOR_PISO = montarOperadorSentado(); if (OPERADOR_PISO) AV.ricardo.g.visible = false; } return; } if (Date.now() - t0 < 20000) setTimeout(() => esperarModelo(t0), 300); };
+  esperarModelo(Date.now());
+}
+function quitarOperadorPiso() { if (OPERADOR_PISO) { OPERADOR_PISO.parent && OPERADOR_PISO.parent.remove(OPERADOR_PISO); OPERADOR_PISO = null; } if (AV.ricardo) AV.ricardo.g.visible = true; }
 function setPose(k, p) { if (AV[k]) AV[k].pose = p; }
 function speak(k) { Object.values(AV).forEach(a => a.talking = false); if (AV[k]) { AV[k].talking = true; AV[k].talkT = 2.6; } }
 // ===== Voz humana de los personajes (síntesis de voz del navegador en español) =====
