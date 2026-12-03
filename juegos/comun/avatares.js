@@ -267,3 +267,4 @@ function parpadeo(av, t, dt, hablando) { if (!av || !av.obj) return 0; if (av.pa
   if (!B.next) B.next = t + 1 + Math.random() * 2; if (t > B.next) { B.t0 = t; window.DK_BLINK = (window.DK_BLINK || 0) + 1; const doble = Math.random() < .15 && !B.dobles; B.dobles = doble ? 1 : 0; B.next = t + (doble ? .28 : (hablando ? 1.6 + Math.random() * 2.4 : 2.2 + Math.random() * 3.3)); }
   const u = (t - B.t0) / .16, k = u < 0 || u > 1 ? 0 : u < .38 ? u / .38 : u < .55 ? 1 : 1 - (u - .55) / .45;   /* cierra rápido, se sostiene un instante y abre un poco más lento */
   B.k = k; B.aplicar(k); return k; }
+

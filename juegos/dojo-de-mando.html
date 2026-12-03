@@ -169,7 +169,7 @@ input,select{width:100%;padding:12px;border:2px solid #dfe3f0;border-radius:10px
 <script src="comun/three-libs.js?v=13.6"></script>
 <script src="comun/almacen-comun.js?v=14.1"></script>
 <script src="comun/montacargas-raymond.js?v=1"></script>
-<script src="comun/avatares.js?v=15.5"></script>
+<script src="comun/avatares.js?v=15.6"></script>
 <script src="comun/oficina-dojo.js?v=17.7"></script>
 <script src="comun/escenarios-dojo.js?v=20.2"></script>
 <script src="comun/psicometria.js?v=18.5"></script>
@@ -411,19 +411,38 @@ function labiosNivel(a, dt) { const k = Object.keys(AV).find(x => AV[x] === a);
   if (LIPS.an && LIPS.el && LIPS.k === k && !LIPS.el.paused && !LIPS.el.ended) { LIPS.an.getByteTimeDomainData(LIPS.buf); let s = 0; for (let i = 0; i < LIPS.buf.length; i++) { const v = (LIPS.buf[i] - 128) / 128; s += v * v; } const rms = Math.sqrt(s / LIPS.buf.length); a.lipRms = rms; return Math.max(0, Math.min(1, (rms - 0.015) * 7)); }
   if (a.palabraT && performance.now() - a.palabraT < 1500) { a.palabra = Math.max(0, (a.palabra || 0) - dt * 3.2); const sil = Math.max(0, Math.sin(performance.now() / 1000 * 17)); return Math.min(1, a.palabra * 0.85 + sil * 0.25 * (a.palabra > 0.1 ? 1 : 0.4)); }
   return null; }
+/* #219 Visemas: la boca cambia de forma según el sonido, no solo abre y cierra. A = abierta, E/I = estirada, O/U = redonda, M (m/b/p) = labios juntos.
+   Voz de ElevenLabs: se mide el espectro del audio en el navegador (centroide de frecuencias: grave → o/u, medio → a, agudo → e/i). Voz del navegador:
+   cada palabra trae su texto y se estima la letra que suena según el tiempo. Nada sale del equipo. */
+const VISEMAS = { A: { n: 'A', w: 1, h: 1 }, E: { n: 'E', w: 1.18, h: .62 }, I: { n: 'I', w: 1.25, h: .42 }, O: { n: 'O', w: .74, h: .92 }, U: { n: 'U', w: .6, h: .58 }, M: { n: 'M', w: .95, h: 0 } };
+function visemaLetra(c) { if (!c) return null; if ('aá'.includes(c)) return VISEMAS.A; if ('eé'.includes(c)) return VISEMAS.E; if ('iíy'.includes(c)) return VISEMAS.I; if ('oó'.includes(c)) return VISEMAS.O; if ('uúüw'.includes(c)) return VISEMAS.U; if ('mbpv'.includes(c)) return VISEMAS.M; return null; }
+function visemaTexto(w, s) { if (!w) return null; const i = Math.min(w.length - 1, Math.floor(s / .075)); for (let d = 0; d < w.length; d++) { const v = visemaLetra(w[i + d]) || visemaLetra(w[i - d]); if (v) return v; } return null; }
+function visemaEspectro(fr, rate) { const bw = rate / 2 / fr.length; let s = 0, sw = 0; for (let i = Math.floor(200 / bw); i < Math.min(fr.length, 4000 / bw); i++) { s += fr[i] * i * bw; sw += fr[i]; } if (sw < 300) return VISEMAS.M; const c = s / sw; return c < 850 ? (sw < 1500 ? VISEMAS.U : VISEMAS.O) : c < 1500 ? VISEMAS.A : c < 2100 ? VISEMAS.E : VISEMAS.I; }
+function visema(a) { const k = Object.keys(AV).find(x => AV[x] === a);
+  if (LIPS.an && LIPS.el && LIPS.k === k && !LIPS.el.paused && !LIPS.el.ended && LIPS.an.getByteFrequencyData) { LIPS.fr = LIPS.fr || new Uint8Array(LIPS.an.frequencyBinCount); LIPS.an.getByteFrequencyData(LIPS.fr); return visemaEspectro(LIPS.fr, (LIPS.ac && LIPS.ac.sampleRate) || 48000); }
+  if (a.palTxt && a.palabraT) { const s = (performance.now() - a.palabraT) / 1000 * (a.palRate || 1); if (s < 1.2) return visemaTexto(a.palTxt, s); } return null; }
 /* Boca al hablar: los modelos de oficina tienen mandíbula (Bip01_MJaw); a los operarios se les agrega una boca que abre y cierra */
 function mouthAnim(a, t, dt) { const root = a.av && a.av.obj; if (!root) return; const talk = a.talkT > 0;
   let amp = talk ? Math.max(0, Math.sin(t * 15) * .6 + Math.sin(t * 23 + 1) * .4) * (.55 + .45 * Math.abs(Math.sin(t * 2.7))) : 0;
   { const lv = talk ? labiosNivel(a, dt) : null; if (lv !== null) amp = lv; }   /* #213 boca sincronizada con la voz real */ if (window.MOUTH_FORCE != null) a.mOpen = window.MOUTH_FORCE; else a.mOpen = (a.mOpen || 0) + (amp - (a.mOpen || 0)) * Math.min(1, dt * 18);
   if (a.jaw === undefined) { a.jaw = null; root.traverse(o => { if (o.isBone && /MJaw$/i.test(o.name) && !a.jaw) a.jaw = o; }); if (a.jaw) a.jawQ = a.jaw.quaternion.clone(); }
-  if (a.jaw) { a.jaw.quaternion.copy(a.jawQ); a.jaw.rotateZ(a.mOpen * .26); return; }
-  if (!a.mouth) { let head = null; root.traverse(o => { if (o.isBone && /Head$/.test(o.name) && !head) head = o; }); if (!head) return;
+  { const V = talk ? (visema(a) || VISEMAS.A) : VISEMAS.A, kv = Math.min(1, dt * 16); a.vw = (a.vw || 1) + (V.w - (a.vw || 1)) * kv; a.vh = (a.vh === undefined ? 1 : a.vh) + (V.h - (a.vh === undefined ? 1 : a.vh)) * kv; a.vis = V.n; }   /* #219 forma de la boca según el sonido */
+  if (a.jaw) { a.jaw.quaternion.copy(a.jawQ); a.jaw.rotateZ(a.mOpen * .26 * a.vh); return; }
+  if (a.mouth && a.mHead) { let o = a.mHead; while (o && o !== root) o = o.parent; if (!o) { a.g.remove(a.mouth); a.mouth = null; a.mLocal = null; a.mHead = null; } }   /* #219 si el modelo cambió (p. ej. llegó el GLTF real), la boca se vuelve a crear sobre la cabeza nueva */
+  if (!a.mouth) { let head = (a.av.bones && a.av.bones.head) || null; if (!head) root.traverse(o => { if (o.isBone && /Head$/.test(o.name) && !head) head = o; }); if (!head) return;   /* #219 la misma cabeza que mueven la mirada y las expresiones */
     const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x24090a, depthTest: true })); m.renderOrder = 2; a.g.add(m); a.mouth = m; a.mHead = head; a.fem = a === AV.ana; }
   const sc = 1 / (a.g.scale.x || 1), gq = new THREE.Quaternion(), hq = new THREE.Quaternion(); a.g.updateMatrixWorld(true); a.g.getWorldQuaternion(gq); a.mHead.getWorldQuaternion(hq);
-  if (!a.mLocal || window.MDY != null) { const hp = new THREE.Vector3(); a.mHead.getWorldPosition(hp); a.g.worldToLocal(hp); hp.y += window.MDY ?? .028; hp.z += window.MDZ ?? (a.fem ? .158 : .147); hp.x = 0;   /* punto de la boca, fijado al hueso de la cabeza */
+  if (!a.mLocal || window.MDY != null) { try { gltfStandPose(a.av, .95, 0); a.av.obj.updateMatrixWorld(true); a.mHead.getWorldQuaternion(hq); } catch (e) { }   /* #219 se mide con la cabeza derecha (si estaba volteada, la boca quedaba en la mejilla); el siguiente cuadro vuelve a su pose */
+    const hp = new THREE.Vector3(); let lash = null; root.traverse(o => { if (!lash && o.isSkinnedMesh && /Eyelash/i.test(o.name)) lash = o; });
+    if (lash && window.MDY == null) { const P = lash.geometry.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); lash.boneTransform(i, v); hp.add(v.applyMatrix4(lash.matrixWorld)); } hp.multiplyScalar(1 / P.count);   /* #219 la boca se mide desde los ojos de cada modelo */
+      const gu = new THREE.Vector3(0, 1, 0), gf = new THREE.Vector3(0, 0, 1).applyQuaternion(gq), gl = new THREE.Vector3().crossVectors(gu, gf); hp.addScaledVector(gu, -.068);
+      let body = null, mx = -1; root.traverse(o => { if (!body && o.isSkinnedMesh && /Body/i.test(o.name)) body = o; });   /* profundidad: la superficie de los labios de este modelo (los modelos tienen la boca cerrada) */
+      if (body) { const B = body.geometry.attributes.position, w = new THREE.Vector3(); for (let i = 0; i < B.count; i++) { w.fromBufferAttribute(B, i); body.boneTransform(i, w); w.applyMatrix4(body.matrixWorld).sub(hp); if (Math.abs(w.dot(gl)) < .007 && Math.abs(w.dot(gu)) < .007) mx = Math.max(mx, w.dot(gf)); } }
+      hp.addScaledVector(gf, mx > 0 && mx < .2 ? mx - .001 : .017); a.g.worldToLocal(hp); }
+    else { a.mHead.getWorldPosition(hp); a.g.worldToLocal(hp); hp.y += window.MDY ?? .028; hp.z += window.MDZ ?? (a.fem ? .158 : .147); }   /* punto de la boca, fijado al hueso de la cabeza */
     a.mLocal = a.mHead.worldToLocal(a.g.localToWorld(hp.clone())); a.mRel = hq.clone().invert().multiply(gq); }
   const P = a.g.worldToLocal(a.mHead.localToWorld(a.mLocal.clone())); a.mouth.position.copy(P); a.mouth.quaternion.copy(gq.clone().invert().multiply(hq).multiply(a.mRel));
-  a.mouth.scale.set((a.fem ? .014 : .016) * sc, (.002 + a.mOpen * .009) * sc, .002 * sc); a.mouth.visible = a.mOpen > .04 && a.g.visible; }
+  a.mouth.scale.set((a.fem ? .014 : .016) * sc * a.vw, (.002 + a.mOpen * .009 * a.vh) * sc, .002 * sc); a.mouth.visible = a.mOpen * a.vh > .04 && a.g.visible; }
 function director3D(x, z, ry) { const T = OFFICE_POOL[false][1]; const make = () => { if (!T.gltf || AV.director) return; try { const av = makeFemAvatar(T); if (av.mixer) av.mixer.stopAllAction(); av.procedural = true; gltfPrepareBones(av); gltfStandPose(av);
       const g = new THREE.Group(), op = new THREE.Group(); op.add(av.obj); officeLook(op); op.userData.gltf = av; op.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); humanizeAv(op); g.add(op); scene.add(g);
       const to = new THREE.Vector3(x, 0, z); g.position.copy(to); g.rotation.y = ry; AV.director = { g, proc: new THREE.Group(), pose: 'neutral', cur: {}, talkT: 0, j: () => null, to, ry, av, hand: { L: null, R: null }, office: true, offMale: true }; } catch (e) { console.warn('[Dojo] director 3D:', e.message); } };
@@ -504,7 +523,7 @@ function poseReal(a, dt, t) { if (a.cineWalk) { a.w = (a.w || 0) + dt * 7; try {
   a.g.updateMatrixWorld(true);
   ['L', 'R'].forEach(sd => { const tg = H[sd]; if (!tg) { a.hand[sd] = null; return; } let v = new THREE.Vector3(tg[0], tg[1], tg[2]); if (a.talkT > 0) { v.y += Math.sin(t * 4.2 + (sd === 'L' ? 1 : 0)) * .05; v.x += Math.sin(t * 2.3) * .03; } else { v.y += Math.sin(t * 1.3 + (sd === 'L' ? 2 : 0)) * .012; } v = a.g.localToWorld(v);
     a.hand[sd] = a.hand[sd] ? a.hand[sd].lerp(v, Math.min(1, dt * 5)) : v.clone(); try { ikReach(av, sd === 'L' ? 'Left' : 'Right', a.hand[sd], 16); } catch (e) { } });
-  if (a.office || opG) { try { officeArms(a, t, dt); } catch (e) { } } else a.gest = null; try { manosVivas(a, t, dt); } catch (e) { } mouthAnim(a, t, dt); try { faceAnim(a, t, dt); } catch (e) { } try { if (!a.face || !Object.keys(a.face).length) parpadeo(a.av, t, dt, a.talkT > 0); } catch (e) { }   /* #217 sin huesos de párpados: párpados virtuales */ try { expresion(a, t, dt); } catch (e) { }
+  if (a.office || opG) { try { officeArms(a, t, dt); } catch (e) { } } else a.gest = null; try { manosVivas(a, t, dt); } catch (e) { } try { faceAnim(a, t, dt); } catch (e) { } try { if (!a.face || !Object.keys(a.face).length) parpadeo(a.av, t, dt, a.talkT > 0); } catch (e) { }   /* #217 sin huesos de párpados: párpados virtuales */ try { expresion(a, t, dt); } catch (e) { } mouthAnim(a, t, dt);   /* #219 la boca va al final: así sigue a la cabeza ya girada por la mirada */
   if (av.bones && av.bones.hips && av.hipsY0 !== undefined) av.bones.hips.position.y = av.hipsY0 + Math.sin(t * 1.6) * .004 / (av.uScale || .01); a.g.rotation.z = Math.sin(t * .7 + (a.ph || (a.ph = Math.random() * 6))) * .012; }
 // ===== Escena inicial: lo que pasó anoche (video de seguridad narrado con voz) =====
 let CINE = null;
@@ -596,7 +615,7 @@ function sayLines(L, done) { if (!sayLines.repite) (L || []).forEach(([k, t]) =>
   /* Safari/iPhone: a veces no termina ni avisa (onend) tras usar el micrófono; un vigilante asegura que la plática continúe */
   let fired = false; const fin = () => { if (fired || my !== VOICE.queue) return; fired = true; if (done) done(); }; const total = items.reduce((n, x) => n + x[1].length, 0); const guard = () => { if (window.speechSynthesis && speechSynthesis.speaking && Date.now() - st0 < 60000) return setTimeout(guard, 400); fin(); }; const st0 = Date.now(); setTimeout(guard, 2500 + total * 90);
   const run = () => items.forEach(([k, t], i) => { const u = new SpeechSynthesisUtterance(limpiaVoz(t)), pr = VPROF[k] || VPROF.narr; u.lang = 'es-MX'; const vf = voiceFor(pr); if (vf.v) u.voice = vf.v; u.pitch = vf.pitch; u.rate = pr.rate * ritmo(t, i);
-    u.onboundary = ev => { if (AV[k] && (!ev.name || ev.name === 'word')) { AV[k].palabra = 1; AV[k].palabraT = performance.now(); } };   /* #213 cada palabra abre la boca */
+    u.onboundary = ev => { if (AV[k] && (!ev.name || ev.name === 'word')) { AV[k].palabra = 1; AV[k].palabraT = performance.now(); try { const tx0 = u.text || '', i0 = ev.charIndex || 0, m = tx0.slice(i0).match(/^[a-záéíóúüñ]+/i); AV[k].palTxt = m ? m[0].toLowerCase() : ''; AV[k].palRate = u.rate || 1; } catch (e) { } } };   /* #213 cada palabra abre la boca */
     u.onstart = () => { if (AV[k]) speak(k); if (AV[k]) AV[k].talkT = 30; }; u.onend = () => { if (AV[k]) AV[k].talkT = 0; if (i === items.length - 1) fin(); }; u.onerror = () => { if (i === items.length - 1) fin(); }; speechSynthesis.speak(u); });
   if (wasBusy) setTimeout(() => { if (my === VOICE.queue) run(); }, 120); else run(); }
 function toggleTTS() { VOICE.on = !VOICE.on; try { localStorage.setItem('dicka_dojo_tts', VOICE.on ? 'on' : 'off'); } catch (e) { } if (!VOICE.on && window.speechSynthesis) speechSynthesis.cancel(); vbarUI(); }
