@@ -70,6 +70,10 @@ Sitio estático (HTML + JavaScript + Three.js) publicado en Netlify. No hay comp
 | `freecad-scripts` | Programar FreeCAD | Solo para preparar piezas 3D fuera del sitio (requiere FreeCAD) |
 | MCP `three-live` (en `.mcp.json`) | Revisar, renderizar, simular y exportar escenas Three.js a GLB/USDZ | Antes de meter un modelo o escena nueva; no uses su enlace público con contenido de la empresa |
 
+| `publicar-dicka` | Orden exacto para publicar (main, pruebas, SIM_BUILD, bitácora, PR, Netlify) | Cada vez que publiques |
+| `avatar-dicka` | Elenco de 16 personajes, personalidades, voces y reglas de avatares | Antes de tocar avatares o personajes |
+| `juez-aaa` | Revisión visual a ciegas con rúbrica y criterios de aprobación | Trabajos AAA por elementos |
+
 Esta skill manda sobre las demás en reglas de diseño, pruebas y privacidad.
 
 ## Publicar
