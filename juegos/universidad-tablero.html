@@ -264,6 +264,21 @@
       <label>Cargar controles (.xlsx)<br><input id="hv-archivo" type="file" multiple accept=".xlsx" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px"></label>
       <button type="button" id="hv-cargar" style="background:#2e9e5b;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer">Cargar</button>
     </div>
+    <details style="margin:0 0 12px">
+      <summary style="cursor:pointer;font-weight:700;color:#fff">➕ Agregar un colaborador a mano</summary>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:flex-end">
+        <label style="font-size:12px">Nombre del operador<br><input id="hvm-nombre" type="text" placeholder="Nombre completo" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:200px"></label>
+        <label style="font-size:12px">Ruta<br><select id="hvm-ruta" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:190px"><option>CLAMP SIN EXPERIENCIA</option><option>CLAMP CON EXPERIENCIA</option><option>CONTRABALANCEADO</option></select></label>
+        <label style="font-size:12px">CEDIS<br><input id="hvm-cedis" type="text" placeholder="Ej. APODACA" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label>
+        <label style="font-size:12px">Práctica · horas reales<br><input id="hvm-realp" type="number" min="0" step="0.5" value="0" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;width:110px"></label>
+        <label style="font-size:12px">Práctica · meta<br><input id="hvm-metap" type="number" min="0" step="0.5" value="80" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;width:90px"></label>
+        <label style="font-size:12px">Simulador · horas reales<br><input id="hvm-reals" type="number" min="0" step="0.5" value="0" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;width:110px"></label>
+        <label style="font-size:12px">Simulador · meta<br><input id="hvm-metas" type="number" min="0" step="0.5" value="20" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;width:90px"></label>
+        <label style="font-size:12px">Estatus<br><select id="hvm-estatus" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:170px"><option>EN ENTRENAMIENTO</option><option>COMPLETO</option><option>PENDIENTE</option></select></label>
+        <button type="button" id="hvm-guardar" style="background:#2e9e5b;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer">Guardar operador</button>
+      </div>
+      <p class="sub" style="margin:8px 0 0">El nombre no se guarda: la base solo conserva un código derivado de él, así que volver a capturar el mismo nombre actualiza su registro.</p>
+    </details>
     <p id="hv-msg" class="sub" style="margin:8px 0 12px;min-height:18px"></p>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:12px">
       <div class="card" style="--c:#3f51b5"><h3>OPERADORES</h3><div class="big" id="hv-ops">—</div></div>
@@ -590,6 +605,19 @@
     await hvGuardar(controles);
   });
   hvCargarServidor();
+  // Captura manual de un colaborador: misma base y misma llave (hash del nombre) que la carga de archivos
+  document.getElementById('hvm-guardar').addEventListener('click', async () => {
+    const msg = document.getElementById('hv-msg');
+    const v = id => document.getElementById(id).value.trim();
+    const nombre = v('hvm-nombre').toUpperCase();
+    const num = id => { const n = Number(document.getElementById(id).value); return Number.isFinite(n) && n >= 0 ? n : NaN; };
+    const vals = { metaP: num('hvm-metap'), realP: num('hvm-realp'), metaS: num('hvm-metas'), realS: num('hvm-reals') };
+    if (!nombre) { msg.textContent = 'Escribe el nombre del operador.'; return; }
+    if (Object.values(vals).some(x => Number.isNaN(x))) { msg.textContent = 'Las horas deben ser números mayores o iguales a 0.'; return; }
+    const control = Object.assign({ k: await hvSha(nombre), ruta: v('hvm-ruta') || 'SIN RUTA', cedis: v('hvm-cedis').toUpperCase() || 'SIN CEDIS', estatus: document.getElementById('hvm-estatus').value }, vals);
+    await hvGuardar([control]);
+    document.getElementById('hvm-nombre').value = '';
+  });
   // ===== Tablero visual de la matriz 2026 (procesa en el navegador; no guarda ni envía datos) =====
   const MX = { filas: null };
   const PERSONAL = [];   // listado cargado desde el CSV (solo en esta sesión)
