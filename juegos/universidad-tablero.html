@@ -614,9 +614,8 @@
   const HV_TABLA = (filas) => '<table><tr><th>Número</th><th>Nombre</th><th>Ruta</th><th>CEDIS</th><th>Práctica</th><th>Simulador</th><th>Estatus</th><th>Actualizado</th></tr>' + filas.map(r => '<tr><td>' + (r.num || '—') + '</td><td>' + (r.nombre || '—') + '</td><td>' + r.ruta + '</td><td>' + r.cedis + '</td><td>' + r.realP + ' de ' + r.metaP + ' h</td><td>' + r.realS + ' de ' + r.metaS + ' h</td><td>' + r.estatus + '</td><td>' + (r.actualizado ? r.actualizado.slice(0, 10) : '—') + '</td></tr>').join('') + '</table>';
   function hvRegistrosPintar() {
     const cont = document.getElementById('hv-registros');
-    const manuales = HV.filter(r => r.num);
-    if (!manuales.length) { cont.innerHTML = '<p class="sub">Aún no hay registros capturados a mano.</p>'; return; }
-    const filas = manuales.map(r => '<tr><td>' + r.num + '</td><td>' + (r.nombre || '—') + '</td><td>' + r.ruta + '</td><td>' + r.cedis + '</td><td>' + r.realP + ' de ' + r.metaP + ' h</td><td>' + r.realS + ' de ' + r.metaS + ' h</td><td>' + r.estatus + '</td><td>' + (r.actualizado ? r.actualizado.slice(0, 10) : '—') + '</td><td><button type="button" onclick="hvBorrarNumero(\'' + r.num + '\')" style="background:#c62828;color:#fff;border:0;border-radius:7px;padding:4px 8px;font-size:11px;cursor:pointer">Borrar</button></td></tr>').join('');
+    if (!HV.length) { cont.innerHTML = '<p class="sub">Aún no hay registros en la base.</p>'; return; }
+    const filas = HV.map(r => '<tr><td>' + (r.num || '—') + '</td><td>' + (r.nombre || (r.num ? '—' : 'Control de archivo')) + '</td><td>' + r.ruta + '</td><td>' + r.cedis + '</td><td>' + r.realP + ' de ' + r.metaP + ' h</td><td>' + r.realS + ' de ' + r.metaS + ' h</td><td>' + r.estatus + '</td><td>' + (r.actualizado ? r.actualizado.slice(0, 10) : '—') + '</td><td>' + (r.num ? '<button type="button" onclick="hvBorrarNumero(\'' + r.num + '\')" style="background:#c62828;color:#fff;border:0;border-radius:7px;padding:4px 8px;font-size:11px;cursor:pointer">Borrar</button>' : '') + '</td></tr>').join('');
     cont.innerHTML = '<table><tr><th>Número</th><th>Nombre</th><th>Ruta</th><th>CEDIS</th><th>Práctica</th><th>Simulador</th><th>Estatus</th><th>Actualizado</th><th></th></tr>' + filas + '</table>';
   }
   // Borra los registros capturados de un número de empleado (requiere la clave de administrador)
