@@ -162,7 +162,7 @@
       <div class="card" style="--c: var(--verde)"><h3>COLABORADORES OPERATIVOS CON ACREDITACIÓN VIGENTE</h3><div class="big" id="kpi-vigente">— %</div></div>
       <div class="card" style="--c: var(--amarillo)"><h3>ACREDITACIONES PRÓXIMAS A VENCER</h3><div class="big" id="kpi-proximo">—</div></div>
       <div class="card" style="--c: var(--rojo)"><h3>ACREDITACIONES VENCIDAS</h3><div class="big" id="kpi-vencido">—</div></div>
-      <div class="card" style="--c: var(--naranja)"><h3>HORAS VUELO (OPERATIVO)</h3><div class="big">— h</div></div>
+      <div class="card" style="--c: var(--naranja)"><h3>HORAS VUELO (OPERATIVO)</h3><div class="big" id="kpi-horas">— h</div></div>
       <div class="card" style="--c: #3f51b5"><h3>AVANCE LAPZO</h3><div class="big" id="kpi-lapzo">— %</div></div>
       <div class="card" style="--c: var(--verde)"><h3>AVANCE DOJO DICKA</h3><div class="big">— %</div></div>
     </div>
@@ -254,6 +254,28 @@
       <div class="card" style="--c:#2e9e5b"><h3>ESTATUS DEL CURSO POR SITIO</h3><div id="lp-estatus-sitio"></div></div>
       <div class="card" style="--c:#3f51b5"><h3>% APROBADO POR CURSO</h3><div id="lp-cursos"></div></div>
       <div class="card" style="--c:#f26b1d"><h3>% APROBADO POR CEDIS</h3><div id="lp-cedis-barras"></div></div>
+    </div>
+  </section>
+
+  <section class="seccion" id="horas-vuelo">
+    <h2>Horas de vuelo · control de montacarguistas <span class="aviso" style="margin-left:6px">DATO IMPORTADO · CONTROL POR OPERADOR</span></h2>
+    <p class="sub" style="margin:0 0 10px">Carga uno o más controles (un archivo por operador). Vista con totales, sin nombres. Cumplir horas no equivale a liberación técnica.</p>
+    <div class="filtros" style="align-items:flex-end">
+      <label>Cargar controles (.xlsx)<br><input id="hv-archivo" type="file" multiple accept=".xlsx" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px"></label>
+      <button type="button" id="hv-cargar" style="background:#2e9e5b;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer">Cargar</button>
+    </div>
+    <p id="hv-msg" class="sub" style="margin:8px 0 12px;min-height:18px"></p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:12px">
+      <div class="card" style="--c:#3f51b5"><h3>OPERADORES</h3><div class="big" id="hv-ops">—</div></div>
+      <div class="card" style="--c:#f26b1d"><h3>HORAS REALES</h3><div class="big" id="hv-real">— h</div><div class="det" id="hv-meta"></div></div>
+      <div class="card" style="--c:#f5c400"><h3>AVANCE TOTAL</h3><div class="big" id="hv-pct">— %</div></div>
+      <div class="card" style="--c:#2e9e5b"><h3>PRÁCTICA</h3><div class="big" id="hv-pct-p">— %</div><div class="det" id="hv-det-p"></div></div>
+      <div class="card" style="--c:#3f51b5"><h3>SIMULADOR</h3><div class="big" id="hv-pct-s">— %</div><div class="det" id="hv-det-s"></div></div>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+      <div class="card" style="--c:#2e9e5b"><h3>AVANCE POR RUTA</h3><div id="hv-rutas"></div></div>
+      <div class="card" style="--c:#3f51b5"><h3>AVANCE POR CEDIS</h3><div id="hv-cedis"></div></div>
+      <div class="card" style="--c:#8a93b3"><h3>ESTATUS GENERAL</h3><div id="hv-estatus"></div></div>
     </div>
   </section>
 
@@ -473,6 +495,101 @@
   }
   cargarLapzoServidor();
 
+
+  // ===== Horas de vuelo: control de montacarguistas (un archivo por operador; solo totales) =====
+  let HV = [];
+  const hvNum = x => (typeof x === 'number' ? x : Number(String(x).replace(',', '.'))) || 0;
+  function hvParsear(filas) {
+    const fila = (etq) => filas.find(r => String(r[0] || '').trim().toUpperCase().startsWith(etq));
+    const cedis = String((fila('OPERADOR') || [])[7] || '').trim().toUpperCase() || 'SIN CEDIS';
+    const ruta = String((fila('RUTA') || [])[1] || '').trim().toUpperCase() || 'SIN RUTA';
+    const act = filas.filter(r => /^Semana/i.test(String(r[0] || '')) && (r[1] === 'PRÁCTICA' || r[1] === 'SIMULADOR'));
+    const suma = (mod, idx) => act.filter(r => r[1] === mod).reduce((a, r) => a + hvNum(r[idx]), 0);
+    const est = filas.find(r => String(r[5] || '').trim() === 'ESTATUS GENERAL');
+    return { cedis, ruta, metaP: suma('PRÁCTICA', 3), realP: suma('PRÁCTICA', 4), metaS: suma('SIMULADOR', 3), realS: suma('SIMULADOR', 4), estatus: est ? String(est[6] || '').trim() || 'SIN ESTATUS' : 'SIN ESTATUS' };
+  }
+  const hvPct = (r, m) => (m ? Math.round(r * 100 / m) : null);
+  function hvBarras(mapa) {
+    const entradas = Object.entries(mapa).sort((a, b) => (a[1].pct ?? -1) - (b[1].pct ?? -1));
+    return entradas.map(([k, v]) => '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>' + k + '</span><b>' + (v.pct === null ? '—' : v.pct + ' %') + ' · ' + v.real.toLocaleString('es-MX') + ' de ' + v.meta.toLocaleString('es-MX') + ' h</b></div><div style="height:9px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:' + (v.pct || 0) + '%;background:' + (v.pct === null ? '#8a93b3' : lpColor(v.pct)) + ';border-radius:6px"></i></div></div>').join('') || '<p class="sub">Sin datos.</p>';
+  }
+  function hvPintar() {
+    const ops = HV.length;
+    document.getElementById('hv-ops').textContent = ops ? ops.toLocaleString('es-MX') : '—';
+    if (!ops) { ['hv-real','hv-pct','hv-pct-p','hv-pct-s'].forEach(id => document.getElementById(id).textContent = '— ' + (id === 'hv-real' ? 'h' : '%')); document.getElementById('kpi-horas').textContent = '— h'; document.getElementById('hv-rutas').innerHTML = ''; document.getElementById('hv-cedis').innerHTML = ''; document.getElementById('hv-estatus').innerHTML = ''; return; }
+    const sum = k => HV.reduce((a, h) => a + h[k], 0);
+    const mT = sum('metaP') + sum('metaS'), rT = sum('realP') + sum('realS');
+    document.getElementById('hv-real').textContent = rT.toLocaleString('es-MX') + ' h';
+    document.getElementById('hv-meta').textContent = 'de ' + mT.toLocaleString('es-MX') + ' h meta';
+    document.getElementById('kpi-horas').textContent = rT.toLocaleString('es-MX') + ' h';
+    document.getElementById('hv-pct').textContent = (hvPct(rT, mT) ?? '—') + (hvPct(rT, mT) === null ? '' : ' %');
+    const pP = hvPct(sum('realP'), sum('metaP')), pS = hvPct(sum('realS'), sum('metaS'));
+    document.getElementById('hv-pct-p').textContent = pP === null ? '— %' : pP + ' %';
+    document.getElementById('hv-det-p').textContent = sum('realP') + ' de ' + sum('metaP') + ' h';
+    document.getElementById('hv-pct-s').textContent = pS === null ? '— %' : pS + ' %';
+    document.getElementById('hv-det-s').textContent = sum('realS') + ' de ' + sum('metaS') + ' h';
+    const agrupa = (campo) => { const m = {}; HV.forEach(h => { const d = m[h[campo]] = m[h[campo]] || { real: 0, meta: 0 }; d.real += h.realP + h.realS; d.meta += h.metaP + h.metaS; }); return Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Object.assign(v, { pct: hvPct(v.real, v.meta) })])); };
+    document.getElementById('hv-rutas').innerHTML = hvBarras(agrupa('ruta'));
+    document.getElementById('hv-cedis').innerHTML = hvBarras(agrupa('cedis'));
+    const est = {}; HV.forEach(h => { est[h.estatus] = (est[h.estatus] || 0) + 1; });
+    document.getElementById('hv-estatus').innerHTML = Object.entries(est).sort((a, b) => b[1] - a[1]).map(([k, v]) => '<div style="display:flex;justify-content:space-between;font-size:13px;margin:6px 0"><span>' + k + '</span><b>' + v + ' operador' + (v === 1 ? '' : 'es') + '</b></div>').join('');
+  }
+  // Base de horas de vuelo: netlify/functions/horas.mjs (solo totales por operador; la llave es un hash del nombre)
+  const API_HORAS = '/.netlify/functions/horas';
+  let horasRequiereClave = true;
+  async function hvCargarServidor() {
+    const msg = document.getElementById('hv-msg');
+    try {
+      const j = await fetch(API_HORAS, { cache: 'no-store' }).then(r => r.json());
+      horasRequiereClave = j.requiereClave !== false;
+      HV = j.operadores || [];
+      hvPintar();
+      msg.textContent = HV.length ? 'Base de horas actualizada · ' + HV.length + ' controles guardados.' : 'Aún no hay controles en la base. Carga el primero con Cargar.';
+    } catch (e) { msg.textContent = 'No se pudo leer la base de horas (revisa la conexión).'; }
+  }
+  async function hvSha(texto) {
+    const buf = new TextEncoder().encode(texto);
+    const dig = await crypto.subtle.digest('SHA-256', buf);
+    return [...new Uint8Array(dig)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  async function hvGuardar(controles) {
+    const msg = document.getElementById('hv-msg');
+    let clave = ''; try { clave = localStorage.getItem('dicka-matriz-clave') || ''; } catch (e) { }
+    if (!clave && horasRequiereClave) clave = prompt('Clave de administrador para guardar los controles en la base:') || '';
+    if (horasRequiereClave && !clave) { msg.textContent = 'Carga cancelada: falta la clave de administrador.'; return; }
+    msg.textContent = 'Guardando ' + controles.length + ' control(es) en la base…';
+    try {
+      const r = await fetch(API_HORAS, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave, controles }) });
+      const j = await r.json();
+      if (r.status === 401) { try { localStorage.removeItem('dicka-matriz-clave'); } catch (e) { } msg.textContent = 'Clave incorrecta. No se guardó nada.'; return; }
+      if (!j.ok) { msg.textContent = 'No se guardó: ' + (j.error || r.status); return; }
+      try { localStorage.setItem('dicka-matriz-clave', clave); } catch (e) { }
+      await hvCargarServidor();
+      msg.textContent = 'Guardado: ' + j.agregados + ' nuevos y ' + j.actualizados + ' actualizados. ' + msg.textContent;
+    } catch (e) { msg.textContent = 'No se pudo guardar (revisa la conexión).'; }
+  }
+  document.getElementById('hv-cargar').addEventListener('click', async () => {
+    const archivos = [...document.getElementById('hv-archivo').files]; const msg = document.getElementById('hv-msg');
+    if (!archivos.length) { msg.textContent = 'Primero elige uno o más controles.'; return; }
+    if (typeof XLSX === 'undefined') { msg.textContent = 'No se pudo cargar el lector de Excel (revisa la conexión).'; return; }
+    msg.textContent = 'Leyendo ' + archivos.length + ' archivo(s)…';
+    const controles = []; let malos = 0;
+    for (const f of archivos) {
+      try {
+        const wb = XLSX.read(new Uint8Array(await f.arrayBuffer()), { type: 'array' });
+        const hoja = wb.Sheets['CONTROL INDIVIDUAL'] || wb.Sheets[wb.SheetNames[0]];
+        const filas = XLSX.utils.sheet_to_json(hoja, { header: 1, defval: '' });
+        const resumen = hvParsear(filas);
+        const op = filas.find(r => String(r[0] || '').trim().toUpperCase().startsWith('OPERADOR')) || [];
+        const nombre = String(op[1] || op[2] || '').trim().toUpperCase();
+        if (!nombre) { malos++; continue; }
+        controles.push(Object.assign({ k: await hvSha(nombre) }, resumen));
+      } catch (e) { malos++; }
+    }
+    if (!controles.length) { msg.textContent = 'No se pudo leer ningún control' + (malos ? ' (' + malos + ' con error)' : '') + '. Revisa que tengan el nombre del operador.'; return; }
+    await hvGuardar(controles);
+  });
+  hvCargarServidor();
   // ===== Tablero visual de la matriz 2026 (procesa en el navegador; no guarda ni envía datos) =====
   const MX = { filas: null };
   const PERSONAL = [];   // listado cargado desde el CSV (solo en esta sesión)
