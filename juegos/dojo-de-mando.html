@@ -554,8 +554,8 @@ function poseReal(a, dt, t) { if (a.cineWalk) { a.w = (a.w || 0) + dt * 7; try {
 let CINE = null;
 const CINE_LINES = [[0, 'Anoche, once cuarenta y siete. Cámara cuatro, pasillo tres.', '📹 Anoche · 23:47 · Cámara 4, pasillo 3'],
   [3.2, 'Ricardo maneja el montacargas sin cinturón… y con la carga elevada en tránsito.', '⚠️ Ricardo maneja SIN cinturón y con la carga ELEVADA en tránsito'],
-  [7.6, 'Ana cruza el pasillo. La carga pasa a menos de un metro de ella.', '😨 Ana cruza el pasillo: la carga pasa a menos de 1 m'],
-  [11.6, 'Nadie lo reportó… hasta hoy. Tú tienes el video. Ve a hablar con Ricardo.', '📱 Nadie lo reportó… hasta hoy. Tú tienes el video.']];
+  [11.6, 'Ana espera a que el montacargas pase y luego cruza el pasillo.', '🚶 Ana espera a que pase el montacargas y cruza'],
+  [14.8, 'Nadie lo reportó… hasta hoy. Tú tienes el video. Ve a hablar con Ricardo.', '📱 Nadie lo reportó… hasta hoy. Tú tienes el video.']];
 /* Operador sentado en el montacargas: mismo modelo y pose de conducción del simulador (GLTF_SEAT, pose "sit") */
 let OPERADOR_CINE = null;
 /* Espera a que el modelo del operador esté listo (puede estar cargando desde el inicio) y monta al operador; si la escena termina antes, no hace nada */
@@ -575,10 +575,9 @@ function playIncident(done) { const st = $('stage'), ov = document.createElement
   quitarOperadorPiso(); CINE = { t: 0, said: -1, done, ov }; if (FK) { FK.g.rotation.y = 0; FK.load.position.y = .25; } loadOperarioModel(); esperarOperario(() => { OPERADOR_CINE = montarOperadorSentado(); if (OPERADOR_CINE && AV.ricardo) AV.ricardo.g.visible = false; }, CINE); camTo = new THREE.Vector3(6.5, 6.2, 9); camLookTo.set(1, .6, -3); cam.position.copy(camTo); camLook.copy(camLookTo);
   $('cineSkip').onclick = () => endIncident(); }
 function cineUpdate(dt) { const C = CINE; C.t += dt; const t = C.t;
-  const te = t < 7 ? t : (t < 10.5 ? 7 : t - 3.5);   // se detiene mientras Ana cruza
-  const fz = -16 + te * 1.75, fx = .9; if (FK) FK.g.position.set(fx, 0, fz);   // el montacargas avanza por el pasillo con la carga arriba
+  const fz = -16 + t * 1.75, fx = .9; if (FK) FK.g.position.set(fx, 0, fz);   // el montacargas avanza por el pasillo con la carga arriba
   if (AV.ricardo) { /* Ricardo va sentado en el asiento del montacargas (sigue al equipo) */ const seat = FK ? FK.g.localToWorld(new THREE.Vector3(0, .45, -1.2)) : new THREE.Vector3(fx, .32, fz - .75); AV.ricardo.to = seat; AV.ricardo.ry = FK ? FK.g.rotation.y : 0; AV.ricardo.cineRide = true; AV.ricardo.sit = !!FK; }
-  if (AV.ana) { const a = AV.ana; if (t < 7) { a.to = new THREE.Vector3(5.5, 0, 1.2); a.ry = -Math.PI / 2; a.cineWalk = false; } else if (t < 9.6) { const k = (t - 7) / 2.6; a.to = new THREE.Vector3(5.5 - k * 3.8, 0, 1.2); a.ry = -Math.PI / 2; a.cineWalk = true; } else { a.to = new THREE.Vector3(2.4, 0, 1.6); a.ry = -Math.PI / 2 - .5; a.cineWalk = false; a.pose = 'down'; } }
+  if (AV.ana) { const a = AV.ana; if (t < 11.5) { a.to = new THREE.Vector3(5.5, 0, 1.2); a.ry = -Math.PI / 2; a.cineWalk = false; } else if (t < 14.1) { const k = (t - 11.5) / 2.6; a.to = new THREE.Vector3(5.5 - k * 3.8, 0, 1.2); a.ry = -Math.PI / 2; a.cineWalk = true; } else { a.to = new THREE.Vector3(2.4, 0, 1.6); a.ry = -Math.PI / 2 - .5; a.cineWalk = false; a.pose = 'down'; } }
   camLookTo.set(fx * .6 + 1, .8, Math.min(fz + 2, 3));
   /* La narración va en orden y cada frase se termina antes de empezar la siguiente (no se corta a mitad de frase) */
   if (!C.busy && C.said + 1 < CINE_LINES.length && t >= CINE_LINES[C.said + 1][0]) { const i = ++C.said, me = C; C.busy = true; const cc = $('cineCC'); if (cc) cc.textContent = CINE_LINES[i][2];
