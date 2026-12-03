@@ -601,9 +601,9 @@ let OPERADOR_PISO = null;
 function ricardoEnMontacargas(snap) {
   if (!FK || !AV.ricardo) return;
   FK.g.updateMatrixWorld(true);
-  const puesto = FK.g.localToWorld(new THREE.Vector3(-1.9, 0, -0.4));
-  puesto.y = 0;
-  AV.ricardo.to = puesto; AV.ricardo.ry = FK.g.rotation.y + Math.PI / 2;
+  // Cerca de la cámara del jugador para poder hablar con él (sin quedar sobre la carga)
+  const puesto = new THREE.Vector3(0.0, 0, 0.4);
+  AV.ricardo.to = puesto; AV.ricardo.ry = 0.5;
   if (snap) { AV.ricardo.g.position.copy(puesto); AV.ricardo.g.rotation.y = AV.ricardo.ry; }
   AV.ricardo.g.visible = true;
   // Ricardo con el modelo 3D de operario (no con bloques): se cambia cuando el modelo esté listo
