@@ -1521,6 +1521,9 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
     ok('Modo examen', '#52 casilla, cronómetro por caso y tiempos (total, promedio, más lento) en el resultado', !!box && /Caso 1/.test(pill) && r.res && r.n === 8 && !e.length, JSON.stringify({ pill, ...r }) + (e[0] || '')); }
   await b.close(); if (real) await real.close().catch(() => { });
 
+  { const q = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await q.goto(url('juegos/dojo-de-mando.html')); await q.waitForTimeout(1500);   // #223 nadie dentro de la carga
+    const r = await q.evaluate(() => { try { VOICE.on = false; briefMejor(); if (!renderer) initScene(); place('piso', true); FK.g.updateMatrixWorld(true); const lb = new THREE.Box3().setFromObject(FK.load), fb = new THREE.Box3().setFromObject(FK.g), o = {}; ['ricardo', 'ana'].forEach(k => { const g = AV[k].g, p = g.position; const pie = new THREE.Box3(new THREE.Vector3(p.x - .25, 0, p.z - .25), new THREE.Vector3(p.x + .25, 1.6, p.z + .25)); o[k] = { carga: pie.intersectsBox(lb), equipo: pie.intersectsBox(fb) }; }); const enRack = fb.min.x < -5.4; return { o, enRack, ok: !o.ricardo.carga && !o.ana.carga && !o.ricardo.equipo && !o.ana.equipo && !enRack }; } catch (e) { return { err: e.message }; } }); await q.close();
+    ok('Dojo de Mando', '#223 en el piso de operación ningún personaje queda encimado en la carga ni dentro del montacargas (y el montacargas no invade los racks)', r.ok, JSON.stringify(r)); }
   // Reporte
   const fallas = res.filter(r => !r.pasa); let area = '';
   for (const r of res) { if (r.area !== area) { area = r.area; console.log('\n' + area); } console.log(`  ${r.pasa ? '✅' : '❌'} ${r.prueba}${r.detalle ? '  — ' + r.detalle : ''}`); }
