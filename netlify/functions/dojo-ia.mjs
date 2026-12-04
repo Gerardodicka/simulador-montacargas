@@ -9,6 +9,8 @@ export const deps = { fetch: (...a) => fetch(...a) };   // punto de inyección p
 
 const MODEL = process.env.DOJO_MODEL || "claude-haiku-5-5";
 const EVAL_MODEL = process.env.DOJO_EVAL_MODEL || MODEL;   // opcional: un modelo más capaz solo para la retroalimentación final
+/* #226 frases previas del personaje con quien se habla, para que no repita muletillas ni súplicas */
+export function yaDijo(historial, personaje) { const n = String(personaje || "Ricardo").toLowerCase(); return Array.isArray(historial) ? historial.filter(h => String(h?.quien || "").toLowerCase() === n).slice(-6).map(h => "- " + clip(h.texto, 200)).join("\n") : ""; }
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const clip = (v, n) => String(v ?? "").slice(0, n);
 
@@ -35,6 +37,11 @@ Continuidad y acuerdos (MUY IMPORTANTE):
 - Si el líder propone una acción correctiva, el personaje reacciona a ESA acción (la acepta, pide un detalle o pone una condición razonable) y la conversación sigue hacia el cierre.
 - Si el líder pide moverse a la oficina o a un lugar privado, el personaje acepta en una frase ("Sí, jefe, vamos") y continúa allá.
 Trato del líder: si el líder grita, amenaza, insulta o impone sin escuchar (estilo autocrático), el personaje se cierra, se pone a la defensiva o se intimida, y "mentor" lo señala en una frase. Nunca premies ese estilo.
+Sin repetirse y con congruencia (MUY IMPORTANTE, #226):
+- El personaje NUNCA reutiliza frases, muletillas ni peticiones de sus respuestas anteriores (si ya dijo "aunque sea un minuto" o "déjeme explicarle", no lo vuelve a decir). Revisa "Lo que ya dijo el personaje".
+- Si el líder insiste en la misma postura, la escena AVANZA: el personaje reacciona distinto a la vez anterior (se resigna, se molesta, pregunta qué sigue, acepta la consecuencia, pide hablar con alguien más o se queda callado), nunca la misma súplica con otras palabras.
+- Respeta lo que el líder ya decidió en decisiones anteriores (aparece en la plática y en "Acuerdos ya alcanzados"): si ya anunció una baja, una sanción o un acuerdo, el personaje lo da por sabido y habla desde ahí.
+- "mentor" no repite un consejo de "Consejos ya dados": si el error es el mismo, da UN paso concreto distinto (una frase exacta que podría decir el líder) o déjalo vacío.
 "mentor": una línea breve (máx. 20 palabras) de qué está haciendo bien o qué le falta al líder; vacía si no aplica.
 Responde SOLO un objeto JSON válido, sin texto adicional:
 {"tipo":"…","opcion":"A|B|C|null","confianza":0.0,"respuesta":"…","mentor":"…"}`;
@@ -116,6 +123,9 @@ Práctica: ${b.practica ? "sí" : "no"}
 Acuerdos ya alcanzados: ${Array.isArray(b.acuerdos) && b.acuerdos.length ? b.acuerdos.slice(-6).map(x => "- " + clip(x, 200)).join("\n") : "(ninguno aún)"}
 Lugar: ${clip(b.lugar || "el piso del almacén", 60)}
 Personaje con quien habla: ${clip(b.personaje || "Ricardo", 40)} (estado: ${clip(b.animo, 60)}, confianza ${Number(b.confianzaPersonaje) || 50}/100)
+Lo que ya dijo el personaje (no lo repitas):
+${yaDijo(b.historial, b.personaje) || "(nada aún)"}
+Consejos ya dados (no los repitas): ${Array.isArray(b.mentores) && b.mentores.length ? b.mentores.slice(-4).map(x => clip(x, 200)).join(" | ") : "(ninguno)"}
 Plática hasta ahora:
 ${hist || "(inicio)"}
 El líder dice ahora: "${clip(b.dicho, 600)}"`;
