@@ -252,7 +252,7 @@
     </div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
       <div class="card" style="--c:#2e9e5b"><h3>ESTATUS DEL CURSO POR SITIO</h3><div id="lp-estatus-sitio"></div></div>
-      <div class="card" style="--c:#3f51b5"><h3>% DE AVANCE POR MES</h3><div id="lp-pastel-mes"></div></div>
+      <div class="card" style="--c:#3f51b5"><h3>% APROBADO POR CURSO</h3><div id="lp-cursos"></div></div>
       <div class="card" style="--c:#f26b1d"><h3>% APROBADO POR CEDIS</h3><div id="lp-cedis-barras"></div></div>
     </div>
   </section>
@@ -392,25 +392,6 @@
     const entradas = Object.entries(mapa).sort((a, b) => a[1].pct - b[1].pct || b[1].total - a[1].total);
     return entradas.map(([k, v]) => '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>' + k + '</span><b>' + v.pct + ' % · ' + v.aprob.toLocaleString('es-MX') + ' de ' + v.total.toLocaleString('es-MX') + '</b></div><div style="height:9px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:' + v.pct + '%;background:' + lpColor(v.pct) + ';border-radius:6px"></i></div></div>').join('') || '<p class="sub">Sin datos con esos filtros.</p>';
   }
-  // Un solo pastel con los 12 meses: cada rebanada es un mes (tamaño = inscritos del mes) y la leyenda muestra su % de avance; sin registros = sin rebanada
-  const LP_MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
-  const LP_PAL = ['#3f51b5', '#2e9e5b', '#f5c400', '#e5484d', '#17a2b8', '#9c27b0', '#ff7043', '#8d6e63', '#26a69a', '#5c6bc0', '#c0ca33', '#ec407a'];
-  function lpPastelMes(f) {
-    const m = {}; f.forEach(r => { if (!r.mes) return; const d = m[r.mes] = m[r.mes] || { total: 0, aprob: 0 }; d.total += r.n; if (r.est === 'aprobado') d.aprob += r.n; });
-    const tot = LP_MESES.reduce((s, k) => s + ((m[k] || {}).total || 0), 0);
-    if (!tot) return '<p class="sub">Sin datos con esos filtros.</p>';
-    let ang = -Math.PI / 2, paths = '', leyenda = '';
-    LP_MESES.forEach((k, i) => {
-      const col = LP_PAL[i], v = m[k] || { total: 0, aprob: 0 };
-      if (!v.total) { leyenda += '<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin:5px 0;opacity:.5"><i style="width:12px;height:12px;border-radius:3px;border:1px solid ' + col + ';flex:none"></i><span style="flex:1">' + k + '</span><span>sin registros</span></div>'; return; }
-      const frac = v.total / tot, pct = Math.round(v.aprob * 100 / v.total);
-      if (frac >= 1) paths += '<circle cx="90" cy="90" r="80" fill="' + col + '"/>';
-      else { const a2 = ang + frac * 2 * Math.PI, x1 = 90 + 80 * Math.cos(ang), y1 = 90 + 80 * Math.sin(ang), x2 = 90 + 80 * Math.cos(a2), y2 = 90 + 80 * Math.sin(a2), big = frac > .5 ? 1 : 0;
-        paths += '<path d="M90,90 L' + x1.toFixed(2) + ',' + y1.toFixed(2) + ' A80,80 0 ' + big + ' 1 ' + x2.toFixed(2) + ',' + y2.toFixed(2) + ' Z" fill="' + col + '" stroke="#0b1640" stroke-width="2"/>'; ang = a2; }
-      leyenda += '<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin:5px 0"><i style="width:12px;height:12px;border-radius:3px;background:' + col + ';flex:none"></i><span style="flex:1">' + k + '</span><b style="color:' + lpColor(pct) + '">' + pct + ' % avance</b><span style="opacity:.75">' + v.aprob.toLocaleString('es-MX') + ' de ' + v.total.toLocaleString('es-MX') + '</span></div>';
-    });
-    return '<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:center"><svg viewBox="0 0 180 180" width="180" height="180" role="img" aria-label="Pastel de avance por mes">' + paths + '</svg><div style="flex:1;min-width:200px">' + leyenda + '</div></div>';
-  }
   function lpDibujar() {
     if (!LP) return;
     const mes = document.getElementById('lp-mes').value, ced = document.getElementById('lp-cedis').value, cta = document.getElementById('lp-cuenta').value;
@@ -434,7 +415,7 @@
     document.getElementById('lp-pendientes-det').textContent = total ? Math.round(pendientes * 100 / total) + ' % de las inscripciones' : '';
     document.getElementById('lp-estatus-sitio').innerHTML = lpEstatusSitio(f);
     const conPct = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { total: v.total, aprob: v.aprob, pct: v.total ? Math.round(v.aprob * 100 / v.total) : 0 }]));
-    document.getElementById('lp-pastel-mes').innerHTML = lpPastelMes(f);
+    document.getElementById('lp-cursos').innerHTML = lpBarrasPct(conPct(Object.fromEntries(Object.entries(porCurso).filter(([, v]) => v.total >= 20).sort((a, b) => (a[1].aprob / a[1].total) - (b[1].aprob / b[1].total)).slice(0, 10))));
     document.getElementById('lp-cedis-barras').innerHTML = lpBarrasPct(conPct(porCedis));
   }
   // Estatus del curso por sitio (CEDIS): barras apiladas con el número de registros de cada estatus
