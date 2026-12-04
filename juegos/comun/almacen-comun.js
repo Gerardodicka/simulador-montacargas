@@ -235,12 +235,6 @@ function cbFaceTex(v, face) { const k = 'cbf' + v + face; if (_texCache[k]) retu
 function cardboardMat(v) { v = v % 3; const k = 'cbm' + v; if (_texCache[k]) return _texCache[k]; const m = f => new THREE.MeshStandardMaterial({ map: cbFaceTex(v, f), bumpMap: cbFaceTex(v, f), bumpScale: 0.004, roughness: 0.9 });
             const side = m('side'), end = m('end'), top = m('top'), bot = m('bot'); return (_texCache[k] = [end, end, top, bot, side, side]); }
 
-function makePallet(w, d) { w = w || 1.0; d = d || 1.2; const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ map: woodTex(), roughness: 0.9 });
-            for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.022, d / 7 * 0.72), m); b.position.set(0, 0.13, -d / 2 + d / 14 + i * d / 7); b.castShadow = true; g.add(b); }
-            [-w / 2 + 0.05, 0, w / 2 - 0.05].forEach(x => { const s = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, d), m); s.position.set(x, 0.07, 0); g.add(s); });
-            [-d / 2 + 0.06, -d / 4, 0, d / 4, d / 2 - 0.06].forEach(z => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, 0.1), m); b.position.set(0, 0.01, z); g.add(b); });
-            return g; }
-
 function loadRealTex(file, repX, repY, done) { try { new THREE.TextureLoader().load('assets/textures/' + file, t => { t.encoding = /rough/.test(file) ? THREE.LinearEncoding : THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repX, repY); t.anisotropy = 8; done(t); }, undefined, () => {}); } catch (e) {} }
 
 function buildFloor() {
@@ -513,31 +507,42 @@ function buildOfficeAnnex() { const hd = WAREHOUSE.d / 2, A = OFFICE_ANNEX, z0 =
             buildDojo(g, A, z0, z1, M, box);
             g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } }); scene.add(g);
             // personal sentado (operario con clip "sit" del modelo realista); se agrega cuando el modelo terminó de cargar
-            const seatPeople = () => { if (!GLTF_AVATAR.ok || !GLTF_AVATAR.clips.sit) return false; seats.forEach((st, i) => { try { const av = makeGLTFAvatar(false); gltfPlay(av, 'sit', 0); av.mixer.update(0.05); Object.values(av.acts || {}).forEach(a => { a.paused = true; });
+            const seatPeople = () => { if (!GLTF_AVATAR.ok || !GLTF_AVATAR.clips.sit) return false; const sinR = typeof avSinRicardo === 'function' && avSinRicardo(), pool = sinR && typeof GLTF_EXTRA !== 'undefined' ? GLTF_EXTRA.filter(T => T.gltf).concat(typeof GLTF_FEM !== 'undefined' && GLTF_FEM.gltf ? [GLTF_FEM] : []) : []; if (sinR && !pool.length) return false;   // Ricardo dado de baja: personal de oficina con los otros modelos
+              seats.forEach((st, i) => { try { const av = sinR ? makeFemAvatar(pool[i % pool.length]) : makeGLTFAvatar(false); if (av.extra) { const act = av.mixer.clipAction(retargetSitClip(av.obj)); act.play(); av.mixer.update(.05); act.paused = true; } else { gltfPlay(av, 'sit', 0); av.mixer.update(0.05); Object.values(av.acts || {}).forEach(a => { a.paused = true; }); }
                     const p = new THREE.Group(); p.add(av.obj); p.position.set(st.x, 0.05, st.z); p.rotation.y = st.ry; p.name = 'officeWorker'; g.add(p);
-                    p.updateMatrixWorld(true); { const sd = Math.sign(st.x), kb = new THREE.Vector3(st.x + sd * 0.48, 0.83, st.z); const ends = [kb.clone().add(new THREE.Vector3(0, 0, .12)), kb.clone().add(new THREE.Vector3(0, 0, -.12))]; const rh = av.obj.getObjectByName('RightHand');
+                    p.updateMatrixWorld(true); if (av.extra) { let hb = null; av.obj.traverse(o => { if (!hb && o.isBone && /Hips/.test(o.name)) hb = o; }); if (hb) { const hv = new THREE.Vector3(); hb.getWorldPosition(hv); p.position.y += .67 - hv.y; p.updateMatrixWorld(true); } }   /* cadera sobre el asiento */ { const sd = Math.sign(st.x), kb = new THREE.Vector3(st.x + sd * 0.48, 0.83, st.z); const ends = [kb.clone().add(new THREE.Vector3(0, 0, .12)), kb.clone().add(new THREE.Vector3(0, 0, -.12))]; const rh = av.obj.getObjectByName('RightHand');
                       const rp = rh ? rh.getWorldPosition(new THREE.Vector3()) : kb; const rFirst = rp.distanceTo(ends[0]) < rp.distanceTo(ends[1]); ikReach(av, 'Right', rFirst ? ends[0] : ends[1]); ikReach(av, 'Left', rFirst ? ends[1] : ends[0]); }   // manos sobre el teclado
                     const typing = ['RightHand', 'LeftHand', 'RightForeArm', 'LeftForeArm'].map(n => av.obj.getObjectByName(n)).filter(Boolean).map(b => ({ b, q: b.quaternion.clone() }));   // tecleo: muñecas y antebrazos
                     const wk = { seat: p, typing, st, sd: Math.sign(st.x), t: Math.random() * 10, dur: 14 + Math.random() * 20, state: 'type', ph: Math.random() * 6 };
-                    if (i % 3 === 0) { const wa = makeGLTFAvatar(false); wa.mixer.stopAllAction(); wa.procedural = true; gltfPrepareBones(wa); const wg = new THREE.Group(); wg.add(wa.obj); wg.visible = false; g.add(wg);   // este puesto se levanta por documentos
+                    if (i % 3 === 0) { const wa = sinR ? makeFemAvatar(pool[(i + 1) % pool.length]) : makeGLTFAvatar(false); wa.mixer.stopAllAction(); wa.procedural = true; gltfPrepareBones(wa); const wg = new THREE.Group(); wg.add(wa.obj); wg.visible = false; g.add(wg);   // este puesto se levanta por documentos
                       const folder = new THREE.Mesh(new THREE.BoxGeometry(.24, .32, .03), new THREE.MeshStandardMaterial({ color: 0x1e6fd8, roughness: .6 })); folder.visible = false; const rhb = wa.obj.getObjectByName('RightHand'); if (rhb) { wa.obj.updateMatrixWorld(true); const ws = rhb.getWorldScale(new THREE.Vector3()); folder.scale.setScalar(1 / ws.x); folder.position.set(0, .1 / ws.x, .03 / ws.x); rhb.add(folder); } else { folder.position.set(.12, 1.05, .22); wg.add(folder); }   /* carpeta en la mano derecha */ wk.walker = { g: wg, av: wa, folder, w: 0 }; }
                     OFFICE_WORKERS.push(wk); } catch (e) { console.warn('[SIM] oficina:', e.message); } }); return true; };
             if (!seatPeople()) { const t = setInterval(() => { if (seatPeople()) clearInterval(t); }, 1500); } }
 
 function rackMats() { if (RACK_MATS.up) return RACK_MATS; const C = h => new THREE.Color(h).convertSRGBToLinear();
-            const c = document.createElement('canvas'); c.width = 32; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#1c2b4f'; g.fillRect(0, 0, 32, 64); g.fillStyle = '#05080f';
-            [8, 40].forEach(y => { g.beginPath(); g.moveTo(12, y); g.lineTo(20, y); g.lineTo(18, y + 16); g.lineTo(14, y + 16); g.closePath(); g.fill(); });   // perforaciones tipo lágrima
-            g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(2, 0, 3, 64);
-            const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 26); t.anisotropy = 4;
-            RACK_MATS.up = new THREE.MeshStandardMaterial({ map: t, metalness: 0.3, roughness: 0.5 });
+            const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'); const bg = g.createLinearGradient(0, 0, 64, 0); bg.addColorStop(0, '#1f2c40'); bg.addColorStop(.3, '#3a4a62'); bg.addColorStop(.55, '#2f3e55'); bg.addColorStop(1, '#1c283a'); g.fillStyle = bg; g.fillRect(0, 0, 64, 128);   // pintura electrostática azul acero (marino) con brillo de perfil
+            for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * 0.05})`; g.fillRect(Math.random() * 64, Math.random() * 128, 1 + Math.random() * 3, 1 + Math.random() * 6); }   // piel de naranja de la pintura en polvo
+            const tear = (y) => { g.fillStyle = 'rgba(170,182,200,.6)'; g.beginPath(); g.moveTo(22, y - 2); g.lineTo(42, y - 2); g.lineTo(37, y + 26); g.quadraticCurveTo(32, y + 36, 27, y + 26); g.closePath(); g.fill(); g.fillStyle = '#020409'; g.beginPath(); g.moveTo(24, y); g.lineTo(40, y); g.lineTo(35.5, y + 24); g.quadraticCurveTo(32, y + 32, 28.5, y + 24); g.closePath(); g.fill(); };   // perforación en lágrima con canto iluminado
+            [8, 72].forEach(tear);
+            g.fillStyle = '#020409'; [48, 112].forEach(y => { g.fillRect(7, y, 5, 9); g.fillRect(52, y, 5, 9); });   // ranuras de anclaje de travesaños
+            g.fillStyle = 'rgba(190,196,204,.55)'; g.fillRect(44, 60, 5, 2); g.fillRect(12, 30, 3, 1); g.fillRect(2, 98, 2, 7); g.fillRect(60, 20, 2, 5);   // despostilladuras en cantos
+            const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 60); t.anisotropy = 8;
+            const bt = new THREE.CanvasTexture(c); bt.wrapS = bt.wrapT = THREE.RepeatWrapping; bt.repeat.set(1, 60);
+            RACK_MATS.up = new THREE.MeshStandardMaterial({ map: t, bumpMap: bt, bumpScale: 0.003, metalness: 0.2, roughness: 0.5 });
+            { const tv = t.clone(), bv = bt.clone(); tv.repeat.set(1, 1); bv.repeat.set(1, 1); tv.needsUpdate = bv.needsUpdate = true;   // rkUprightGeo trae UV en metros (una lágrima cada 6.4 cm a cualquier altura)
+              RACK_MATS.upV = new THREE.MeshStandardMaterial({ map: tv, bumpMap: bv, bumpScale: 0.003, metalness: 0.2, roughness: 0.5, vertexColors: true }); }   // misma pintura + desgaste y mugre al pie por vértice (solo con rkUprightGeo)
             RACK_MATS.beam = new THREE.MeshStandardMaterial({ color: C(0xea6a12), metalness: 0.25, roughness: 0.45 });
             { const B = RACK_MATS.beam;   /* #194 pintura con desgaste real (ambientCG PaintedMetal004, CC0): rayones y despostilladuras en vigas */
               loadRealTex('acero_desgaste.jpg', 14, 1, t => { B.map = t; B.color.multiplyScalar(1.07); B.needsUpdate = true; }); loadRealTex('acero_rough.jpg', 14, 1, t => { B.roughnessMap = t; B.roughness = 0.75; B.needsUpdate = true; }); }
-            RACK_MATS.brace = new THREE.MeshStandardMaterial({ color: C(0x1c2b4f), metalness: 0.3, roughness: 0.55 });
+            RACK_MATS.brace = new THREE.MeshStandardMaterial({ color: C(0x27334a), metalness: 0.25, roughness: 0.55 });   // azul acero de pintura electrostática (no azul rey)
             RACK_MATS.steel = new THREE.MeshStandardMaterial({ color: C(0x8d939c), metalness: 0.7, roughness: 0.4 });
             RACK_MATS.plate = new THREE.MeshStandardMaterial({ color: C(0x2a2d33), metalness: 0.5, roughness: 0.6 });
             RACK_MATS.guard = new THREE.MeshStandardMaterial({ color: C(0xf5c400), roughness: 0.5 });
             loadRealTex('acero_desgaste.jpg', 2, 2, t => { RACK_MATS.guard.map = t; RACK_MATS.guard.needsUpdate = true; });   /* #194 protectores de poste golpeados */
+            RACK_MATS.galv = new THREE.MeshStandardMaterial({ color: C(0xaeb4ba), metalness: 0.75, roughness: 0.38 });   // conectores y placas base galvanizados (se leen contra el azul)
+            { const sc = document.createElement('canvas'); sc.width = 64; sc.height = 128; const sg = sc.getContext('2d'); sg.fillStyle = '#f2c200'; sg.fillRect(0, 0, 64, 128); sg.fillStyle = '#121212'; for (let k = -2; k < 6; k++) { sg.beginPath(); sg.moveTo(0, k * 32); sg.lineTo(64, k * 32 + 40); sg.lineTo(64, k * 32 + 56); sg.lineTo(0, k * 32 + 16); sg.closePath(); sg.fill(); }
+              for (let i = 0; i < 40; i++) { sg.fillStyle = `rgba(${Math.random() < .6 ? '60,50,40' : '200,200,200'},${0.15 + Math.random() * 0.35})`; sg.fillRect(Math.random() * 64, 70 + Math.random() * 58, 1 + Math.random() * 6, 1 + Math.random() * 2); }   // golpes y raspones de horquilla abajo
+              const st = new THREE.CanvasTexture(sc); st.encoding = THREE.sRGBEncoding; st.anisotropy = 4; RACK_MATS.guardStripe = new THREE.MeshStandardMaterial({ map: st, roughness: 0.55, metalness: 0.1 }); }   // protector de poste: amarillo con franjas negras
             const k = document.createElement('canvas'); k.width = 256; k.height = 320; const q = k.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, 256, 320); q.strokeStyle = '#111'; q.lineWidth = 8; q.strokeRect(4, 4, 248, 312);
             q.fillStyle = '#f5c400'; q.fillRect(8, 8, 240, 60); q.fillStyle = '#111'; q.textAlign = 'center'; q.font = 'bold 30px Arial'; q.fillText('CAPACIDAD', 128, 48);
             q.font = 'bold 22px Arial'; ['MÁX. POR NIVEL', '1,000 kg', 'CARGA UNIFORME', '', 'NO ESCALAR', 'REPORTAR DAÑOS'].forEach((l, i) => { q.font = i === 1 ? 'bold 46px Arial' : 'bold 22px Arial'; q.fillText(l, 128, 108 + i * 38 + (i > 1 ? 10 : 0)); });
@@ -555,20 +560,20 @@ function buildRack(x, zStart, bays, levels, facing, letter) {
             const deckMat = new THREE.MeshStandardMaterial({ color: BRAND.gris, metalness: 0.7, roughness: 0.4, wireframe: false });
             const palletMat = new THREE.MeshStandardMaterial({ color: 0xb08850, roughness: 0.9 });
             const boxMats = [0, 1, 2].map(v => cardboardMat(v));
-            const totalH = levelH * levels + 0.5;
+            const totalH = levelH * levels + 0.5, BR = [];   // BR: arriostres del bastidor (malla propia que se engrosa a distancia: sin centelleo)
             for (let b = 0; b <= bays; b++) {
                 const z = zStart + b * bayW;
                 [-depth / 2, depth / 2].forEach(dx => {
-                    const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, totalH, 0.11), upMat);
+                    const post = new THREE.Mesh(typeof rkUprightGeo === 'function' ? rkUprightGeo(totalH, Math.sign(dx)) : new THREE.BoxGeometry(0.1, totalH, 0.11), typeof rkUprightGeo === 'function' ? RM.upV : upMat);
                     post.position.set(x + dx, totalH / 2, z); post.castShadow = false; scene_add_static(post);
-                    const bp = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.025, 0.18), RM.plate); bp.position.set(x + dx, 0.0125, z); scene_add_static(bp);   // placa base anclada
-                    if (Math.sign(dx) === Math.sign(facing) && b > 0 && b < bays) { const pg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.5, 0.22), rayMats().stripe); pg.position.set(x + dx + facing * 0.06, 0.25, z); scene_add_static(pg); }   // protector de poste del lado del pasillo
+                    const bp = new THREE.Mesh(RACK_MATS.bpGeo || (RACK_MATS.bpGeo = new THREE.BoxGeometry(0.26, 0.02, 0.22)), RM.galv); bp.position.set(x + dx, 0.01, z); scene_add_static(bp); [[-0.085, 0.075], [0.085, -0.075], [-0.085, -0.075], [0.085, 0.075]].forEach(([ax, az], ai) => { if (ai > 1 && Math.sign(dx) !== Math.sign(facing)) return; const an = new THREE.Mesh(RACK_MATS.anchorGeo || (RACK_MATS.anchorGeo = new THREE.CylinderGeometry(0.019, 0.019, 0.026, 6)), RM.steel); an.position.set(x + dx + ax, 0.033, z + az); scene_add_static(an); const wa = new THREE.Mesh(RACK_MATS.washGeo || (RACK_MATS.washGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.006, 10)), RM.steel); wa.position.set(x + dx + ax, 0.023, z + az); scene_add_static(wa); });   // placa base con 2 anclas químicas (tuerca hexagonal)
+                    if (Math.sign(dx) === Math.sign(facing)) { const gx = x + dx + facing * 0.1, GS = RM.guardStripe || RM.guard, GH = 0.75; [[0.03, GH, 0.24, gx, 0], [0.17, GH, 0.016, gx - facing * 0.07, 0.112], [0.17, GH, 0.016, gx - facing * 0.07, -0.112]].forEach(([w, h, d, px, pz]) => { const pg = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), GS); pg.position.set(px, 0.02 + GH / 2, z + pz); scene_add_static(pg); }); const pf = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.016, 0.3), RM.guard); pf.position.set(gx - facing * 0.05, 0.008, z); scene_add_static(pf); [-0.1, 0.1].forEach(az => { const an = new THREE.Mesh(RACK_MATS.anchorGeo, RM.steel); an.position.set(gx + facing * 0.045, 0.026, z + az); scene_add_static(an); }); }   // protector de poste en U (amarillo/negro, 60 cm) atornillado al piso del lado del pasillo
                 });
                 // Diagonales de arriostre
                 // Marco del bastidor: travesaños horizontales por nivel y diagonales en X (en el plano del bastidor, a lo ancho del rack, delgados en Z)
-                { const t0 = new THREE.Mesh(new THREE.BoxGeometry(depth, 0.05, 0.05), braceMat); t0.position.set(x, 0.18, z); scene_add_static(t0); }   // travesaño inferior del bastidor
-                for (let l = 0; l < levels; l++) { const y0 = 0.5 + l * levelH; const tie = new THREE.Mesh(new THREE.BoxGeometry(depth, 0.05, 0.05), braceMat); tie.position.set(x, y0 + levelH / 2, z); scene_add_static(tie);
-                    const dl = Math.hypot(depth, levelH); [l % 2 ? 1 : -1].forEach(sd => { const diag = new THREE.Mesh(new THREE.BoxGeometry(dl, 0.04, 0.04), braceMat); diag.position.set(x, y0 + levelH / 2, z); diag.rotation.z = sd * Math.atan2(levelH, depth); scene_add_static(diag); }); }
+                BR.push([depth, 0.05, 0.05, x, 0.18, z, 0]);   // travesaño inferior del bastidor
+                for (let l = 0; l < levels; l++) { const y0 = 0.5 + l * levelH; BR.push([depth, 0.05, 0.05, x, y0 + levelH / 2, z, 0]);
+                    const dl = Math.hypot(depth, levelH); [l % 2 ? 1 : -1].forEach(sd => { BR.push([dl, 0.05, 0.035, x, y0 + levelH / 2, z, sd * Math.atan2(levelH, depth)]); }); }
                 // Protector de poste (amarillo)
                 if (b === 0 || b === bays) { const ez = z + (b === 0 ? -0.35 : 0.35); const rail = new THREE.Mesh(new THREE.BoxGeometry(depth + 0.3, 0.16, 0.12), RM.guard); rail.position.set(x, 0.4, ez); scene_add_static(rail); [-1, 1].forEach(sd => { const pst = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.12), RM.guard); pst.position.set(x + sd * (depth / 2 + 0.1), 0.25, ez); scene_add_static(pst); });   // defensa de cabecera
                     const mk = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.14), RM.maker); mk.position.set(x - facing * (depth / 2 - 0.35), 1.2, z + (b === 0 ? -0.07 : 0.07)); mk.rotation.y = b === 0 ? Math.PI : 0; scene_add_static(mk);
@@ -576,7 +581,7 @@ function buildRack(x, zStart, bays, levels, facing, letter) {
             }
             for (let l = 0; l <= levels; l++) {
                 const y = 0.5 + l * levelH;
-                [-depth / 2, depth / 2].forEach(dx => { for (let b = 0; b <= bays; b++) [-1, 1].forEach(sz => { if ((b === 0 && sz < 0) || (b === bays && sz > 0)) return; const cn = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.05), RM.plate); cn.position.set(x + dx, y, zStart + b * bayW + sz * 0.08); scene_add_static(cn); });   // conectores viga-poste con seguro
+                [-depth / 2, depth / 2].forEach(dx => { for (let b = 0; b <= bays; b++) [-1, 1].forEach(sz => { if ((b === 0 && sz < 0) || (b === bays && sz > 0)) return; const cz = zStart + b * bayW + sz * 0.088, sx = Math.sign(dx), cn = new THREE.Mesh(RACK_MATS.cnGeo || (RACK_MATS.cnGeo = new THREE.BoxGeometry(0.104, 0.27, 0.062)), RM.galv || RM.plate); cn.position.set(x + dx, y - 0.03, cz); scene_add_static(cn); const cp = new THREE.Mesh(RACK_MATS.cpGeo || (RACK_MATS.cpGeo = new THREE.BoxGeometry(0.008, 0.27, 0.075)), RM.galv); cp.position.set(x + dx + sx * 0.054, y - 0.03, cz); scene_add_static(cp); [0.07, -0.02, -0.11].forEach(ry => { const rv = new THREE.Mesh(RACK_MATS.rvGeo || (RACK_MATS.rvGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.01, 6)), RM.steel); rv.rotation.z = Math.PI / 2; rv.position.set(x + dx + sx * 0.06, y + ry, cz + sz * 0.012); scene_add_static(rv); }); const pin = new THREE.Mesh(RACK_MATS.pinGeo || (RACK_MATS.pinGeo = new THREE.BoxGeometry(0.02, 0.035, 0.02)), RM.guard); pin.position.set(x + dx + sx * 0.062, y + 0.11, cz); scene_add_static(pin); });   // conectores viga-poste galvanizados con seguro amarillo
                     const beam = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, bays * bayW), beamMat);
                     beam.position.set(x + dx, y, zStart + bays * bayW / 2); scene_add_static(beam);
                 });
@@ -594,12 +599,23 @@ function buildRack(x, zStart, bays, levels, facing, letter) {
                     }
                 }
             }
+            if (typeof rkBraceMesh === 'function') scene.add(rkBraceMesh(BR, braceMat)); else BR.forEach(([w, h, d, px, py, pz, rz]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), braceMat); m.position.set(px, py, pz); m.rotation.z = rz; scene_add_static(m); });
+            if (typeof rkCellBackdrop === 'function') scene.add(rkCellBackdrop(x, zStart, bays, bayW, levels, levelH, depth, facing));   // fondo de celda en sombra: el rack tiene profundidad
+            if (typeof rkBayPlates === 'function') scene.add(rkBayPlates(x, zStart, bays, bayW, depth, facing, letter));   // placas de número de módulo en los postes (legibles a media distancia)
             // Letrero de ubicación en cabecera del rack
             const signT = makeTextTexture([{ text: `RACK ${letter}`, size: 120 }], { w: 512, h: 200, bg: '#011131' });
-            // Placas de identificación por bahía: UNA franja por nivel y rack (textura con las 14 bahías) en vez de 84 placas → 6 mallas por rack
-            for (let l = 0; l < levels; l++) { const c = document.createElement('canvas'); c.width = 2048; c.height = 96; const g = c.getContext('2d'); g.fillStyle = l === 0 ? '#f5c400' : '#1D2586'; g.fillRect(0, 0, c.width, c.height); g.textAlign = 'center'; g.textBaseline = 'middle';
-                const cw = c.width / bays; for (let b = 0; b < bays; b++) { g.fillStyle = l === 0 ? '#011131' : '#ffffff'; g.font = '900 44px Arial'; const bi = facing > 0 ? bays - 1 - b : b; g.fillText(`R${letter}·M${String(b + 1).padStart(2, '0')}·N${l + 1}`, cw * (bi + 0.5), 48); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(cw * (b + 1) - 2, 0, 4, c.height); }   // del lado +X la textura corre hacia -Z: invertir el orden para que cada placa quede en su módulo
-                const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.encoding = THREE.sRGBEncoding; const strip = new THREE.Mesh(new THREE.PlaneGeometry(bays * bayW, 0.27), new THREE.MeshBasicMaterial({ map: t })); strip.position.set(x + facing * (depth / 2 + 0.02), 0.5 + l * levelH + 0.35, zStart + bays * bayW / 2); strip.rotation.y = facing > 0 ? Math.PI / 2 : -Math.PI / 2; if (facing < 0) strip.scale.x = 1; scene.add(strip); }
+            // Etiquetas de ubicación por bahía y nivel (placa blanca con código y código de barras sobre la cara de la viga, amarilla en piso): un atlas y UNA malla por rack
+            { const CW = 384, CH = 88, cols = 4, n = bays * levels, rows = Math.ceil(n / cols), c = document.createElement('canvas'); c.width = CW * cols; c.height = CH * rows; const g = c.getContext('2d'); const pos = [], uvs = [], idx = [];
+              const fx = x + facing * (depth / 2 + 0.052), lw = 0.6, lh = 0.13;
+              for (let l = 0; l < levels; l++) for (let b = 0; b < bays; b++) { const k = l * bays + b, cx = (k % cols) * CW, cy = Math.floor(k / cols) * CH;
+                g.fillStyle = l === 0 ? '#f5c400' : '#f7f7f2'; g.fillRect(cx, cy, CW, CH); g.strokeStyle = '#111'; g.lineWidth = 2; g.strokeRect(cx + 1, cy + 1, CW - 2, CH - 2);
+                g.fillStyle = '#0b0b0b'; g.font = '900 46px Arial'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(`${letter}-${String(b + 1).padStart(2, '0')}-${l + 1}`, cx + 10, cy + CH / 2 - 9); g.font = '700 15px Arial'; g.fillText(`R${letter}·M${String(b + 1).padStart(2, '0')}·N${l + 1} · 1000 kg`, cx + 10, cy + CH - 12); g.fillStyle = l === 0 ? '#0b0b0b' : '#1D2586'; g.beginPath(); g.moveTo(cx + 212, cy + 10); g.lineTo(cx + 228, cy + 36); g.lineTo(cx + 196, cy + 36); g.closePath(); g.fill(); g.fillRect(cx + 208, cy + 36, 8, 40);   // flecha: la ubicación es la tarima de arriba
+                g.fillStyle = '#111'; let px = cx + 240; while (px < cx + CW - 10) { const bw = Math.random() < .3 ? 3.5 : 1.8; g.fillRect(px, cy + 10, bw, CH - 20); px += bw + 2.2; }
+                const zc = zStart + b * bayW + bayW / 2, yc = 0.5 + l * levelH, v0 = pos.length / 3, hw = lw / 2 * -facing;   // la placa mira hacia el pasillo (+facing en X)
+                [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => { pos.push(fx, yc + sy * lh / 2, zc + sx * hw); uvs.push((cx + (sx > 0 ? CW : 0)) / c.width, 1 - (cy + (sy > 0 ? 0 : CH)) / c.height); });
+                idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); }
+              const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+              const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.encoding = THREE.sRGBEncoding; const lab = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, color: 0xcfcfcf, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 })); lab.name = 'rackLabels'; scene.add(lab); }
             const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.9), new THREE.MeshBasicMaterial({ map: signT }));
             sign.position.set(x, totalH + 0.6, zStart + bays * bayW / 2); sign.rotation.y = facing > 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(sign);
             obstacles.push({ minX: x - depth / 2 - 0.2, maxX: x + depth / 2 + 0.2, minZ: zStart - 0.2, maxZ: zStart + bays * bayW + 0.2 });
@@ -607,24 +623,243 @@ function buildRack(x, zStart, bays, levels, facing, letter) {
             mergeStaticMeshes(rackStatic); rackStatic.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } }); scene.add(rackStatic);
         }
 
+// ====== AAA racks y carga: tarimas de tablas con veta, cajas de cartón variadas (cinta, etiquetas, abolladuras), playo translúcido,
+// tambos, sacos, cajas de plástico y rollos; todo instanciado (≈16 draw calls) con tono por instancia y sombra de contacto bajo cada tarima.
+// En calidad Alta cada caja es una instancia; en Media/Baja cada cama de cajas es un solo bloque (mismo aspecto de lejos, pocas instancias).
+const RKL = { tex: {}, geo: {}, mat: {}, zero: new THREE.Matrix4().makeScale(0, 0, 0) };
+function rkRand(seed) { let s = (Math.floor(seed * 2654435761) >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+function rkHi() { try { return typeof QUALITY !== 'undefined' && QUALITY.preset && QUALITY.preset.label === 'Alta'; } catch (e) { return false; } }
+function rkCanvas(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; }
+function rkTex(c, srgb, rep) { const t = new THREE.CanvasTexture(c); if (srgb !== false) t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+function rkBarcode(g, x, y, w, h) { g.fillStyle = '#151515'; let p = x; while (p < x + w - 2) { const bw = Math.random() < .3 ? 2.5 : 1.2; g.fillRect(p, y, bw, h); p += bw + (Math.random() < .5 ? 1.2 : 2.4); } }
+function rkLabel(g, x, y, w, h, seed) { g.save(); g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 3; g.fillStyle = '#f6f4ee'; g.fillRect(x, y, w, h); g.restore(); g.fillStyle = '#1D2586'; g.fillRect(x, y, w, h * .16);
+  g.fillStyle = '#222'; g.font = `700 ${Math.round(h * .1)}px Arial`; g.textAlign = 'left'; g.fillText('SSCC 0075' + (1000 + seed * 37 % 9000), x + 4, y + h * .32); g.font = `600 ${Math.round(h * .08)}px Arial`; g.fillText('DESTINO: CEDIS ' + ['GDL', 'MTY', 'CDMX', 'QRO'][seed % 4], x + 4, y + h * .45); g.fillText('LOTE ' + (240 + seed % 60) + '-' + (seed * 7 % 99), x + 4, y + h * .56);
+  rkBarcode(g, x + 4, y + h * .62, w - 8, h * .3); g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(x, y + h - 2, w, 2); }
+
+// --- Madera de tarima: veta a lo largo de U, nudos, cantos oscuros (AO entre tablas), astillado y clavos ---
+function rkWoodTex() { if (RKL.tex.wood) return RKL.tex.wood; const c = rkCanvas(512, 128, (g, w, h) => {
+    g.fillStyle = '#a58a68'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 3) { g.fillStyle = `rgba(${Math.random() < .5 ? '105,68,32' : '228,200,155'},${0.07 + Math.random() * 0.12})`; g.fillRect(0, y, w, 1 + Math.random() * 3); }   // bandas de crecimiento
+    for (let i = 0; i < 150; i++) { const y = Math.random() * h, a = 0.12 + Math.random() * 0.26; g.strokeStyle = `rgba(${90 + Math.random() * 30},${55 + Math.random() * 20},25,${a})`; g.lineWidth = 0.6 + Math.random() * 2.2; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x / 70 + i) * 3 + (Math.random() - .5) * 1.5); g.stroke(); }
+    for (let k = 0; k < 3; k++) { const kx = 60 + Math.random() * (w - 120), ky = 20 + Math.random() * (h - 40); for (let r = 14; r > 2; r -= 2.5) { g.strokeStyle = `rgba(80,45,15,${0.12 + (14 - r) * 0.02})`; g.lineWidth = 1.5; g.beginPath(); g.ellipse(kx, ky, r * 1.8, r * 0.7, 0, 0, 7); g.stroke(); } g.fillStyle = 'rgba(70,38,12,.55)'; g.beginPath(); g.ellipse(kx, ky, 4, 2.2, 0, 0, 7); g.fill(); }
+    const eg = (y0, y1) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, 'rgba(45,25,8,.55)'); gr.addColorStop(1, 'rgba(45,25,8,0)'); return gr; };
+    g.fillStyle = eg(0, 14); g.fillRect(0, 0, w, 14); g.fillStyle = eg(h, h - 14); g.fillRect(0, h - 14, w, 14);   // cantos: oscuro (AO) entre tablas
+    for (let i = 0; i < 26; i++) { const x = Math.random() * w, y = Math.random() < .5 ? Math.random() * 10 : h - Math.random() * 10; g.fillStyle = `rgba(${Math.random() < .5 ? '60,35,12' : '240,215,170'},${0.25 + Math.random() * 0.3})`; g.beginPath(); g.ellipse(x, y, 3 + Math.random() * 12, 1 + Math.random() * 3, 0, 0, 7); g.fill(); }   // astillas
+    for (let i = 0; i < 20; i++) { g.fillStyle = `rgba(30,25,20,${0.05 + Math.random() * 0.1})`; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 10 + Math.random() * 40, 4 + Math.random() * 14, 0, 0, 7); g.fill(); }   // mugre y manchas de uso
+    [[18, 30], [18, 98], [w - 18, 30], [w - 18, 98], [w / 2, 30], [w / 2, 98]].forEach(([x, y]) => { g.fillStyle = 'rgba(40,40,45,.8)'; g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill(); g.fillStyle = 'rgba(120,70,40,.35)'; g.beginPath(); g.arc(x + 2, y + 3, 6, 0, 7); g.fill(); });   // clavos con óxido
+  }); return (RKL.tex.wood = rkTex(c)); }
+function rkWoodMat() { return RKL.mat.wood || (RKL.mat.wood = new THREE.MeshStandardMaterial({ map: rkWoodTex(), bumpMap: rkWoodTex(), bumpScale: 0.006, roughness: 0.9, vertexColors: true })); }   // tono por tabla en el color de vértice
+// Tarima de largueros (estándar 1.2 × 1.0 m): 7 tablas de cubierta con huecos, 3 largueros y 3 tablas inferiores. X = fondo (entrada de horquillas), Z = frente. Origen: base.
+function rkPalletGeo() { if (RKL.geo.pal) return RKL.geo.pal; const parts = [], r = rkRand(7);
+  const board = (len, h, wd, x, y, z, alongZ, tilt) => { const g = new THREE.BoxGeometry(len, h, wd); if (tilt) g.rotateX(tilt); if (alongZ) g.rotateY(Math.PI / 2); g.translate(x, y, z); const q = r(), t = q < .22 ? [.7 + r() * .1, .69 + r() * .1, .66 + r() * .1] : q < .34 ? [.62, .5, .4] : q < .4 ? [.5, .44, .38] : [.82 + r() * .3, .78 + r() * .26, .72 + r() * .2], n = g.attributes.position.count, col = new Float32Array(n * 3); for (let i = 0; i < n; i++) col.set(t, i * 3); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); parts.push(g); };   // cada tabla con su tono: nuevas, grises de intemperie y manchadas
+  [-0.55, 0, 0.55].forEach((x, i) => board(1.0, 0.022, i === 1 ? 0.14 : 0.1, x, 0.011, 0, true));
+  [-0.45, 0, 0.45].forEach(z => board(1.2, 0.09, 0.07, 0, 0.067, z, false));
+  for (let i = 0; i < 7; i++) { const x = -0.545 + i * (1.09 / 6), wd = (i === 0 || i === 6) ? 0.11 : 0.085 + r() * 0.02; board(1.0 + (r() - .5) * 0.01, 0.021 + r() * 0.003, wd, x + (r() - .5) * 0.008, 0.123, 0, true, (r() - .5) * 0.01); }
+  const g = THREE.BufferGeometryUtils.mergeBufferGeometries(parts); g.computeBoundingSphere(); return (RKL.geo.pal = g); }
+
+// --- Cartón: 4 variantes de impresión, aristas oscuras, flautas, cinta canela, etiqueta de embarque y raspones ---
+function rkCartonFace(v, face) { const k = 'cf' + v + face; if (RKL.tex[k]) return RKL.tex[k]; const white = v === 2;
+  const c = rkCanvas(256, 256, (g, w, h) => {
+    g.fillStyle = white ? '#e9e6df' : ['#c99d63', '#b98c55', '', '#c4975c'][v]; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '255,240,210' : '70,45,15'},${Math.random() * 0.05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    if (face !== 'top') for (let x = 0; x < w; x += 5) { g.fillStyle = `rgba(90,60,25,${0.03 + Math.random() * 0.03})`; g.fillRect(x, 0, 1.6, h); }   // flautas del corrugado
+    const tape = (x, y, tw, th) => { g.fillStyle = white ? 'rgba(220,225,230,.55)' : 'rgba(176,128,62,.75)'; g.fillRect(x, y, tw, th); g.fillStyle = 'rgba(255,245,220,.35)'; if (tw > th) g.fillRect(x, y + th * .2, tw, th * .1); else g.fillRect(x + tw * .2, y, tw * .1, th); g.fillStyle = 'rgba(70,45,15,.35)'; if (tw > th) { g.fillRect(x, y, tw, 1); g.fillRect(x, y + th - 1, tw, 1); } else { g.fillRect(x, y, 1, th); g.fillRect(x + tw - 1, y, 1, th); } };
+    if (face === 'top') { g.fillStyle = 'rgba(55,32,10,.6)'; g.fillRect(0, h / 2 - 1, w, 2); tape(0, h / 2 - 22, w, 44); if (v === 0) rkLabel(g, 24, 20, 96, 70, v * 11 + 3); }
+    else if (face === 'side') { tape(w / 2 - 22, 0, 44, 46);   // cinta que baja de la tapa
+      if (v === 0) { rkLabel(g, w - 118, h - 104, 104, 84, 17); g.fillStyle = 'rgba(50,32,15,.8)'; g.font = '700 26px Arial'; g.textAlign = 'center'; g.fillText('⇧⇧', 46, h - 30); g.strokeStyle = 'rgba(50,32,15,.8)'; g.lineWidth = 2; g.strokeRect(22, h - 58, 48, 40); }
+      else if (v === 1) { g.fillStyle = 'rgba(45,28,12,.78)'; g.font = '900 40px Arial Black, Arial'; g.textAlign = 'center'; g.fillText('DICKA', w / 2, 128); g.font = '700 14px Arial'; g.fillText('PRODUCTO TERMINADO · 12 PZ', w / 2, 152); g.font = '600 12px Arial'; g.fillText('PESO BRUTO 14.2 kg', w / 2, 210); rkBarcode(g, 80, 220, 96, 22); }
+      else if (v === 2) { g.fillStyle = '#1d4fa3'; g.fillRect(0, 70, w, 34); g.fillStyle = '#fff'; g.font = '800 22px Arial'; g.textAlign = 'center'; g.fillText('HOGAR · LÍNEA BLANCA', w / 2, 95); g.fillStyle = '#1d4fa3'; g.font = '700 13px Arial'; g.fillText('MANEJAR CON CUIDADO', w / 2, 150); rkLabel(g, 20, h - 92, 92, 74, 29); }
+      else { g.fillStyle = 'rgba(180,25,25,.85)'; g.font = '900 34px Arial Black, Arial'; g.textAlign = 'center'; g.fillText('FRÁGIL', w / 2, 140); g.strokeStyle = 'rgba(180,25,25,.85)'; g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2 - 14, 160); g.lineTo(w / 2 + 14, 160); g.lineTo(w / 2 + 8, 192); g.lineTo(w / 2 - 8, 192); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(w / 2, 192); g.lineTo(w / 2, 214); g.moveTo(w / 2 - 10, 214); g.lineTo(w / 2 + 10, 214); g.stroke(); } }
+    else if (face === 'end') { tape(w / 2 - 22, 0, 44, 46); g.fillStyle = white ? 'rgba(29,79,163,.8)' : 'rgba(50,32,15,.7)'; g.font = '700 14px Arial'; g.textAlign = 'center'; g.fillText('↑ ESTE LADO ARRIBA ↑', w / 2, h / 2 + 10); g.font = '600 12px Arial'; g.fillText('NO ESTIBAR MÁS DE 5 CAMAS', w / 2, h / 2 + 32); }
+    for (let i = 0; i < 4; i++) { const x = Math.random() * w, y = Math.random() * h; g.strokeStyle = `rgba(${Math.random() < .5 ? '60,38,14' : '250,235,205'},${0.12 + Math.random() * 0.15})`; g.lineWidth = 1 + Math.random() * 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - .5) * 60, y + (Math.random() - .5) * 30); g.stroke(); }   // raspones
+    if (Math.random() < .6) { const x = Math.random() < .5 ? 0 : w, y = Math.random() < .5 ? 0 : h; const gr = g.createRadialGradient(x, y, 2, x, y, 46); gr.addColorStop(0, 'rgba(50,30,10,.35)'); gr.addColorStop(1, 'rgba(50,30,10,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(40,25,8,.35)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(Math.abs(x - 34), y); g.lineTo(x, Math.abs(y - 30)); g.stroke(); }   // esquina aplastada
+    const eg = (x0, y0, x1, y1, a) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, `rgba(45,28,8,${a})`); gr.addColorStop(1, 'rgba(45,28,8,0)'); return gr; };
+    g.fillStyle = eg(0, 0, 0, 12, .35); g.fillRect(0, 0, w, 12); g.fillStyle = eg(0, h, 0, h - 22, face === 'top' ? .35 : .6); g.fillRect(0, h - 22, w, 22); g.fillStyle = eg(0, 0, 12, 0, .35); g.fillRect(0, 0, 12, h); g.fillStyle = eg(w, 0, w - 12, 0, .35); g.fillRect(w - 12, 0, 12, h);   // aristas y AO de contacto abajo
+  }); return (RKL.tex[k] = rkTex(c)); }
+function rkCartonMat(v) { const k = 'cm' + v; if (RKL.mat[k]) return RKL.mat[k]; const m = f => new THREE.MeshStandardMaterial({ map: rkCartonFace(v, f), bumpMap: rkCartonFace(v, f), bumpScale: 0.003, roughness: 0.92, roughnessMap: rkCartonRough(f) });
+  const side = m('side'), end = m('end'), top = m('top'), bot = new THREE.MeshStandardMaterial({ color: 0x6b5235, roughness: 1 }); return (RKL.mat[k] = [end, end, top, bot, side, side]); }
+// Caja abollada: tapa hundida y una esquina aplastada (misma UV y grupos que la caja normal)
+// bevel = true (cajas sueltas, de cerca): bisel de 3 segmentos; en el rack (miles de instancias, se ven de lejos) caja ligera de 12-48 triángulos
+function rkBoxGeo(dent, bevel) { const k = (dent ? 'boxD' : 'box') + (bevel ? 'B' : ''); if (RKL.geo[k]) return RKL.geo[k];
+  if (!bevel) { const g = new THREE.BoxGeometry(1, 1, 1, dent ? 2 : 1, dent ? 2 : 1, dent ? 2 : 1); g.translate(0, 0.5, 0);
+    if (dent) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (y > 0.99) y -= 0.05 * (1 - Math.min(1, Math.hypot(x, z) * 2)); const dc = Math.hypot(x - 0.5, y - 1, z - 0.5); if (dc < 0.55) { const f = (0.55 - dc) * 0.16; x -= f; y -= f; z -= f; } p.setXYZ(i, x, y, z); } g.computeVertexNormals(); }
+    g.userData.rkBox = true; return (RKL.geo[k] = g); }
+  const e = 0.035, g = new THREE.BoxGeometry(1, 1, 1, 3, 3, 3); const p = g.attributes.position, uv = g.attributes.uv;
+  const rm = v => Math.abs(Math.abs(v) - 1 / 6) < 1e-4 ? Math.sign(v) * (0.5 - e) : v, ru = u => Math.abs(u - 1 / 3) < 1e-4 ? e : Math.abs(u - 2 / 3) < 1e-4 ? 1 - e : u;   // filas junto a las aristas
+  const lim = 0.5 - e, cl = v => Math.max(-lim, Math.min(lim, v)), d = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { let x = rm(p.getX(i)), y = rm(p.getY(i)), z = rm(p.getZ(i)); const cx = cl(x), cy = cl(y), cz = cl(z); d.set(x - cx, y - cy, z - cz); if (d.lengthSq() > 1e-8) { d.setLength(e); x = cx + d.x; y = cy + d.y; z = cz + d.z; }   // bisel redondeado de cartón
+    p.setXYZ(i, x, y + 0.5, z); uv.setXY(i, ru(uv.getX(i)), ru(uv.getY(i))); }
+  for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (y > 0.99 && Math.abs(x) < 0.47 && Math.abs(z) < 0.47) y -= (dent ? 0.045 : 0.012) * (1 - Math.min(1, Math.hypot(x, z) * 2));   // tapa algo vencida (más en las abolladas)
+    if (dent) { const dc = Math.hypot(x - 0.5, y - 1, z - 0.5); if (dc < 0.55) { const f = (0.55 - dc) * 0.18; x -= f; y -= f; z -= f; } } p.setXYZ(i, x, y, z); }   // esquina aplastada
+  g.computeVertexNormals(); g.userData.rkBox = true; return (RKL.geo[k] = g); }
+// Rugosidad del cartón: cinta y etiquetas más lisas (brillan distinto que el corrugado)
+function rkCartonRough(face) { const k = 'cr' + face; if (RKL.tex[k]) return RKL.tex[k]; const c = rkCanvas(128, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#3c3c3c';
+    if (face === 'top') g.fillRect(0, h / 2 - 11, w, 22); else g.fillRect(w / 2 - 11, 0, 22, 23); g.fillStyle = '#9a9a9a'; if (face === 'side') g.fillRect(w - 59, h - 52, 52, 42); });
+  return (RKL.tex[k] = rkTex(c, false)); }
+
+// --- Playo (stretch film): vueltas en espiral, pliegues en esquinas, más capas arriba y abajo ---
+function rkFilmTex() { if (RKL.tex.film) return RKL.tex.film; const a = rkCanvas(256, 512, (g, w, h) => {
+    g.fillStyle = 'rgb(56,56,56)'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 14; i++) { const y = i * h / 13 + (Math.random() - .5) * 18, bh = 22 + Math.random() * 26; g.fillStyle = `rgba(255,255,255,${0.08 + Math.random() * 0.1})`; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 26); g.lineTo(w, y + 26 + bh); g.lineTo(0, y + bh); g.fill(); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 26); g.stroke(); }   // traslape de vueltas
+    for (let i = 0; i < 60; i++) { const x = Math.random() < .5 ? Math.random() * 30 : w - Math.random() * 30, y = Math.random() * h; g.strokeStyle = `rgba(255,255,255,${0.15 + Math.random() * 0.35})`; g.lineWidth = 1 + Math.random() * 3; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (Math.random() - .5) * 20, y + 20, x + (Math.random() - .5) * 10, y + 40 + Math.random() * 60); g.stroke(); }   // pliegues verticales en esquinas
+    for (let i = 0; i < 30; i++) { g.strokeStyle = `rgba(255,255,255,${0.08 + Math.random() * 0.2})`; g.lineWidth = 1 + Math.random() * 2; const x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 30, y + (Math.random() - .5) * 20, x + 40 + Math.random() * 80, y + (Math.random() - .5) * 16); g.stroke(); }   // arrugas
+    const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(255,255,255,.55)'); v.addColorStop(.14, 'rgba(255,255,255,.05)'); v.addColorStop(.62, 'rgba(255,255,255,.05)'); v.addColorStop(.84, 'rgba(255,255,255,.45)'); v.addColorStop(1, 'rgba(255,255,255,.85)'); g.fillStyle = v; g.fillRect(0, 0, w, h);   // más vueltas arriba y abajo
+  }); return (RKL.tex.film = rkTex(a, false)); }
+function rkFilmGeo() { if (RKL.geo.film) return RKL.geo.film; const parts = [];
+  for (let s = 0; s < 4; s++) { const p = new THREE.PlaneGeometry(1, 1, 6, 3); const pos = p.attributes.position; for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), edge = Math.pow(Math.abs(x) * 2, 4);
+      pos.setZ(i, 0.014 * Math.cos(x * Math.PI) * Math.cos(y * Math.PI * 0.9) + edge * 0.012 * Math.sin(y * 29 + s * 2.1) - (y < -0.42 ? (y + 0.42) * 0.12 : 0)); }   // abombado, pliegues verticales en esquinas y vueltas apretadas abajo (cintura del playo)
+    p.translate(0, 0.5, 0.5); p.rotateY(s * Math.PI / 2); parts.push(p); }
+  const top = new THREE.RingGeometry(0.28, 0.7, 4, 1, Math.PI / 4); top.rotateX(-Math.PI / 2); top.translate(0, 1.0, 0); parts.push(top);   // vuelta superior que dobla sobre la tapa
+  const g = THREE.BufferGeometryUtils.mergeBufferGeometries(parts); g.computeVertexNormals(); return (RKL.geo.film = g); }
+function rkFilmMat() { if (RKL.mat.film) return RKL.mat.film; const hi = rkHi(), P = hi && THREE.MeshPhysicalMaterial;
+  const o = { color: 0xb9c3cc, alphaMap: rkFilmTex(), transparent: true, opacity: 1, roughness: 0.16, metalness: 0, depthWrite: false, side: THREE.FrontSide, envMapIntensity: 1.4 };
+  const m = P ? new P(Object.assign(o, { clearcoat: 1, clearcoatRoughness: 0.08, reflectivity: 0.6 })) : new THREE.MeshStandardMaterial(o);
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', `{ vec3 rkN = normalize(normal), rkV = normalize(vViewPosition); float nv = abs(dot(rkN, rkV)), rkF = pow(1.0 - nv, 2.0);   // fresnel: el playo se ve blanco y opaco de canto
+      float an = 0.0;
+      #ifdef USE_UV
+        an = pow(max(sin(vUv.x * 41.0 + vUv.y * 7.0 + nv * 13.0 + rkV.y * 6.0), 0.0), 22.0) * (0.35 + 0.65 * rkF) + pow(max(sin(vUv.x * 113.0 - nv * 21.0), 0.0), 40.0) * 0.25;   // brillo anisotrópico: vetas verticales que corren al mover la vista
+      #endif
+      gl_FragColor.a = clamp(gl_FragColor.a * (1.0 + 2.4 * rkF) + 0.14 * rkF + an * 0.45, 0.0, 0.9); gl_FragColor.rgb += vec3(0.12, 0.13, 0.15) * rkF + vec3(0.7) * an; }
+    #include <tonemapping_fragment>`); };
+  m.customProgramCacheKey = () => 'rkFilm';
+  return (RKL.mat.film = m); }
+
+// --- Tambos (lámina/HDPE) con aros de rodadura y tapa con tapones ---
+function rkDrumGeo() { if (RKL.geo.drum) return RKL.geo.drum; const pts = [[0, 0], [0.265, 0], [0.275, 0.012], [0.275, 0.29], [0.285, 0.3], [0.275, 0.31], [0.275, 0.58], [0.285, 0.59], [0.275, 0.6], [0.275, 0.87], [0.28, 0.875], [0.27, 0.885], [0.255, 0.872], [0, 0.872]].map(([x, y]) => new THREE.Vector2(x, y));
+  const g = new THREE.LatheGeometry(pts, 12); const cap = new THREE.CylinderGeometry(0.03, 0.03, 0.02, 8); cap.translate(0.15, 0.88, 0); const cap2 = cap.clone(); cap2.translate(-0.3, 0, 0);
+  const m = THREE.BufferGeometryUtils.mergeBufferGeometries([g.index ? g.toNonIndexed() : g, cap.toNonIndexed(), cap2.toNonIndexed()]); m.computeVertexNormals(); return (RKL.geo.drum = m); }
+function rkDrumMat() { return RKL.mat.drum || (RKL.mat.drum = new THREE.MeshStandardMaterial({ map: rkTex(rkCanvas(256, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.12})`; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 20, 1 + Math.random() * 3); }
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(40, 44, 70, 44); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(40, 44, 70, 3); g.fillStyle = '#333'; g.font = '700 9px Arial'; g.fillText('UN 1993 · 200 L', 44, 66); rkBarcode(g, 44, 72, 60, 12);
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,.15)'); gr.addColorStop(.08, 'rgba(0,0,0,0)'); gr.addColorStop(.92, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); })), metalness: 0.35, roughness: 0.42 })); }
+// --- Sacos de rafia/papel (almohada de base cuadrada) ---
+function rkSackGeo() { if (RKL.geo.sack) return RKL.geo.sack; const g = new THREE.SphereGeometry(0.5, 8, 5); const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), sq = v => Math.sign(v) * Math.pow(Math.abs(v) / 0.5, 0.4) * 0.5; p.setXYZ(i, sq(x) * (1 - 0.08 * Math.abs(y) * 2), y * (1 - 0.25 * Math.pow(Math.max(Math.abs(x), Math.abs(z)) * 2, 3)), sq(z)); }
+  g.translate(0, 0.5, 0); g.computeVertexNormals(); return (RKL.geo.sack = g); }
+function rkSackMat() { return RKL.mat.sack || (RKL.mat.sack = new THREE.MeshStandardMaterial({ map: rkTex(rkCanvas(256, 256, (g, w, h) => { g.fillStyle = '#f2f0ea'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 3) { g.fillStyle = 'rgba(0,0,0,.05)'; g.fillRect(x, 0, 1, h); } for (let y = 0; y < h; y += 3) { g.fillStyle = 'rgba(0,0,0,.04)'; g.fillRect(0, y, w, 1); }   // tejido de rafia
+    g.fillStyle = '#56606c'; g.fillRect(0, 96, w, 10); g.fillRect(0, 150, w, 10); g.fillStyle = '#23324f'; g.font = '900 30px Arial Black, Arial'; g.textAlign = 'center'; g.fillText('25 kg', w / 2, 140); g.font = '700 12px Arial'; g.fillText('MEZCLA INDUSTRIAL', w / 2, 186); })), roughness: 0.95 })); }
+// --- Cajas de plástico apilables con nervaduras y asa ---
+function rkCrateMat() { return RKL.mat.crate || (RKL.mat.crate = new THREE.MeshStandardMaterial({ map: rkTex(rkCanvas(256, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.18)'; for (let x = 14; x < w - 10; x += 22) g.fillRect(x, 14, 8, h - 28); g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.ellipse(w / 2, 22, 30, 8, 0, 0, 7); g.fill();   // nervaduras y asa
+    g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(0, 0, w, 6); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, h - 8, w, 8); g.fillStyle = '#fafafa'; g.fillRect(w - 70, h - 44, 52, 26); rkBarcode(g, w - 66, h - 36, 44, 12); })), roughness: 0.5 })); }
+// --- Cubetas de 19 L (plástico) con aro y tapa ---
+function rkPailGeo() { if (RKL.geo.pail) return RKL.geo.pail; const pts = [[0, 0], [0.13, 0], [0.15, 0.3], [0.16, 0.335], [0.15, 0.365], [0, 0.372]].map(([x, y]) => new THREE.Vector2(x, y));
+  const g = new THREE.LatheGeometry(pts, 9); g.computeVertexNormals(); return (RKL.geo.pail = g); }
+function rkPailMat() { return RKL.mat.pail || (RKL.mat.pail = new THREE.MeshStandardMaterial({ map: rkTex(rkCanvas(256, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 10, w, 4); g.fillRect(0, 22, w, 3);
+    g.fillStyle = '#f4f4f0'; g.fillRect(60, 46, 120, 56); g.fillStyle = '#1D2586'; g.fillRect(60, 46, 120, 14); g.fillStyle = '#222'; g.font = '700 13px Arial'; g.fillText('PINTURA VINÍLICA', 66, 76); g.font = '600 11px Arial'; g.fillText('19 L · BLANCO', 66, 94);
+    for (let i = 0; i < 25; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.1})`; g.fillRect(Math.random() * w, 40 + Math.random() * 88, 1 + Math.random() * 8, 1 + Math.random() * 2); } })), roughness: 0.42, metalness: 0 })); }
+// --- Rollos (película o papel) con núcleo de cartón ---
+function rkRollGeo() { if (RKL.geo.roll) return RKL.geo.roll; const a = new THREE.CylinderGeometry(0.16, 0.16, 1, 12, 1, false); a.translate(0, 0.5, 0); const core = new THREE.CylinderGeometry(0.045, 0.045, 1.01, 6, 1, true); core.translate(0, 0.5, 0);
+  const m = THREE.BufferGeometryUtils.mergeBufferGeometries([a.toNonIndexed(), core.toNonIndexed()]); m.computeVertexNormals(); return (RKL.geo.roll = m); }
+// --- Etiqueta de tarima (LPN) y sombra de contacto ---
+function rkLpnMat() { return RKL.mat.lpn || (RKL.mat.lpn = new THREE.MeshStandardMaterial({ map: rkTex(rkCanvas(256, 160, (g, w, h) => { rkLabel(g, 0, 0, w, h, 51); })), roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 })); }
+function rkShadowMat() { return RKL.mat.shadow || (RKL.mat.shadow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, opacity: 0.85,
+    alphaMap: rkTex(rkCanvas(128, 128, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.filter = 'blur(10px)'; g.fillStyle = '#9a9a9a'; g.fillRect(22, 22, w - 44, h - 44); g.filter = 'none'; }), false) })); }
+
+// Composición de cada hueco de rack: devuelve las piezas (tipo, matriz, color)
+function rkCompose(r, idx, denseIn) { const dense = denseIn && r.pos === 'A' && r.y < 4.5, rnd = rkRand(idx * 13.7 + r.x * 3.1 + r.z * 7.3 + r.y * 11.1 + 1), parts = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), P = new THREE.Vector3();
+  const put = (type, x, y, z, sx, sy, sz, ry, col) => { E.set(0, ry || 0, 0); Q.setFromEuler(E); P.set(x, y, z); S.set(sx, sy, sz); parts.push({ t: type, mat: new THREE.Matrix4().compose(P, Q, S), col }); };
+  const C = (r0, g0, b0) => new THREE.Color(r0, g0, b0), y0 = r.y + 0.08, yTop = y0 + 0.134, fx = r.facing;
+  const pr = rnd(), pc = pr < .4 ? C(1, .95, .88).multiplyScalar(.84 + rnd() * .2) : pr < .76 ? C(.64, .62, .59).multiplyScalar(.8 + rnd() * .22) : pr < .92 ? C(.56, .44, .34).multiplyScalar(.85 + rnd() * .2) : C(.34, .42, .58);   // nueva / gris de intemperie / teñida / CHEP
+  const deep = r.pos === 'B' ? 0.9 : 1, bev = dense && r.y < 2.5;   // la posición del fondo recibe menos luz
+  put(dense && r.y < 4 ? 'pal' : 'palL', r.x, y0, r.z, 1, 1, 1, 0, pc.multiplyScalar(deep));   // tablas sueltas solo donde se ven de cerca (frente, niveles bajos) put('shadow', r.x, r.y + 0.077, r.z, 1.3, 1, 1.12, 0);
+  const k = rnd(), maxH = Math.min(1.45, r.bh + 0.15); let kind = k < .38 ? 'film' : k < .5 ? 'mix' : k < .6 ? 'step' : k < .66 ? 'drum' : k < .73 ? 'sack' : k < .77 ? 'crate' : k < .81 ? 'pail' : k < .85 ? 'roll' : k < .94 ? 'half' : 'empty';
+  if (!dense && (kind === 'pail' || kind === 'roll' || kind === 'step')) kind = 'film';   // fondo / niveles altos: misma silueta con menos geometría
+  r.kind = kind; const kraft = () => { const t = (.88 + rnd() * .2) * deep; return C(t, t * (.97 + rnd() * .04), t * (.92 + rnd() * .06)); };
+  const boxes = (layers, wrapJit, missTop, step) => { const v = Math.floor(rnd() * 4), pat = rnd() < .5 ? [2, 2] : rnd() < .5 ? [3, 2] : [2, 3], lh = Math.min(0.42, (maxH - 0.05) / layers);
+    for (let l = 0; l < layers; l++) { if (!dense) { put('box' + v + (rnd() < .2 ? 'd' : ''), r.x + (rnd() - .5) * wrapJit, yTop + l * lh, r.z + (rnd() - .5) * wrapJit, 1.1, lh - 0.006, 0.97, (rnd() - .5) * wrapJit, kraft()); continue; }
+      const nx = pat[0], nz = pat[1], cx = 1.12 / nx, cz = 0.98 / nz; for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) { if (missTop && l === layers - 1 && rnd() < missTop) continue; if (step && a < l) continue;   // carga escalonada: cada cama tiene una columna menos
+        const vv = rnd() < .85 ? v : Math.floor(rnd() * 4); put('box' + vv + (rnd() < .14 ? 'd' : '') + (bev ? 'B' : ''), r.x - 0.56 + cx * (a + .5) + (rnd() - .5) * wrapJit, yTop + l * lh, r.z - 0.49 + cz * (b + .5) + (rnd() - .5) * wrapJit, cx - 0.012, lh - 0.008 - rnd() * 0.015, cz - 0.012, (rnd() - .5) * wrapJit * 3 + (rnd() < .5 ? 0 : Math.PI), kraft()); } }
+    return layers * lh; };
+  if (kind === 'film') { const L = Math.max(2, Math.min(4, Math.round(maxH / 0.33))), h = boxes(L, 0.008, 0); put(dense ? 'film' : 'filmL', r.x, yTop - 0.01, r.z, 1.14, h + 0.02, 1.0, 0); if (r.pos === 'A') put('lpn', r.x + fx * 0.582, yTop + h * 0.55, r.z + (rnd() - .5) * 0.3, 0.2, 0.125, 1, fx > 0 ? Math.PI / 2 : -Math.PI / 2); }
+  else if (kind === 'mix') { boxes(Math.max(2, Math.min(4, Math.round(maxH / 0.36))), 0.05, 0.45); if (r.pos === 'A') put('lpn', r.x + fx * 0.565, yTop + 0.2, r.z, 0.2, 0.125, 1, fx > 0 ? Math.PI / 2 : -Math.PI / 2); }
+  else if (kind === 'half') boxes(1 + Math.floor(rnd() * 2), 0.04, 0.6);
+  else if (kind === 'step') { if (!dense) boxes(2, 0.03, 0); else boxes(3, 0.02, 0, true); }
+  else if (kind === 'pail') { const col = [C(.92, .92, .9), C(.92, .92, .9), C(.7, .72, .74), C(.3, .36, .48), C(.82, .82, .8)][Math.floor(rnd() * 5)], n = Math.max(1, Math.min(3, Math.floor(maxH / 0.4))); for (let l = 0; l < n; l++) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (l === n - 1 && rnd() < .2) continue; put('pail', r.x + a * 0.36, yTop + l * 0.4, r.z + b * 0.31, 1, 1, 1, rnd() * 6, col.clone().multiplyScalar((.88 + rnd() * .14) * deep)); } }
+  else if (kind === 'drum') { const col = [C(.1, .16, .3), C(.12, .12, .13), C(.62, .64, .64), C(.2, .27, .4), C(.12, .12, .13)][Math.floor(rnd() * 5)].multiplyScalar(deep); [[-.29, -.25], [.29, -.25], [-.29, .25], [.29, .25]].forEach(([a, b]) => { if (rnd() < .1) return; put(dense ? 'drum' : 'drumL', r.x + a, yTop, r.z + b, 1, 1, 1, rnd() * 6, col.clone().multiplyScalar(.85 + rnd() * .25)); }); }
+  else if (kind === 'sack') { const n = Math.max(3, Math.min(8, Math.round(maxH / 0.15))), col = (rnd() < .5 ? C(1, 1, 1) : rnd() < .5 ? C(.78, .6, .4) : C(.85, .9, .95)).multiplyScalar(deep); for (let l = 0; l < n; l++) { const rot = l % 2; if (!dense) { if (l % 2) continue; put('sack', r.x, yTop + l * 0.14, r.z, 1.08, Math.min(0.3, 0.14 * (n - l)) + 0.03, 0.95, (rnd() - .5) * .05, col.clone().multiplyScalar(.9 + rnd() * .12)); continue; }   /* de lejos: dos sacos por pieza */ for (let s = 0; s < 2; s++) { const o = (s - .5) * 0.5;
+      if (rot) put('sack', r.x + o, yTop + l * 0.14, r.z + (rnd() - .5) * .03, 0.5, 0.17, 0.95, (rnd() - .5) * .06, col.clone().multiplyScalar(.9 + rnd() * .12)); else put('sack', r.x + (rnd() - .5) * .03, yTop + l * 0.14, r.z + o * 0.9, 1.08, 0.17, 0.46, (rnd() - .5) * .06, col.clone().multiplyScalar(.9 + rnd() * .12)); } } }
+  else if (kind === 'crate') { const col = [C(.3, .35, .43), C(.45, .47, .5), C(.2, .21, .23), C(.34, .37, .4), C(.45, .47, .5)][Math.floor(rnd() * 5)].multiplyScalar(deep), n = Math.max(2, Math.min(5, Math.floor(maxH / 0.3)));
+    [[-.28, -.25], [.28, -.25], [-.28, .25], [.28, .25]].forEach(([a, b]) => { const m = n - (rnd() < .3 ? 1 : 0); for (let l = 0; l < m; l++) put('crate', r.x + a, yTop + l * 0.3, r.z + b, 0.54, 0.29, 0.47, (rnd() < .5 ? 0 : Math.PI) + (rnd() - .5) * .02, col); }); }
+  else if (kind === 'roll') { const col = (rnd() < .5 ? C(.92, .95, .98) : C(.72, .55, .36)).multiplyScalar(deep), h = Math.min(1.2, maxH - 0.05); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (rnd() < .12) continue; put(dense ? 'roll' : 'rollL', r.x + a * 0.34, yTop, r.z + b * 0.31, 1, h, 1, 0, col.clone().multiplyScalar(.92 + rnd() * .1)); } }
+  return parts; }
+function rkGeoMat(t) { if (t === 'pal') return [rkPalletGeo(), rkWoodMat()]; if (t === 'palL') { if (!RKL.geo.palL) { const ps = [], bx = (w, h, d, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(0, y, z); ps.push(g); }; [-0.45, 0, 0.45].forEach(z => bx(1.2, 0.112, 0.07, 0.056, z)); bx(1.2, 0.022, 1.0, 0.123, 0);   /* tarima ligera (lejos/fondo): cubierta y 3 largueros */ ps.forEach(g => { const n = g.attributes.position.count; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); }); RKL.geo.palL = THREE.BufferGeometryUtils.mergeBufferGeometries(ps); } return [RKL.geo.palL, rkWoodMat()]; } if (t === 'shadow') { if (!RKL.geo.shadow) { RKL.geo.shadow = new THREE.PlaneGeometry(1, 1); RKL.geo.shadow.rotateX(-Math.PI / 2); } return [RKL.geo.shadow, rkShadowMat()]; }
+  if (t === 'film') return [rkFilmGeo(), rkFilmMat()]; if (t === 'filmL') { if (!RKL.geo.filmL) { const ps = []; for (let k = 0; k < 4; k++) { const p = new THREE.PlaneGeometry(1, 1); p.translate(0, 0.5, 0.5); p.rotateY(k * Math.PI / 2); ps.push(p); } const tp = new THREE.RingGeometry(0.28, 0.7, 4, 1, Math.PI / 4); tp.rotateX(-Math.PI / 2); tp.translate(0, 1, 0); ps.push(tp); RKL.geo.filmL = THREE.BufferGeometryUtils.mergeBufferGeometries(ps); } return [RKL.geo.filmL, rkFilmMat()]; }
+  if (t === 'drumL') { if (!RKL.geo.drumL) { const g = new THREE.CylinderGeometry(0.275, 0.275, 0.875, 8, 1); g.translate(0, 0.4375, 0); RKL.geo.drumL = g; } return [RKL.geo.drumL, rkDrumMat()]; } if (t === 'rollL') { if (!RKL.geo.rollL) { const g = new THREE.CylinderGeometry(0.16, 0.16, 1, 6, 1); g.translate(0, 0.5, 0); RKL.geo.rollL = g; } return [RKL.geo.rollL, RKL.mat.roll || (RKL.mat.roll = new THREE.MeshStandardMaterial({ roughness: 0.35, color: 0xffffff }))]; } if (t === 'drum') return [rkDrumGeo(), rkDrumMat()]; if (t === 'sack') return [rkSackGeo(), rkSackMat()]; if (t === 'crate') return [rkBoxGeo(false), rkCrateMat()]; if (t === 'pail') return [rkPailGeo(), rkPailMat()]; if (t === 'roll') return [rkRollGeo(), RKL.mat.roll || (RKL.mat.roll = new THREE.MeshStandardMaterial({ roughness: 0.35, color: 0xffffff }))];
+  if (t === 'lpn') { if (!RKL.geo.lpn) RKL.geo.lpn = new THREE.PlaneGeometry(1, 1); return [RKL.geo.lpn, rkLpnMat()]; }
+  const v = +t[3], d = t[4] === 'd'; return [rkBoxGeo(d, t.endsWith('B')), rkCartonMat(v)]; }
+
+// Oclusión de celda (AO horneado en shader, solo instancias de rack): la carga se oscurece al acercarse a la cara inferior del entrepaño de arriba,
+// las tapas bajo la parrilla quedan en sombra y el pie de la carga toma sombra de contacto. Cuesta unas cuantas operaciones por píxel.
+function rkCellAO(mat) { if (!mat || mat.userData.rkAO) return; mat.userData.rkAO = true; const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r);
+    sh.vertexShader = 'attribute float aRkF;\nvarying float vRkY;\nvarying vec3 vRkN;\nvarying float vRkB;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      #ifdef USE_INSTANCING
+        vRkY = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).y; vRkN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal); vRkN.x *= sign(aRkF); vRkB = step(1.5, abs(aRkF));
+      #else
+        vRkY = -1.0; vRkN = vec3(0.0); vRkB = 0.0;
+      #endif`);
+    sh.fragmentShader = 'varying float vRkY;\nvarying vec3 vRkN;\nvarying float vRkB;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      if (vRkY > 0.4) { float cy = mod(vRkY - 0.5, 1.8); float ao = 1.0 - 0.62 * smoothstep(0.55, 1.62, cy);   // bajo el entrepaño de arriba
+        ao *= 1.0 - 0.4 * step(0.5, vRkN.y) * smoothstep(0.5, 1.35, cy);   // tapas tapadas por la parrilla
+        ao *= 0.62 + 0.38 * smoothstep(0.04, 0.34, cy);   // sombra de contacto sobre la viga y bajo la tarima
+        ao *= 1.0 - 0.45 * step(0.5, -vRkN.x) - 0.2 * step(0.6, abs(vRkN.z)) - 0.45 * step(0.5, -vRkN.y);   // caras hacia el fondo, hacia el módulo vecino y hacia abajo
+        ao *= 1.0 - 0.3 * vRkB; diffuseColor.rgb *= ao; }`); };
+  mat.customProgramCacheKey = () => 'rkAO' + (mat.userData.rkKey || ''); mat.needsUpdate = true; }
 function flushRackInstances() {
             if (!RACK_INST.length) return;
-            const dummy = new THREE.Object3D();
-            // Tarimas (una malla de caja con textura madera)
-            const palMesh = new THREE.InstancedMesh(palletGeometry('lite'), new THREE.MeshStandardMaterial({ map: woodTex(), roughness: 0.9 }), RACK_INST.length);
-            palMesh.receiveShadow = true;
-            RACK_INST.forEach((r, i) => { dummy.position.set(r.x, r.y + 0.14, r.z); dummy.rotation.set(0, Math.PI / 2, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); palMesh.setMatrixAt(i, dummy.matrix); r.palIdx = i; r.palMesh = palMesh; });
-            scene.add(palMesh);
-            // Cajas por variante de cartón (3 materiales → 3 draw calls)
-            for (let v = 0; v < 3; v++) { const list = RACK_INST.filter(r => r.v === v); if (!list.length) continue;
-                const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.95, 1, 1.1), unitLoadMat(v), list.length); m.castShadow = false; m.receiveShadow = true;
-                list.forEach((r, i) => { dummy.position.set(r.x, r.y + 0.21 + r.bh / 2, r.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, r.bh, 1); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); r.boxIdx = i; r.boxMesh = m; }); scene.add(m); }
-            // Etiquetas azules DICKA (un solo InstancedMesh)
-            const lbl = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.5, 0.25), new THREE.MeshBasicMaterial({ color: BRAND.brillante }), RACK_INST.length);
-            RACK_INST.forEach((r, i) => { if (r.pos === 'B') { lbl.setMatrixAt(i, zeroM); r.lblIdx = i; r.lblMesh = lbl; return; } dummy.position.set(r.x + r.facing * 0.49, r.y + 0.21 + r.bh / 2, r.z); dummy.rotation.set(0, r.facing > 0 ? Math.PI / 2 : -Math.PI / 2, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); lbl.setMatrixAt(i, dummy.matrix); r.lblIdx = i; r.lblMesh = lbl; });
-            scene.add(lbl); RACK_SLOTS.push(...RACK_INST); RACK_INST.length = 0;
+            const dense = rkHi() && RACK_INST.length < 3000, groups = {};
+            RACK_INST.forEach((r, i) => { r.parts = rkCompose(r, i, dense); r.parts.forEach(p => { p.f = (r.facing || 1) * (r.pos === 'B' ? 2 : 1); const k = p.t; (groups[k] || (groups[k] = [])).push(p); }); });   // una malla instanciada por tipo (pocas llamadas de dibujo)
+            Object.keys(groups).forEach(key => { const t = key.split('|')[0], list = groups[key], tint = list.some(q => q.col), WHITE = new THREE.Color(1, 1, 1), [geo0, mat] = rkGeoMat(t);
+                const geo = new THREE.BufferGeometry(); Object.keys(geo0.attributes).forEach(a => geo.setAttribute(a, geo0.attributes[a])); if (geo0.index) geo.setIndex(geo0.index); geo0.groups.forEach(g => geo.addGroup(g.start, g.count, g.materialIndex));   // misma memoria de vértices, esfera de la celda
+                const c = new THREE.Vector3(); list.forEach(p => { c.x += p.mat.elements[12]; c.y += p.mat.elements[13]; c.z += p.mat.elements[14]; }); c.multiplyScalar(1 / list.length); let rad = 0; list.forEach(p => { rad = Math.max(rad, Math.hypot(p.mat.elements[12] - c.x, p.mat.elements[13] - c.y, p.mat.elements[14] - c.z)); }); geo.boundingSphere = new THREE.Sphere(c, rad + 2);
+                const m = new THREE.InstancedMesh(geo, mat, list.length); if (t !== 'shadow' && t !== 'film' && t !== 'filmL' && t !== 'lpn') (Array.isArray(mat) ? mat : [mat]).forEach(rkCellAO); m.name = 'rk_' + t; m.castShadow = false; m.receiveShadow = t !== 'shadow' && t !== 'film' && t !== 'filmL';
+                if (t === 'film' || t === 'filmL') m.renderOrder = 2; if (t === 'shadow') m.renderOrder = 1;
+                const F = new Float32Array(list.length); list.forEach((p, i) => { m.setMatrixAt(i, p.mat); if (tint) m.setColorAt(i, p.col || WHITE); p.m = m; p.i = i; F[i] = p.f || 0; }); geo.setAttribute('aRkF', new THREE.InstancedBufferAttribute(F, 1));   // lado del pasillo (±1) y fondo (±2) para la oclusión de celda
+                if (m.instanceColor) m.instanceColor.needsUpdate = true; m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; scene.add(m); (RKL.meshes || (RKL.meshes = [])).push(m); });
+            RACK_SLOTS.push(...RACK_INST); RACK_INST.length = 0;
         }
 
+function setSlotOccupied(w, occupied) {
+            RACK_SLOTS.forEach(r => { if (Math.abs(r.x - w.x) < 0.12 && Math.abs(r.y - w.y) < 0.1 && Math.abs(r.z - w.z) < 0.12) {
+                (r.parts || []).forEach(p => { if (!p.m) return; p.m.setMatrixAt(p.i, occupied ? p.mat : RKL.zero); p.m.instanceMatrix.needsUpdate = true; }); } }); }
+
+// Tarima suelta (piso, montacargas, Dojo): misma geometría de tablas con veta que la del rack. Grupo con una malla; w × d = frente × fondo.
+function makePallet(w, d) { w = w || 1.0; d = d || 1.2; const g = new THREE.Group(); const m = new THREE.Mesh(rkPalletGeo(), rkWoodMat()); m.rotation.y = Math.PI / 2; m.scale.set(d / 1.2, 1, w / 1.0); m.castShadow = true; m.receiveShadow = true; g.add(m); return g; }
+// Poste de bastidor en perfil C (alma hacia el pasillo y pestañas hacia dentro del marco): lee como acero rolado, no como prisma. sx = lado (±1).
+function rkUprightGeo(H, sx) { const k = 'up' + H.toFixed(2) + (sx > 0 ? 'p' : 'n'); if (RKL.geo[k]) return RKL.geo[k]; const parts = [], r = rkRand(H * 7 + (sx > 0 ? 1 : 2)), LOW = Math.min(0.48, H * 0.5);
+  const b = (w, h, d, x, z, lip) => { (lip === 2 ? [[0, H, 1]] : [[0, LOW, 2], [LOW, H, 1]]).forEach(([y0, y1, seg]) => { const g = new THREE.BoxGeometry(w, y1 - y0, d, 1, seg, 1); g.translate(x, (y0 + y1) / 2, z); const p = g.attributes.position, col = new Float32Array(p.count * 3), uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setY(i, p.getY(i) / 0.128);   // UV en metros: paso real de perforación
+      for (let i = 0; i < p.count; i++) { const y = p.getY(i); let c = 1; if (y < 0.4) c *= 0.5 + 0.5 * Math.pow(y / 0.4, 0.7);   // mugre acumulada junto al piso
+        if (lip === 1 && y > 0.05 && y < 0.45 && r() < 0.35) c *= 1.8; if (!lip && y > 0.1 && y < 0.45 && r() < 0.1) c *= 1.4;   // rayones de horquilla en cantos y alma
+        const dirt = y < 0.4 ? (1 - y / 0.4) * 0.12 : 0; col[i * 3] = c + dirt * 0.6; col[i * 3 + 1] = c + dirt * 0.4; col[i * 3 + 2] = c; }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3)); parts.push(g); }); };
+  b(0.014, H, 0.11, 0.043, 0); b(0.1, H, 0.012, 0, 0.049, 1); b(0.1, H, 0.012, 0, -0.049, 1); b(0.012, H, 0.022, -0.044, 0.038, 2); b(0.012, H, 0.022, -0.044, -0.038, 2);
+  const g = THREE.BufferGeometryUtils.mergeBufferGeometries(parts); g.translate(0, -H / 2, 0); if (sx < 0) g.rotateY(Math.PI); return (RKL.geo[k] = g); }
+
+// Arriostres del bastidor en UNA malla por rack. Cada vértice conoce el eje de su barra (aRkC centro, aRkA dirección): a distancia el
+// vertex shader engrosa la barra para que nunca mida menos de ~1.6 px (LOD geométrico: las diagonales no centellean ni se ven punteadas).
+function rkBraceMesh(BR, base) { const parts = [];
+  BR.forEach(([w, h, d, px, py, pz, rz]) => { const g = new THREE.BoxGeometry(w, h, d); g.rotateZ(rz); g.translate(px, py, pz); const n = g.attributes.position.count, C = new Float32Array(n * 3), A = new Float32Array(n * 3), ax = Math.cos(rz), ay = Math.sin(rz);
+    for (let i = 0; i < n; i++) { C.set([px, py, pz], i * 3); A.set([ax, ay, 0], i * 3); } g.setAttribute('aRkC', new THREE.BufferAttribute(C, 3)); g.setAttribute('aRkA', new THREE.BufferAttribute(A, 3)); parts.push(g); });
+  const geo = THREE.BufferGeometryUtils.mergeBufferGeometries(parts); parts.forEach(g => g.dispose());
+  if (!RKL.mat.brace) { const m = RKL.mat.brace = base.clone();
+    m.onBeforeCompile = sh => { sh.vertexShader = 'attribute vec3 aRkC;\nattribute vec3 aRkA;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { vec3 rel = transformed - aRkC; float al = dot(rel, aRkA); vec3 ax = aRkC + aRkA * al; float px = distance(cameraPosition, ax) * 2.0 / (projectionMatrix[1][1] * 720.0);
+        transformed = ax + (rel - aRkA * al) * clamp(0.8 * px / 0.021, 1.0, 5.0); }`); };
+    m.customProgramCacheKey = () => 'rkBrace'; }
+  const mesh = new THREE.Mesh(geo, RKL.mat.brace); mesh.name = 'rkBraces'; mesh.receiveShadow = true; mesh.castShadow = false; return mesh; }
+// Fondo de celda: lámina negra translúcida en la cara trasera del rack (solo visible desde el pasillo). Más densa bajo cada entrepaño.
+function rkCellBackdrop(x, zStart, bays, bayW, levels, levelH, depth, facing) {
+  if (!RKL.mat.back) { const a = rkTex(rkCanvas(8, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#d8d8d8'); gr.addColorStop(.1, '#c4c4c4'); gr.addColorStop(.45, '#9a9a9a'); gr.addColorStop(.9, '#7c7c7c'); gr.addColorStop(1, '#a8a8a8'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }), false, true);
+    a.wrapS = THREE.ClampToEdgeWrapping; RKL.mat.back = new THREE.MeshBasicMaterial({ color: 0x05070a, alphaMap: a, transparent: true, opacity: 0.82, depthWrite: false, side: THREE.FrontSide }); }
+  const g = new THREE.PlaneGeometry(bays * bayW, levels * levelH), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * levels);
+  const m = new THREE.Mesh(g, RKL.mat.back); m.rotation.y = facing > 0 ? Math.PI / 2 : -Math.PI / 2; m.position.set(x - facing * (depth / 2 - 0.08), 0.5 + levels * levelH / 2, zStart + bays * bayW / 2); m.renderOrder = 1; m.name = 'rkCellBack'; return m; }
+// Placas de número de módulo (blancas, número grande) en cada poste del lado del pasillo, a la altura de la vista del operador
+function rkBayPlates(x, zStart, bays, bayW, depth, facing, letter) { const CW = 128, CH = 200, c = document.createElement('canvas'); c.width = CW * bays; c.height = CH; const g = c.getContext('2d'), pos = [], uvs = [], idx = [];
+  const fx = x + facing * (depth / 2 + 0.062), pw = 0.15, ph = 0.24, y0 = 1.55;
+  for (let b = 0; b < bays; b++) { const cx = b * CW; g.fillStyle = '#f4f4ef'; g.fillRect(cx, 0, CW, CH); g.fillStyle = '#1D2586'; g.fillRect(cx, 0, CW, 44); g.fillStyle = '#fff'; g.font = '900 34px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(letter, cx + CW / 2, 24);
+    g.fillStyle = '#0b0b0b'; g.font = '900 92px Arial'; g.fillText(String(b + 1).padStart(2, '0'), cx + CW / 2, 112); g.font = '700 16px Arial'; g.fillText('MÓDULO', cx + CW / 2, 176); g.strokeStyle = '#111'; g.lineWidth = 4; g.strokeRect(cx + 2, 2, CW - 4, CH - 4);
+    const zc = zStart + b * bayW, v0 = pos.length / 3, hw = pw / 2 * -facing;
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => { pos.push(fx, y0 + sy * ph / 2, zc + sx * hw); uvs.push((cx + (sx > 0 ? CW : 0)) / c.width, sy > 0 ? 1 : 0); }); idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.encoding = THREE.sRGBEncoding; const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, color: 0xc8c8c8, side: THREE.DoubleSide })); m.name = 'rkBayPlates'; return m; }
 function raymondTex(w, h, big) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#c8102e'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = `900 ${big || Math.floor(h * 0.62)}px Arial Black, Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('RAYMOND', w / 2, h / 2 + 2); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
 
 function roundedBox(w, h, d, r) { r = Math.min(r, w / 2 - 0.001, h / 2 - 0.001); const s = new THREE.Shape(); const x = -w / 2, y = -h / 2;
@@ -1256,7 +1491,7 @@ function mergeStaticMeshes(node, vcMode) {
             // 2) recolectar mallas estáticas de este nivel (mallas directas y grupos sin nombre, aplanados)
             const buckets = new Map(); const remove = [];
             const collect = (obj, parentMatrix) => { obj.updateMatrix(); const m = parentMatrix.clone().multiply(obj.matrix);
-                if (obj.isMesh) { if (obj.name || obj.isLOD || obj.isInstancedMesh || obj.isSkinnedMesh || (obj.material.transparent && !vcMode && obj.material.opacity < 0.9 && false) || obj.material.side === THREE.BackSide || obj.material.isMeshPhysicalMaterial || Array.isArray(obj.material)) return false; if (obj.material.transparent && vcMode) return false; const key = vcMode ? 'vc' : matKey(obj.material); if (!buckets.has(key)) buckets.set(key, { mat: vcMode ? VC_MAT : obj.material, geos: [] }); const g = obj.geometry.clone(); g.applyMatrix4(m); ['uv2', 'tangent', 'color'].forEach(a => g.deleteAttribute(a));
+                if (obj.isMesh) { if (obj.name || obj.isLOD || obj.isInstancedMesh || obj.isSkinnedMesh || (obj.material.transparent && !vcMode && obj.material.opacity < 0.9 && false) || obj.material.side === THREE.BackSide || obj.material.isMeshPhysicalMaterial || Array.isArray(obj.material)) return false; if (obj.material.transparent && vcMode) return false; const key = vcMode ? 'vc' : matKey(obj.material); if (!buckets.has(key)) buckets.set(key, { mat: vcMode ? VC_MAT : obj.material, geos: [] }); const g = obj.geometry.clone(); g.applyMatrix4(m); ['uv2', 'tangent', 'color'].forEach(a => { if (!(a === 'color' && obj.material.vertexColors && !vcMode)) g.deleteAttribute(a); });   // conserva el color de vértice si el material lo usa (si no, la malla sale negra)
                     if (vcMode) { const n = g.attributes.position.count, col = new Float32Array(n * 3); const c = (obj.material.color || new THREE.Color(0x888888)).clone().convertSRGBToLinear(); for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); } if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); buckets.get(key).geos.push(g); return true; }
                 if (obj.isGroup && !obj.name && !obj.isLOD) { let all = true; obj.children.forEach(ch => { if (!collect(ch, m)) all = false; }); return all; }
                 return false; };
@@ -1599,12 +1834,6 @@ function randomLoc(opts) { const L = RACK_LAYOUT; const rack = Math.floor(Math.r
 function showSlotLabel(loc, w) { if (slotLabel) scene.remove(slotLabel); const t = makeTextTexture([{ text: locCode(loc), size: 64, color: '#fff' }], { w: 1024, h: 128, bg: '#2e9e5b' }); slotLabel = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.33), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
             slotLabel.position.set(RACK_LAYOUT.xs[loc.rack] + w.facing * (RACK_LAYOUT.depth / 2 + 0.05), w.y + 1.55, w.z); slotLabel.rotation.y = w.facing > 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(slotLabel); }
 
-function setSlotOccupied(w, occupied) { const dummy = new THREE.Object3D();
-            RACK_SLOTS.forEach(r => { if (Math.abs(r.x - w.x) < 0.12 && Math.abs(r.y - w.y) < 0.1 && Math.abs(r.z - w.z) < 0.12) {
-                if (!occupied) { r.palMesh.setMatrixAt(r.palIdx, zeroM); r.boxMesh.setMatrixAt(r.boxIdx, zeroM); r.lblMesh.setMatrixAt(r.lblIdx, zeroM); }
-                else { dummy.position.set(r.x, r.y + 0.14, r.z); dummy.rotation.set(0, Math.PI / 2, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); r.palMesh.setMatrixAt(r.palIdx, dummy.matrix); dummy.position.set(r.x, r.y + 0.21 + r.bh / 2, r.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, r.bh, 1); dummy.updateMatrix(); r.boxMesh.setMatrixAt(r.boxIdx, dummy.matrix); dummy.position.set(r.x + r.facing * 0.49, r.y + 0.21 + r.bh / 2, r.z); dummy.rotation.set(0, r.facing > 0 ? Math.PI / 2 : -Math.PI / 2, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); r.lblMesh.setMatrixAt(r.lblIdx, dummy.matrix); }
-                r.palMesh.instanceMatrix.needsUpdate = true; r.boxMesh.instanceMatrix.needsUpdate = true; r.lblMesh.instanceMatrix.needsUpdate = true; } }); }
-
 function bannerTexture(name) { const c = document.createElement('canvas'); c.width = 768; c.height = 1536; const g = c.getContext('2d'); const S = 1.5; g.scale(S, S);
             const theme = { DICKA: { bg: '#FFFFFF', accent: '#1D2586', text: '#1D2586', sub: 'LOGISTICS' }, PEPSICO: { bg: '#FFFFFF', accent: '#004B93', text: '#004B93', sub: '' }, PERFETTI: { bg: '#FFFFFF', accent: '#00589B', text: '#00589B', sub: 'VAN MELLE' }, PISA: { bg: '#FFFFFF', accent: '#0057B8', text: '#0057B8', sub: 'LABORATORIOS' }, ECOLAB: { bg: '#FFFFFF', accent: '#006BB6', text: '#006BB6', sub: '' }, WHIRLPOOL: { bg: '#FFFFFF', accent: '#1B2A4A', text: '#1B2A4A', sub: '' }, UNILEVER: { bg: '#FFFFFF', accent: '#1F36C7', text: '#1F36C7', sub: '' } }[name];
             g.fillStyle = theme.bg; g.fillRect(0, 0, 512, 1024); g.fillStyle = theme.accent; g.fillRect(0, 0, 512, 70); g.fillRect(0, 954, 512, 70);
@@ -1676,8 +1905,9 @@ function toggleClampMode() { const pin = prompt('PIN de instructor para cambiar 
 function setSpeedLimits(fwd, rev) { SIM_CFG.limitFwd = fwd; SIM_CFG.limitRev = rev; localStorage.setItem('dicka_sim_config', JSON.stringify(SIM_CFG)); }
 
 function makeBeacon() {
-            beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 30, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xf5c400, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
-            beacon.position.y = 15; scene.add(beacon);
+            { const fall = document.createElement('canvas'); fall.width = 4; fall.height = 256; const fg = fall.getContext('2d'), gr = fg.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#404040'); gr.addColorStop(.3, '#9a9a9a'); gr.addColorStop(.75, '#dcdcdc'); gr.addColorStop(1, '#fff'); fg.fillStyle = gr; fg.fillRect(0, 0, 4, 256);   // haz con caída suave hacia arriba (abajo opaco, arriba transparente)
+              const ft = new THREE.CanvasTexture(fall); beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.85, 22, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc41a, alphaMap: ft, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false })); beacon.renderOrder = 3;   // columna amarilla de destino (se lee sobre el piso claro)
+              beacon.position.y = 11; const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.78, 40), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); ring.rotation.x = -Math.PI / 2; ring.position.y = -11 + 0.02; beacon.add(ring); scene.add(beacon); }   // guía de destino: marca en el piso + haz tenue, sin columna sólida
             slotMarker = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.2, 1.3), new THREE.MeshBasicMaterial({ color: 0x2e9e5b, transparent: true, opacity: 0.35 })); slotMarker.visible = false; scene.add(slotMarker);
             // Zona RECEPCIÓN
             const rz = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshStandardMaterial({ color: 0x2e9e5b, emissive: 0x0a3d1c, transparent: true, opacity: 0.85 })); rz.rotation.x = -Math.PI / 2; const RP = (typeof window !== 'undefined' && window.RECEP_POS) || { x: -8, z: 20 }; rz.position.set(RP.x, 0.013, RP.z); scene.add(rz); if (typeof navePintarZona === 'function') navePintarZona(rz); paintLabel('RECEPCIÓN', RP.x, RP.z, 2.2, '#ffffff');

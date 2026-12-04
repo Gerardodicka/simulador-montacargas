@@ -1265,6 +1265,7 @@
     <script src="escenarios/agave1.js?v=14.6"></script>
     
     <script>
+        window.SIN_RICARDO = true;   // el usuario dio de baja a Ricardo: su cuerpo (operario.glb) ya no se usa en el simulador; el personal masculino es Toño/Luis
         // ========== DATOS DE PREGUNTAS ==========
         const scenarios = [
             {
@@ -1748,7 +1749,7 @@
                 const roll = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .5, 12), new THREE.MeshStandardMaterial({ color: 0xe8f1f8, roughness: .3, transparent: true, opacity: .85 })); scene.add(roll);
                 paintLabel('EMPLAYADO MANUAL', x, z + 1.5, .38, '#f5c400', Math.PI, 2.6); obstacles.push({ minX: x - 1.4, maxX: x + 1.4, minZ: z - 1.3, maxZ: z + 1.3 });
                 WRAP.st.push({ x, z, wr, roll, ld, pl, a: k * 2, h: 0, dir: 1, pass: 0, pause: 0, op: null }); });
-            const crew = () => { if (typeof makeStandingOperator !== 'function' || !GLTF_AVATAR.ok) return false; WRAP.st.forEach(S => { try { S.op = makeStandingOperator(false); S.av = S.op.userData.gltf; scene.add(S.op); } catch (e) { } }); return true; };
+            const crew = () => { if (typeof makeStandingOperator !== 'function' || !GLTF_AVATAR.ok || (window.SIN_RICARDO && !(typeof avSustitutoRicardo === 'function' && avSustitutoRicardo()))) return false;   /* espera el cuerpo de Toño: Ricardo está dado de baja */ WRAP.st.forEach(S => { try { S.op = makeStandingOperator(false); S.av = S.op.userData.gltf; scene.add(S.op); } catch (e) { } }); return true; };
             if (!crew()) { let n = 0; const t = setInterval(() => { if (crew() || ++n > 400) clearInterval(t); }, 1500); } }
         function wrapUpdate(dt, now) { WRAP.st.forEach(S => { if (!S.op || !S.av) return; const R = .98;
               if (S.ready || S.gone) { gltfWalkPose(S.av, false, S.a * 3, now, false, 0); S.roll.visible = false; if (S.gone && (S.wait = (S.wait || 0) + dt) > 4) { S.gone = false; S.wait = 0; S.h = 0; S.dir = 1; S.pass = 0; S.wr.scale.y = .01; S.ld.material = unitLoadMat(Math.floor(Math.random() * 3)); S.ld.visible = true; S.wr.visible = true; S.pl && (S.pl.visible = true); } return; }   // tarima lista: espera a que el patinero la recoja
@@ -1855,6 +1856,16 @@
               for (let z = -hd + 12; z < hd - 8; z += 22) { const sk = new THREE.Mesh(new THREE.PlaneGeometry(WAREHOUSE.w - 8, 1.6), sky); sk.rotation.x = Math.PI / 2; sk.position.set(0, h - 0.02, z); scene.add(sk); }   // tragaluces de policarbonato
               for (let x = -hw + 8; x < hw - 4; x += 10) for (let z = -hd + 8; z < hd - 4; z += 10) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 0.22, 16, 1, true), lampM); l.position.set(x, h - 0.8, z); scene.add(l); const c = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.8, 0.02), lampM); c.position.set(x, h - 0.4, z); scene.add(c); } }   // luminarias LED high-bay
             roof.rotation.x = Math.PI / 2; roof.position.y = h; roof.name = 'roof'; window.roofMesh = roof; scene.add(roof);
+            { const prevBR = scene.onBeforeRender, prevAR = scene.onAfterRender, HID = [], CEIL = { n: -1, list: [] }, _hp = new THREE.Vector3(), roofY = h, DEP = { n: 0 };   // DEP: los reflejos dibujan la escena dentro del cuadro; solo actúa el dibujo exterior
+              const ceiling = () => { if (CEIL.n === scene.children.length) return CEIL.list; CEIL.n = scene.children.length; CEIL.list = []; const bb = new THREE.Box3();
+                scene.traverse(o => { if (!(o.isMesh || o.isLine || o.isPoints) || o === window.roofMesh) return; let p = o; while (p) { if (p === forklift) return; p = p.parent; } bb.setFromObject(o); if (!bb.isEmpty() && bb.min.y > roofY - 4.2 && bb.max.y < roofY + 3) CEIL.list.push(o); }); return CEIL.list; };
+              scene.onBeforeRender = function (rd, sc, cam) { if (++DEP.n > 1) { if (prevBR) prevBR.apply(this, arguments); return; }
+                if (cam && cam.position && cam.position.y > 11.5) { if (window.roofMesh) window.roofMesh.visible = false; ceiling().forEach(o => { if (o.visible) { o.visible = false; HID.push([o, 'v']); } }); }   // vista en corte: armaduras, ductos y lámparas no tapan la nave
+                const op = typeof forklift !== 'undefined' && forklift && (forklift.getObjectByName('operator') || forklift.getObjectByName('platform'));   // cámara dentro de la cabeza del operador (vista de cabina): se oculta la cabeza, como en cualquier juego en primera persona
+                if (op && cam && op.visible) { const av = op.userData.gltf, hb = av && av.obj ? av.obj.getObjectByName('Head') : null, hd = op.getObjectByName('opHead'), ref = hb || (hd && hd.children.length ? hd : null);
+                  if (ref) { ref.getWorldPosition(_hp); if (_hp.distanceTo(cam.position) < 0.95) { op.visible = false; HID.push([op, 'v']); } } }
+                if (prevBR) prevBR.apply(this, arguments); };
+              scene.onAfterRender = function () { if (DEP.n > 0) DEP.n--; if (DEP.n > 0) { if (prevAR) prevAR.apply(this, arguments); return; } HID.forEach(([o, k, sc0]) => { if (k === 'v') o.visible = true; else { o.scale.copy(sc0); o.updateMatrixWorld(true); } }); HID.length = 0; if (prevAR) prevAR.apply(this, arguments); }; }
             const rng15 = (a, b, st) => { const r = []; for (let v = a; v < b; v += st) r.push(v); return r; };
             const techoAAA = typeof naveTechoAAA === 'function' && naveTechoAAA(roof, { W: WAREHOUSE.w, D: WAREHOUSE.d, h, trussZ: rng15(-hd + 7.5, hd, 15), trayX: rng15(-hw + 8, hw - 4, 10), skyZ: rng15(-hd + 12, hd - 8, 22) });   /* #AAA losacero con relieve, armaduras, largueros, rociadores y charolas (se ocultan con el techo en vista aérea) */
             const beamMat = new THREE.MeshStandardMaterial({ color: BRAND.azul });
@@ -1975,8 +1986,10 @@
         
         // Operador a bordo del jugador (humano v4 o modelo realista): se construye al crear el equipo y se reconstruye cuando termina de cargar el GLB
         function buildPlayerOperator() { if (!forklift) return; const sp = spec(); const old = forklift.getObjectByName('operator') || forklift.getObjectByName('platform'); if (old) forklift.remove(old); const seated = !sp.stand;
-                if (seated && GLTF_AVATAR.ok && GLTF_AVATAR.clips.sit) { const av = makeGLTFAvatar(); gltfPlay(av, 'sit'); const op = new THREE.Group(); op.name = 'operator'; op.add(av.obj); av.obj.position.set(0, 0, 0); const hg = new THREE.Group(); hg.name = 'opHead'; op.add(hg); op.position.set(0, GLTF_SEAT.y, GLTF_SEAT.z); op.userData.gltf = av; forklift.add(op); return; }
-                if (!seated && GLTF_AVATAR.ok) { const op = makeStandingOperator(QUALITY.preset.hiDist === 0); op.name = sp.type === 'Orderpicker' ? 'platform' : 'operator'; if (sp.type === 'Reach' || sp.type === 'Double Reach') { op.position.set(0, 0.2, -0.3); op.rotation.y = -Math.PI / 2 + 0.55; } else if (sp.type === 'Orderpicker') { op.position.set(0, 0.4, 0.25); } else if (sp.type === 'Pallet Truck') { op.position.set(0.05, 0.2, -1.45); op.rotation.y = -Math.PI / 2 + 0.55; } else { op.position.set(0, 0.25, -0.15); } forklift.add(op); return; }
+                const sinR = !!window.SIN_RICARDO, sus = typeof avSustitutoRicardo === 'function' ? avSustitutoRicardo() : null;   // Ricardo dado de baja: el operador del jugador es Toño (montacarguista) o el operador procedural, nunca el cuerpo de Ricardo
+                if (!seated && sinR && sus) { const op = makeStandingOperator(QUALITY.preset.hiDist === 0); op.name = sp.type === 'Orderpicker' ? 'platform' : 'operator'; if (sp.type === 'Reach' || sp.type === 'Double Reach') { op.position.set(0, 0.2, -0.3); op.rotation.y = -Math.PI / 2 + 0.55; } else if (sp.type === 'Orderpicker') { op.position.set(0, 0.4, 0.25); } else if (sp.type === 'Pallet Truck') { op.position.set(0.05, 0.2, -1.45); op.rotation.y = -Math.PI / 2 + 0.55; } else { op.position.set(0, 0.25, -0.15); } forklift.add(op); return; }
+                if (seated && !sinR && GLTF_AVATAR.ok && GLTF_AVATAR.clips.sit) { const av = makeGLTFAvatar(); gltfPlay(av, 'sit'); const op = new THREE.Group(); op.name = 'operator'; op.add(av.obj); av.obj.position.set(0, 0, 0); const hg = new THREE.Group(); hg.name = 'opHead'; op.add(hg); op.position.set(0, GLTF_SEAT.y, GLTF_SEAT.z); op.userData.gltf = av; forklift.add(op); return; }
+                if (!seated && !sinR && GLTF_AVATAR.ok) { const op = makeStandingOperator(QUALITY.preset.hiDist === 0); op.name = sp.type === 'Orderpicker' ? 'platform' : 'operator'; if (sp.type === 'Reach' || sp.type === 'Double Reach') { op.position.set(0, 0.2, -0.3); op.rotation.y = -Math.PI / 2 + 0.55; } else if (sp.type === 'Orderpicker') { op.position.set(0, 0.4, 0.25); } else if (sp.type === 'Pallet Truck') { op.position.set(0.05, 0.2, -1.45); op.rotation.y = -Math.PI / 2 + 0.55; } else { op.position.set(0, 0.25, -0.15); } forklift.add(op); return; }
                 const op = buildHuman({ seatbelt: seated, glasses: true }, { seated, hipY: 0.94 }); op.name = 'operator';
                 op.traverse(o => { if (o.name === 'head') o.name = 'opHead'; });
                 ['armL', 'armR', 'elbowL', 'elbowR'].forEach(n => op.traverse(o => { if (o.name === n) { if (n.startsWith('arm')) o.rotation.x = seated ? -1.05 : -0.75; else o.rotation.x = seated ? -0.55 : -0.9; } }));
@@ -2179,9 +2192,9 @@
             const pallet = makePallet(1.0, 1.2); cargo.add(pallet);
             const stack = new THREE.Group(); stack.name = 'stack';
             // 2 niveles de cajas (4 + 4) con película stretch
-            [[-.24, -.28], [.24, -.28], [-.24, .28], [.24, .28]].forEach(([bx, bz], i) => { for (let l = 0; l < 2; l++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.54), cardboardMat((i + l) % 3)); b.position.set(bx, 0.14 + 0.22 + l * 0.45, bz); b.castShadow = true; stack.add(b); } });
-            const film = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.92, 1.12), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, roughness: 0.2, metalness: 0.1, depthWrite: false })); film.position.y = 0.14 + 0.46; stack.add(film);
-            const tape = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 1.14), new THREE.MeshStandardMaterial({ color: BRAND.brillante })); tape.position.y = 0.72; stack.add(tape);
+            [[-.24, -.28], [.24, -.28], [-.24, .28], [.24, .28]].forEach(([bx, bz], i) => { for (let l = 0; l < 2; l++) { const b = typeof rkCartonMat === 'function' ? new THREE.Mesh(rkBoxGeo((i + l) % 5 === 3, true), rkCartonMat([0, 1, 3, 0, 2][(i + l * 2) % 5])) : new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.54), cardboardMat((i + l) % 3)); if (b.geometry.userData && b.geometry.userData.rkBox) { b.scale.set(0.46, 0.44, 0.54); b.position.set(bx, 0.135 + l * 0.45, bz); b.rotation.y = (i + l) % 2 ? Math.PI : 0; } else b.position.set(bx, 0.14 + 0.22 + l * 0.45, bz); b.castShadow = true; stack.add(b); } });
+            const film = typeof rkFilmGeo === 'function' ? new THREE.Mesh(rkFilmGeo(), rkFilmMat()) : new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.92, 1.12), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, roughness: 0.2, metalness: 0.1, depthWrite: false })); if (film.geometry.type === 'BoxGeometry') film.position.y = 0.14 + 0.46; else { film.scale.set(0.97, 0.93, 1.11); film.position.y = 0.13; film.renderOrder = 2; } stack.add(film);   // playo translúcido con vueltas y pliegues
+            if (typeof rkLpnMat === 'function') { const lpn = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.125), rkLpnMat()); lpn.position.set(0.3, 0.72, -0.562); lpn.rotation.y = Math.PI; stack.add(lpn); [-0.2, 0.2].forEach(sx => { const st = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.95, 1.13), new THREE.MeshStandardMaterial({ color: 0x1D2586, roughness: .5 })); st.position.set(sx, 0.6, 0); stack.add(st); }); } else { const tape = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 1.14), new THREE.MeshStandardMaterial({ color: BRAND.brillante })); tape.position.y = 0.72; stack.add(tape); }   // etiqueta LPN y 2 flejes
             cargo.add(stack); cargo.userData.weight = 640;
             // Carga alternativa para carton clamp: electrodoméstico (línea blanca) sin tarima
             const wg = buildClampLoad('REF', 2); wg.visible = false; cargo.add(wg); cargo.userData.cat = 'REF'; cargo.userData.count = 2; cargo.userData.width = wg.userData.width;
@@ -2974,7 +2987,7 @@
                     const w = new THREE.Mesh(new THREE.BoxGeometry(1.16, bh + 0.02, 0.98), wrap); w.position.copy(b.position); scene.add(w); });   // emplaye
                 obstacles.push({ minX: x - 1.6, maxX: x + 1.6, minZ: z0, maxZ: z0 + 3.0 });
                 // cargador: va de la estiba al tráiler con una caja y regresa vacío
-                if (GLTF_AVATAR.ok) { const av = makeGLTFAvatar(true); av.mixer.stopAllAction(); av.procedural = true; gltfPrepareBones(av); av.obj.traverse(o => { if (o.isMesh) o.castShadow = false; }); const g = new THREE.Group(); g.add(av.obj);
+                if (GLTF_AVATAR.ok) { const sus = typeof avSustitutoRicardo === 'function' ? avSustitutoRicardo() : null, av = sus ? makeFemAvatar(sus) : makeGLTFAvatar(true); av.mixer.stopAllAction(); av.procedural = true; gltfPrepareBones(av); av.obj.traverse(o => { if (o.isMesh) o.castShadow = false; }); const g = new THREE.Group(); g.add(av.obj);
                     const jack = makeWalkieJack(k); g.add(jack.g); const box = jack.load; scene.add(g);   // patín eléctrico con tarima emplayada
                     /* guantes ya pintados en la malla (workGloves) */   // guantes de trabajo: NOM-017-STPS-2008 (EPP) para manejo manual de cajas
                     DOCKW.push({ g, av, box, jack: true, x: x + 1.3 * (k % 2 ? -1 : 1) * 0 + (k % 2 ? -0.55 : 0.55), za: z0 + 3.7, zb: hd + 1.6, t: k * 0.37 % 1, dir: 1, wait: 0, walk: k * 2, idle: k }); }
@@ -3024,7 +3037,7 @@
                     if (d.hands.length === 2) { d.g.updateMatrixWorld(true); const a = new THREE.Vector3(), b = new THREE.Vector3(); d.hands[0].getWorldPosition(a); d.hands[1].getWorldPosition(b); const mid = a.add(b).multiplyScalar(0.5); d.g.worldToLocal(mid); d.box.position.set(mid.x, mid.y - 0.04, mid.z + 0.02); } }
             }); }
         function buildTraffic() {
-            if (!GLTF_AVATAR.tried) { loadOperarioModel().then(() => loadOperaria()).then(() => loadExtraAvatars()).then(() => { buildTraffic(); try { buildDockOperations(); } catch (e) { console.warn('[SIM] andenes:', e.message); } try { mergeSceneStatics(); } catch (e) { console.warn('[SIM] fusión de estáticos:', e.message); } }); return; }
+            if (!GLTF_AVATAR.tried) { loadOperarioModel().then(() => loadOperaria()).then(() => loadExtraAvatars()).then(() => { try { const o = window.SIN_RICARDO && forklift ? (forklift.getObjectByName('operator') || forklift.getObjectByName('platform')) : null; if (o && !o.userData.gltf && typeof buildPlayerOperator === 'function') buildPlayerOperator(); } catch (e) { }   /* ya cargó Toño: reemplaza al operador provisional */ buildTraffic(); try { buildDockOperations(); } catch (e) { console.warn('[SIM] andenes:', e.message); } try { mergeSceneStatics(); } catch (e) { console.warn('[SIM] fusión de estáticos:', e.message); } }); return; }
             // Montacargas a 10 km/h por pasillos 1 y 4 y por la zona de tránsito
             npcForklift('04', [[-17.025, -36], [-17.025, 2]], 0.2); NPC.forks[0].aisle = 1;
             npcForklift('07', [[20.025, -30], [20.025, 2]], 0.7); NPC.forks[1].aisle = 4;
@@ -3411,7 +3424,7 @@
                 txt = !inZone ? (forkPosition.z > -WAREHOUSE.d / 2 ? 'Ve al CUARTO DE CARGA (fondo derecho) y entra por el portón' : 'Estaciona en el cajón libre junto a la regadera') : !ready ? (mh >= 5 ? '⬇ Baja las horquillas' : 'Detente por completo') : P.charging ? `Cargando batería… ${Math.round(P.pct)} %` : 'Sigue el protocolo en el panel: paso ' + (P.step + 1) + ' de 8';
                 if (P.charging) { P.pct = Math.min(100, P.pct + 0.6); CHARGE.pct[2] = P.pct; chargeScreen(2); if (P.pct >= 100) { P.charging = false; toast('🔋 Batería al 100 %: apaga el cargador, desconecta y retira el EPP'); renderChargePanel(); } } }
             if (window.PLAYER_BEACON) { const on = typeof SAFE === 'object' ? !!SAFE.keyOn : true, ph = (Date.now() % 700) / 700; PLAYER_BEACON.material.emissiveIntensity = on ? (ph < .5 ? 3.2 : .35) : .1; }
-            if (beacon && target) { beacon.position.x = target.x; beacon.position.z = target.z; beacon.visible = true; beacon.material.opacity = 0.15 + 0.1 * Math.sin(Date.now() / 250); }
+            if (beacon && target) { beacon.position.x = target.x; beacon.position.z = target.z; beacon.visible = true; beacon.material.opacity = 0.42 + 0.1 * Math.sin(Date.now() / 250); }
             try { guiaPasillo(a, target); } catch (e) { }   /* #203 */
             missionNudge(a, txt, target ? dist : null);
             document.getElementById('missionStep').textContent = `ACTIVIDAD ${actIdx + 1} / ${ACTS.length} · ${a.icon} ${a.name}`;
