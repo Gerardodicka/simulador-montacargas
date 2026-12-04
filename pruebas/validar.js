@@ -1544,7 +1544,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
       r.a = a; r.b = b2; r.c = c3; r.estable = (() => { LIBSEL.clear(); const x = librosPara('escucha'); return x === librosPara('escucha'); })(); r.cross = HANDS.cross; try { localStorage.removeItem('dicka_dojo_libros'); } catch (e) { } LIBSEL.clear(); return r; });
     await q.close();
     const distintos = c.a.length === 2 && c.b.length === 2 && !c.b.some(t => c.a.includes(t)) && !c.c.some(t => c.b.includes(t));
-    ok('Dojo de Mando', '#227 lecturas: cada tema tiene ≥ 4 libros, cada práctica muestra 2 que la persona no ha visto y se mantienen dentro de la misma práctica; Ricardo cruza los brazos al frente del chaleco (sin brazos metidos en el cuerpo)', c.min >= 4 && distintos && c.estable && c.cross.L[2] >= .28 && c.cross.R[2] >= .28, JSON.stringify(c)); }
+    ok('Dojo de Mando', '#227 lecturas: cada tema tiene ≥ 4 libros, cada práctica muestra 2 que la persona no ha visto y se mantienen dentro de la misma práctica; Ricardo cruza los brazos a la altura del pecho, al frente del chaleco (cada mano hacia el lado contrario, sin brazos metidos en el cuerpo)', c.min >= 4 && distintos && c.estable && c.cross.L[0] < 0 && c.cross.R[0] > 0 && c.cross.L[1] >= 1.28 && c.cross.R[1] >= 1.26 && c.cross.L[2] >= .2 && c.cross.R[2] >= .2, JSON.stringify(c)); }
   // Reporte
   const fallas = res.filter(r => !r.pasa); let area = '';
   for (const r of res) { if (r.area !== area) { area = r.area; console.log('\n' + area); } console.log(`  ${r.pasa ? '✅' : '❌'} ${r.prueba}${r.detalle ? '  — ' + r.detalle : ''}`); }
