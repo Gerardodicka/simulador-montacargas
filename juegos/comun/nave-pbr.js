@@ -241,7 +241,8 @@
                 const P = vc.projectionMatrix.elements; q4.set((Math.sign(clip.x) + P[8]) / P[0], (Math.sign(clip.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); clip.multiplyScalar(2 / clip.dot(q4)); P[2] = clip.x; P[6] = clip.y; P[10] = clip.z + 1; P[14] = clip.w;
                 R.busy = true; const au = rd.shadowMap.autoUpdate, xr = rd.xr.enabled; floor.visible = false; rd.shadowMap.autoUpdate = false; rd.xr.enabled = false;
                 U.uNvRefl.value = dummy;   // la pintura del piso no debe leer el objetivo mientras se escribe (lazo de retroalimentación)
-                try { rd.setRenderTarget(rt); rd.render(scn, vc); } catch (e) { } U.uNvRefl.value = rt.texture;
+                const rkH = (typeof RKL !== 'undefined' && RKL.meshes) ? RKL.meshes.filter(m => m.visible) : []; rkH.forEach(m => { m.visible = false; });   // la carga de los racks no entra al reflejo (casi no se nota y es la mitad de los triángulos)
+                try { rd.setRenderTarget(rt); rd.render(scn, vc); } catch (e) { } rkH.forEach(m => { m.visible = true; }); U.uNvRefl.value = rt.texture;
                 rd.setRenderTarget(prevT); rd.shadowMap.autoUpdate = au; rd.xr.enabled = xr; floor.visible = true; R.busy = false; U.uNvReflOn.value = 1; };
             return R; } catch (e) { console.warn('[SIM] reflejo del piso:', e.message); return null; } }
     // inyecta el muestreo del reflejo planar en un MeshStandardMaterial (piso, pintura y rótulos): rr = rugosidad del reflejo, mask = 0..1, dist = desplazamiento de UV

@@ -114,7 +114,10 @@ const GLTF_FEM = { gltf: null, scale: 1, rigScale: 1, tried: false };
 const GLTF_EXTRA = [{ file: 'operario2.glb', fem: false }, { file: 'operario3.glb', fem: false }, { file: 'operaria2.glb', fem: true }].map(x => Object.assign({ gltf: null, scale: 1, rigScale: 1, tried: false }, x));
 const GLTF_CHOFER = Object.assign({ gltf: null, scale: 1, rigScale: 1, tried: false }, { file: 'operario2.glb', fem: false, estilo: 'chofer' });   /* #193 chofer de tráiler: chaleco naranja, camisa azul marino, gorra roja */
 function loadExtraAvatars() { return Promise.all([...GLTF_EXTRA, GLTF_CHOFER].map(T => loadOperaria(T).catch(() => false))); }
-function pickAvatar(fem, rol) { if (rol === 'chofer' && GLTF_CHOFER.gltf) return makeFemAvatar(GLTF_CHOFER); const pool = GLTF_EXTRA.filter(T => T.gltf && T.fem === !!fem); if (fem && GLTF_FEM.gltf) pool.push(GLTF_FEM); if (!fem) pool.push(null); const T = pool[Math.floor(Math.random() * pool.length)]; return T ? makeFemAvatar(T) : makeGLTFAvatar(false, false); }
+/* Ricardo (operario.glb) dado de baja en la página que pone window.SIN_RICARDO: su cuerpo no se usa para el personal; va Toño (operario2) o Luis (operario3) */
+function avSinRicardo() { return typeof window !== 'undefined' && !!window.SIN_RICARDO; }
+function avSustitutoRicardo() { if (!avSinRicardo()) return null; return GLTF_EXTRA.find(T => T.gltf && T.file === 'operario2.glb') || GLTF_EXTRA.find(T => T.gltf && T.fem === false) || null; }
+function pickAvatar(fem, rol) { if (rol === 'chofer' && GLTF_CHOFER.gltf) return makeFemAvatar(GLTF_CHOFER); const pool = GLTF_EXTRA.filter(T => T.gltf && T.fem === !!fem); if (fem && GLTF_FEM.gltf) pool.push(GLTF_FEM); if (!fem && !(avSinRicardo() && pool.length)) pool.push(null); const T = pool[Math.floor(Math.random() * pool.length)]; return T ? makeFemAvatar(T) : makeGLTFAvatar(false, false); }
 function loadOperaria(T = GLTF_FEM) { if (T.tried || !THREE.GLTFLoader) return Promise.resolve(false); T.tried = true; const file = T.file || 'operaria.glb';
     return new Promise(res => { const urls = GLTF_AVATAR.urls.map(u => u.replace('operario.glb', file)); const tryUrl = i => { if (i >= urls.length) { res(false); return; }
         new THREE.GLTFLoader().load(urls[i], g => { try { g.scene.traverse(o => { if (o.isBone) o.name = o.name.replace(/^mixamorig\d*:?/, '').replace(/_\d+$/, ''); });
@@ -191,7 +194,7 @@ function gltfCalibrate(av) { if (av.calib) return; av.obj.updateMatrixWorld(true
 function gltfStandPose(av, armFwd = 0.95, headYaw = 0) { gltfPrepareBones(av); gltfCalibrate(av); const C = av.calib; av.obj.updateMatrixWorld(true);
     setBoneWorld(av, 'lArm', C.swing * (armFwd - 0.45), -0.08, C.armL * 1.52); setBoneWorld(av, 'rArm', C.swing * (armFwd - 0.4), 0.08, C.armR * 1.5); setBoneWorld(av, 'lFore', C.swing * 1.05, 0, C.armL * 0.05); setBoneWorld(av, 'rFore', C.swing * 1.1, 0, C.armR * 0.05);   // brazos pegados al torso y antebrazos al frente sobre los controles (antes quedaban abiertos en "A")
     setBoneWorld(av, 'head', 0, headYaw); if (av.bones.hips) av.bones.hips.position.y = av.hipsY0; }
-function makeStandingOperator(low) { const av = makeGLTFAvatar(low); av.mixer.stopAllAction(); av.procedural = true; gltfPrepareBones(av); gltfStandPose(av); const op = new THREE.Group(); op.add(av.obj); const hg = new THREE.Group(); hg.name = 'opHead'; op.add(hg); op.userData.gltf = av; op.userData.standing = true; return op; }
+function makeStandingOperator(low) { const sus = avSustitutoRicardo(), av = sus ? makeFemAvatar(sus) : makeGLTFAvatar(low); av.mixer.stopAllAction(); av.procedural = true; gltfPrepareBones(av); gltfStandPose(av); const op = new THREE.Group(); op.add(av.obj); const hg = new THREE.Group(); hg.name = 'opHead'; op.add(hg); op.userData.gltf = av; op.userData.standing = true; return op; }
 // Mano recta y abierta: devuelve muñeca y dedos a la pose de enlace del modelo (sin el agarre de volante que deja el clip de conducción)
 
 /* #192 movimientos de captura real (Mixamo: caminar y estar parado) sobre los esqueletos Mixamo del personal. Se mezclan con la marcha procedural;
