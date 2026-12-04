@@ -514,8 +514,8 @@ function vestirAlmacenGLB(raiz) {
 const RUTAS_AMBIENTE = [
   [[-6.2, 0], [-6.2, 8.4], [-3.4, 8.4], [-3.4, 0]],     // ruta 1: a la izquierda del pasillo central
   [[5, 9.6], [10.4, 9.6], [10.4, 11.2], [5, 11.2]],     // ruta 2: frente a la zona de andenes, fuera del montacargas
-  [[-9, -3.2], [9, -3.2]],                              // ruta 3: cruza la plaza por el paso peatonal (línea de frente)
-  [[13, -6], [13, 4]]                                   // ruta 5: costado derecho de la plaza
+  [[-9, -3.2], [5.8, -3.2]],                            // ruta 3: cruza la plaza por el paso peatonal, sin llegar a la oficina
+  [[16.5, -6], [16.5, 4]]                               // ruta 5: costado derecho de la plaza, fuera de los andenes
 ];
 const ambientes = [];
 let ambienteT = 0;
@@ -538,6 +538,8 @@ function etiquetaCargo(texto) {
 var ANIMADOS = [];
 function oficinaOperativa() {
   const X = 8.3, Z = -2.6, W = 4, D = 4, H = 2.6, T = 0.12;   // centro, tamaño de la oficina, altura y grosor de muros
+  /* barrera completa de la oficina: nadie la atraviesa ni pasa por encima */
+  COLISIONES_PLAZA.push({ minX: X - W / 2, maxX: X + W / 2, minZ: Z - D / 2, maxZ: Z + D / 2 });
   const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 });
   const piso = new THREE.Mesh(new THREE.BoxGeometry(W, 0.04, D), mat(0x9aa0aa)); piso.position.set(X, 0.02, Z); piso.receiveShadow = true; escena.add(piso);
   const muro = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(0xe9eef5)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; escena.add(m); COLISIONES_PLAZA.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 }); };
