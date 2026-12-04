@@ -330,7 +330,6 @@
     try { const r = await fetch('/.netlify/functions/acceso', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave }) }); const j = await r.json(); ok = !!j.ok; motivo = j.error || ''; } catch (err) { motivo = 'red'; }
     if (!ok) { alert(motivo === 'sin_clave_configurada' ? 'El tablero ejecutivo todavía no tiene contraseña configurada.' : (motivo === 'clave_incorrecta' ? 'Contraseña incorrecta.' : 'No se pudo verificar la contraseña (revisa la conexión).')); return; }
     EJEC_OK = true; try { sessionStorage.setItem('dicka-ejec-ok', '1'); } catch (err) { }
-    try { localStorage.setItem('dicka-matriz-clave', clave); } catch (err) { }
     EJEC_BTN.click();
   }, true);
   // Pestañas: mi tablero / tablero ejecutivo
