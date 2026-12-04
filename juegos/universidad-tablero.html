@@ -318,20 +318,6 @@
 </div>
 
 <script>
-  // Tablero ejecutivo protegido con contraseña: la verifica el servidor (ADMIN_MATRIZ_KEY); la sesión la recuerda hasta cerrar el navegador
-  const EJEC_BTN = document.querySelector('[data-vista="ejec"]');
-  let EJEC_OK = false; try { EJEC_OK = sessionStorage.getItem('dicka-ejec-ok') === '1'; } catch (e) { }
-  EJEC_BTN.addEventListener('click', async (e) => {
-    if (EJEC_OK) return;
-    e.stopImmediatePropagation(); e.preventDefault();
-    const clave = prompt('Contraseña para ver el tablero ejecutivo:');
-    if (!clave) return;
-    let ok = false, motivo = '';
-    try { const r = await fetch('/.netlify/functions/acceso', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave }) }); const j = await r.json(); ok = !!j.ok; motivo = j.error || ''; } catch (err) { motivo = 'red'; }
-    if (!ok) { alert(motivo === 'sin_clave_configurada' ? 'El tablero ejecutivo todavía no tiene contraseña configurada.' : (motivo === 'clave_incorrecta' ? 'Contraseña incorrecta.' : 'No se pudo verificar la contraseña (revisa la conexión).')); return; }
-    EJEC_OK = true; try { sessionStorage.setItem('dicka-ejec-ok', '1'); } catch (err) { }
-    EJEC_BTN.click();
-  }, true);
   // Pestañas: mi tablero / tablero ejecutivo
   document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
