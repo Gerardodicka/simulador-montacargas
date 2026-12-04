@@ -499,7 +499,8 @@
   const API_LAPZO = '/.netlify/functions/lapzo';
   let lapzoRequiereClave = true;
   function lpAplicarFiltros() {
-    lpLlenar(document.getElementById('lp-mes'), [...new Set(LP.map(r => r.mes))].filter(Boolean).sort(), 'Todos');
+    const LP_ORDEN_MES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+    lpLlenar(document.getElementById('lp-mes'), [...new Set(LP.map(r => r.mes))].filter(Boolean).sort((a, b) => (LP_ORDEN_MES.indexOf(a) < 0 ? 99 : LP_ORDEN_MES.indexOf(a)) - (LP_ORDEN_MES.indexOf(b) < 0 ? 99 : LP_ORDEN_MES.indexOf(b)) || a.localeCompare(b)), 'Todos');
     lpLlenar(document.getElementById('lp-cedis'), [...new Set(LP.map(r => r.cedis))].filter(Boolean).sort(), 'Todos');
     lpLlenar(document.getElementById('lp-cuenta'), [...new Set(LP.map(r => r.cuenta))].filter(Boolean).sort(), 'Todas');
   }
