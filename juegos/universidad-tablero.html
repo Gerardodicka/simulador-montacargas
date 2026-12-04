@@ -392,24 +392,22 @@
     const entradas = Object.entries(mapa).sort((a, b) => a[1].pct - b[1].pct || b[1].total - a[1].total);
     return entradas.map(([k, v]) => '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>' + k + '</span><b>' + v.pct + ' % · ' + v.aprob.toLocaleString('es-MX') + ' de ' + v.total.toLocaleString('es-MX') + '</b></div><div style="height:9px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:' + v.pct + '%;background:' + lpColor(v.pct) + ';border-radius:6px"></i></div></div>').join('') || '<p class="sub">Sin datos con esos filtros.</p>';
   }
-  // Pastel por mes: cada rebanada es el número de aprobados de ese mes; la leyenda muestra el % de avance de cada mes
+  // Un pastel por mes: la parte verde es el % aprobado de ese mes y la gris lo que falta
   const LP_MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
-  const LP_PAL = ['#3f51b5', '#2e9e5b', '#f5c400', '#e5484d', '#17a2b8', '#9c27b0', '#ff7043', '#8d6e63', '#26a69a', '#5c6bc0', '#c0ca33', '#ec407a'];
   function lpPastelMes(f) {
     const m = {}; f.forEach(r => { if (!r.mes) return; const d = m[r.mes] = m[r.mes] || { total: 0, aprob: 0 }; d.total += r.n; if (r.est === 'aprobado') d.aprob += r.n; });
     const ord = k => { const i = LP_MESES.indexOf(k); return i < 0 ? 99 : i; };
-    const ents = Object.entries(m).filter(([, v]) => v.aprob > 0).sort((a, b) => ord(a[0]) - ord(b[0]));
-    const tot = ents.reduce((s, [, v]) => s + v.aprob, 0);
-    if (!tot) return '<p class="sub">Sin datos con esos filtros.</p>';
-    let ang = -Math.PI / 2, paths = '', leyenda = '';
-    ents.forEach(([k, v], i) => {
-      const col = LP_PAL[i % LP_PAL.length], frac = v.aprob / tot, pct = Math.round(v.aprob * 100 / v.total);
-      if (ents.length === 1) paths += '<circle cx="90" cy="90" r="80" fill="' + col + '"/>';
-      else { const a2 = ang + frac * 2 * Math.PI, x1 = 90 + 80 * Math.cos(ang), y1 = 90 + 80 * Math.sin(ang), x2 = 90 + 80 * Math.cos(a2), y2 = 90 + 80 * Math.sin(a2), big = frac > .5 ? 1 : 0;
-        paths += '<path d="M90,90 L' + x1.toFixed(2) + ',' + y1.toFixed(2) + ' A80,80 0 ' + big + ' 1 ' + x2.toFixed(2) + ',' + y2.toFixed(2) + ' Z" fill="' + col + '" stroke="#0b1640" stroke-width="2"/>'; ang = a2; }
-      leyenda += '<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin:5px 0"><i style="width:12px;height:12px;border-radius:3px;background:' + col + ';flex:none"></i><span style="flex:1">' + k + '</span><b>' + pct + ' % avance</b><span style="opacity:.75">' + v.aprob.toLocaleString('es-MX') + ' de ' + v.total.toLocaleString('es-MX') + '</span></div>';
-    });
-    return '<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:center"><svg viewBox="0 0 180 180" width="180" height="180" role="img" aria-label="Pastel de avance por mes">' + paths + '</svg><div style="flex:1;min-width:200px">' + leyenda + '</div></div>';
+    const ents = Object.entries(m).filter(([, v]) => v.total > 0).sort((a, b) => ord(a[0]) - ord(b[0]));
+    if (!ents.length) return '<p class="sub">Sin datos con esos filtros.</p>';
+    const R = 52, C = 2 * Math.PI * R;
+    return '<div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center">' + ents.map(([k, v]) => {
+      const frac = v.aprob / v.total, pct = Math.round(frac * 100), col = lpColor(pct);
+      const slice = frac >= 1 ? '<circle cx="70" cy="70" r="' + R + '" fill="none" stroke="' + col + '" stroke-width="22"/>'
+        : '<circle cx="70" cy="70" r="' + R + '" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="22"/>' + (frac > 0 ? '<circle cx="70" cy="70" r="' + R + '" fill="none" stroke="' + col + '" stroke-width="22" stroke-dasharray="' + (frac * C).toFixed(2) + ' ' + C.toFixed(2) + '" transform="rotate(-90 70 70)"/>' : '');
+      return '<div style="text-align:center;width:150px"><svg viewBox="0 0 140 140" width="140" height="140" role="img" aria-label="Avance de ' + k + ' ' + pct + ' %">' + slice +
+        '<text x="70" y="70" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#fff">' + pct + ' %</text></svg>' +
+        '<div style="font-size:13px;font-weight:700;margin-top:4px">' + k + '</div><div style="font-size:11px;opacity:.75">' + v.aprob.toLocaleString('es-MX') + ' de ' + v.total.toLocaleString('es-MX') + ' aprobados</div></div>';
+    }).join('') + '</div>';
   }
   function lpDibujar() {
     if (!LP) return;
