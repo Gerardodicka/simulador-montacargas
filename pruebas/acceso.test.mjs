@@ -7,6 +7,7 @@ const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new
 await t('la clave correcta entra', async () => { const r = await call('POST', { clave: 'clave-de-prueba' }, { ADMIN_MATRIZ_KEY: 'clave-de-prueba' }); eq(r.status, 200); eq(r.j.ok, true); });
 await t('una clave incorrecta no entra', async () => { const r = await call('POST', { clave: 'otra' }, { ADMIN_MATRIZ_KEY: 'clave-de-prueba' }); eq(r.status, 401); eq(r.j.ok, false); });
 await t('sin clave configurada no deja entrar', async () => { const r = await call('POST', { clave: 'clave-de-prueba' }, {}); eq(r.status, 503); });
+await t('con TABLERO_EJECUTIVO_CLAVE, esa clave abre y la de administrador no', async () => { const env = { TABLERO_EJECUTIVO_CLAVE: 'clave-tablero-prueba', ADMIN_MATRIZ_KEY: 'clave-admin-prueba' }; eq((await call('POST', { clave: 'clave-tablero-prueba' }, env)).status, 200); eq((await call('POST', { clave: 'clave-admin-prueba' }, env)).status, 401); });
 await t('solo acepta POST', async () => { const r = await call('GET', null, { ADMIN_MATRIZ_KEY: 'clave-de-prueba' }); eq(r.status, 405); });
 const fallos = res.filter(r => !r[0]);
 res.forEach(r => console.log(r[0] ? '✓' : '✗', r[1], r[2] || ''));
