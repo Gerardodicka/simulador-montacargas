@@ -1437,9 +1437,18 @@ camara.position.set(0, 3, 14);
 
 actualizarObjetivo();
 let ultimo = performance.now();
+/* el supervisor parado de la plaza mueve las manos suavemente (sin caminar) */
+function gestoRicardo(t) {
+  const av = ricardoGrupo && ricardoGrupo.children[0] && ricardoGrupo.children[0].userData.gltf;
+  if (!av || !av.obj) return;
+  ricardoGrupo.updateMatrixWorld(true);
+  const L = new THREE.Vector3(.2 + Math.sin(t * .9) * .03, .86 + Math.sin(t * 1.3) * .05, .1 + Math.sin(t * .8) * .09);
+  const R = new THREE.Vector3(-.2 - Math.sin(t * .9 + 1) * .03, .86 + Math.sin(t * 1.3 + 1.7) * .05, .1 + Math.sin(t * .75 + 2) * .09);
+  try { gltfStandPose(av, .95, 0); ikReach(av, 'Left', ricardoGrupo.localToWorld(L), 16); ikReach(av, 'Right', ricardoGrupo.localToWorld(R), 16); } catch (e) { }
+}
 function bucle(t) {
   const dt = Math.min(0.05, (t - ultimo) / 1000); ultimo = t;
-  mover(dt); detectar(); seguirCamara(dt); animarAmbiente(t / 1000);
+  mover(dt); detectar(); seguirCamara(dt); animarAmbiente(t / 1000); gestoRicardo(t / 1000);
   if (saludo > 0) saludo -= dt;
   ANIMADOS.forEach(a => a.mixer.update(dt));   // gerente sentado
   if (avisoT > 0) { avisoT -= dt; if (avisoT <= 0) ocultarAviso(); }
