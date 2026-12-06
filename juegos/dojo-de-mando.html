@@ -169,7 +169,7 @@ input,select{width:100%;padding:12px;border:2px solid #dfe3f0;border-radius:10px
 <script src="comun/three-libs.js?v=13.6"></script>
 <script src="comun/almacen-comun.js?v=15.1"></script>
 <script src="comun/montacargas-raymond.js?v=1"></script>
-<script src="comun/avatares.js?v=17.0"></script>
+<script src="comun/avatares.js?v=17.1"></script>
 <script src="comun/oficina-dojo.js?v=17.7"></script>
 <script src="comun/escenarios-dojo.js?v=20.2"></script>
 <script src="comun/psicometria.js?v=18.5"></script>
@@ -325,7 +325,7 @@ const OFFICE_ROLES = /talento|cultura|hrbp|finanzas|director|ejecutiv|compras|co
 const OFFICE_POOL = { true: [OFFICE_T[true], ...['oficina_mujer2.glb', 'oficina_mujer3.glb'].map(f => ({ file: f, fem: true, ownOutfit: true, gltf: null, scale: 1, rigScale: 1, tried: false }))],
   false: [OFFICE_T[false], ...['oficina_hombre2.glb', 'oficina_hombre3.glb'].map(f => ({ file: f, fem: false, ownOutfit: true, gltf: null, scale: 1, rigScale: 1, tried: false }))] };
 function officeT(fem, nombre) { const L = OFFICE_POOL[!!fem]; let h = 0; for (const c of String(nombre || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return L[h % L.length]; }
-function officeAvatar(k, fem, nombre) { const T = nombre ? officeT(fem, nombre) : OFFICE_T[!!fem]; window.DK_OFFICE = Object.assign(window.DK_OFFICE || {}, { [k]: T.file }); if (typeof loadOperaria !== 'function') return; const done = () => { if (!T.gltf || !AV[k]) return; try { const av = makeFemAvatar(T); if (av.mixer) av.mixer.stopAllAction(); av.procedural = true; gltfPrepareBones(av); gltfStandPose(av);
+function officeAvatar(k, fem, nombre) { const T = nombre ? officeT(fem, nombre) : OFFICE_T[!!fem]; window.DK_OFFICE = Object.assign(window.DK_OFFICE || {}, { [k]: T.file }); if (typeof loadOperaria !== 'function') return; const done = () => { if (!T.gltf || !AV[k]) return; try { const av = makeFemAvatar(T); if (av.mixer) av.mixer.stopAllAction(); if (typeof dkManosReales === 'function' && /^oficina/.test(T.file || '')) dkManosReales(av.obj);   /* manos realistas del usuario */ av.procedural = true; gltfPrepareBones(av); gltfStandPose(av);
     const op = new THREE.Group(); op.add(av.obj); officeLook(op); op.userData.gltf = av; [...AV[k].g.children].forEach(c => { if (c.userData && c.userData.gltf) AV[k].g.remove(c); }); swapAvatar(k, op); AV[k].office = true; AV[k].offMale = !fem; AV[k].armB = null; AV[k].gest = null; try { officeArms(AV[k], performance.now() / 1000, 1); } catch (e) { } } catch (e) { console.warn('[Dojo] avatar de oficina:', e.message); } };
   if (T.gltf) done(); else { T.tried = false; loadOperaria(T).then(done).catch(() => { }); } }
 /* El director/gerente aparece en persona (3D) con el avatar de traje; solo se agrega a la escena cuando el modelo está listo */
@@ -338,8 +338,8 @@ const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q1 = new THREE.Quat
 function aimBone(b, c, dirW) { b.updateMatrixWorld(true); c.updateMatrixWorld(true); _v1.setFromMatrixPosition(b.matrixWorld); _v2.setFromMatrixPosition(c.matrixWorld).sub(_v1).normalize();
   _q1.setFromUnitVectors(_v2, dirW); b.getWorldQuaternion(_q2); b.parent.getWorldQuaternion(_q3); b.quaternion.copy(_q3.invert().multiply(_q1.multiply(_q2))); b.updateMatrixWorld(true); }
 /* Lenguaje corporal: poses de brazo (hombro→codo y codo→mano) que se mezclan suavemente; al hablar elige gestos variados, en reposo alterna posturas */
-const ARM_POSES = { rest: [[.16, -1, .04], [.08, -.95, .22]], clasp: [[.1, -1, .16], [-.14, -.66, .72]], beat: [[.17, -1, .16], [.12, -.45, .85]], open: [[.24, -.96, .2], [.32, -.38, .78]], point: [[.14, -.92, .38], [.08, -.15, 1]], relaxed: [[.2, -1, .08], [.12, -.88, .4]] };
-const TALK_SETS = [['beat', 'beat'], ['open', 'rest'], ['rest', 'open'], ['beat', 'rest'], ['clasp', 'clasp'], ['point', 'rest'], ['relaxed', 'beat']], IDLE_SETS = [['rest', 'rest'], ['clasp', 'clasp'], ['relaxed', 'rest'], ['rest', 'relaxed']];
+const ARM_POSES = { rest: [[.13, -1, -.01], [.07, -1, .1]], clasp: [[.1, -1, .16], [-.14, -.66, .72]], beat: [[.17, -1, .16], [.12, -.45, .85]], open: [[.24, -.96, .2], [.32, -.38, .78]], point: [[.14, -.92, .38], [.08, -.15, 1]], relaxed: [[.16, -1, .03], [.1, -.96, .22]] };
+const TALK_SETS = [['beat', 'beat'], ['open', 'rest'], ['rest', 'open'], ['beat', 'rest'], ['clasp', 'clasp'], ['point', 'rest'], ['relaxed', 'beat']], IDLE_SETS = [['rest', 'rest'], ['relaxed', 'relaxed'], ['relaxed', 'rest'], ['rest', 'relaxed']];
 /* Operadores y sindicato: gestos más abiertos y enfáticos al hablar (señalan, abren las manos, marcan el ritmo); en reposo, brazos sueltos */
 const TALK_SETS_OP = [['beat', 'beat'], ['open', 'open'], ['point', 'rest'], ['rest', 'point'], ['open', 'beat'], ['beat', 'open'], ['relaxed', 'beat']], IDLE_SETS_OP = [['rest', 'rest'], ['relaxed', 'rest'], ['rest', 'relaxed'], ['relaxed', 'relaxed']];
 const OP_GEST_POSES = ['neutral', 'open', 'talk', 'down'];   /* posturas de actitud (brazos cruzados, teléfono) se respetan */
@@ -353,7 +353,13 @@ function officeArms(a, t, dt) { dt = dt || .016; a.calm = window.CALM_K === a.ki
     const cur = G[sd] = G[sd] || { u: tu.clone(), f: tf.clone() }; cur.u.lerp(tu, k); cur.f.lerp(tf, k);
     aimBone(ua, fa, cur.u.clone().normalize().applyQuaternion(gq)); aimBone(fa, hd, cur.f.clone().normalize().applyQuaternion(gq));
     /* muñeca natural: la mano sigue al antebrazo, un poco caída y hacia adentro (antes quedaba rígida o volteada) */
-    const fg = hd.children.find(c => c.isBone && /Middle1|Finger2|Index1/i.test(c.name)) || hd.children.find(c => c.isBone); if (fg) { const hdir = cur.f.clone().normalize(); hdir.y -= .55; hdir.x -= .12 * sx; aimBone(hd, fg, hdir.normalize().applyQuaternion(gq)); } }); }
+    const fg = hd.children.find(c => c.isBone && /Middle1|Finger2|Index1/i.test(c.name)) || hd.children.find(c => c.isBone); if (fg) { const hdir = cur.f.clone().normalize(); hdir.y -= .25; hdir.x += .03 * sx; aimBone(hd, fg, hdir.normalize().applyQuaternion(gq)); manoPalma(root, hd, fg, sd, new THREE.Vector3(.1 * sx, 0, 1).normalize().applyQuaternion(gq)); } }); }
+/* gira la mano sobre su eje (muñeca→dedos) para que la palma mire al muslo: al bajar el brazo desde la pose en T la palma quedaba al frente y la mano parecía garra */
+function manoPalma(root, hd, fg, sd, dW) { const th = root.getObjectByName(sd + 'HandThumb2') || root.getObjectByName(sd + 'HandThumb1'); if (!th) return;   /* el pulgar va al frente y un poco adentro: la palma queda hacia el muslo */
+  hd.updateMatrixWorld(true); const W = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), h = W(hd), f = W(fg).sub(h).normalize(), n = W(th).sub(h);
+  const np = n.sub(f.clone().multiplyScalar(f.dot(n))), dp = dW.clone().sub(f.clone().multiplyScalar(f.dot(dW))); if (np.lengthSq() < 1e-8 || dp.lengthSq() < 1e-6) return; np.normalize(); dp.normalize();
+  const ang = Math.atan2(new THREE.Vector3().crossVectors(np, dp).dot(f), np.dot(dp)), qt = new THREE.Quaternion().setFromAxisAngle(f, ang), hw = hd.getWorldQuaternion(new THREE.Quaternion()), pw = hd.parent.getWorldQuaternion(new THREE.Quaternion());
+  hd.quaternion.copy(pw.invert().multiply(qt.multiply(hw))); hd.updateMatrixWorld(true); }
 /* Rostro vivo (#65): parpadeo natural cada 2–6 s, pequeños movimientos de ojos y respiración; el recorrido del párpado se calcula con la distancia entre párpados de cada modelo */
 function faceAnim(a, t, dt) { const r = a.av && a.av.obj; if (!r) return;
   if (!a.face) { const F = {}; r.traverse(o => { if (!o.isBone) return; const m = o.name.match(/(L|R)(EyeBlinkTop|EyeBlinkBottom|Eye)$/); if (m && !F[m[1] + m[2]]) F[m[1] + m[2]] = o; }); a.face = F;
@@ -392,19 +398,22 @@ function expresion(a, t, dt) { const r = a.av && a.av.obj; if (!r) return; const
    al explicar se abren, al señalar se extiende el índice, con las manos juntas o los brazos cruzados se cierran. El eje de flexión
    sale de la normal de la palma de cada modelo (sirve igual para Mixamo y para los modelos de oficina) y se aplica sobre la pose original. */
 const DEDOS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'], DEDO_EXTRA = { Thumb: .5, Index: 0, Middle: .06, Ring: .12, Pinky: .2 };
-const MANO_POSE = { relajada: { c: .32 }, abierta: { c: .07 }, media: { c: .42 }, cerrada: { c: .85 }, senala: { c: .9, Index: .04, Thumb: .5 } };
+const MANO_POSE = { relajada: { c: .2, Thumb: .3 }, abierta: { c: .07 }, media: { c: .42 }, cerrada: { c: .85 }, senala: { c: .9, Index: .04, Thumb: .5 } };
 function manoCalibrar(a) { const r = a.av.obj, M = { L: null, R: null }; r.updateMatrixWorld(true);
   ['Left', 'Right'].forEach(sd => { const B = n => r.getObjectByName(sd + 'Hand' + n), hand = r.getObjectByName(sd + 'Hand'), i1 = B('Index1'), p1 = B('Pinky1'), th = B('Thumb3') || B('Thumb2'); if (!hand || !i1 || !p1 || !th) return;
     const W = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), h = W(hand), n = new THREE.Vector3().crossVectors(W(i1).sub(h), W(p1).sub(h)).normalize(); if (n.dot(W(th).sub(h)) < 0) n.negate();   /* lado de la palma: donde queda el pulgar */
     const F = {}; DEDOS.forEach(f => { const seg = [1, 2, 3].map(i => B(f + i)).filter(Boolean); F[f] = seg.map(b => { const c = b.children.find(x => x.isBone); if (!c) return null; const d = W(c).sub(W(b)).normalize(), ax = new THREE.Vector3().crossVectors(d, n); if (ax.lengthSq() < 1e-6) return null;
       ax.normalize().applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion()).invert()); return { b, q0: b.quaternion.clone(), ax }; }).filter(Boolean); });
+    /* abanico natural (Neff y Seidel; FBG "relax"): en reposo los dedos se separan un poco del medio, el meñique más */
+    const m1 = B('Middle1'), SPL = { Index: .05, Ring: .05, Pinky: .13 }; if (m1) Object.keys(SPL).forEach(f => { const s = F[f] && F[f][0], b1 = B(f + '1'); if (!s || !b1) return; const lat = W(b1).sub(W(m1)), c = b1.children.find(x => x.isBone); if (!c) return; const d = W(c).sub(W(b1)).normalize(); lat.sub(d.clone().multiplyScalar(d.dot(lat))); if (lat.lengthSq() < 1e-8) return;
+      const ax2 = new THREE.Vector3().crossVectors(d, lat.normalize()).normalize().applyQuaternion(b1.getWorldQuaternion(new THREE.Quaternion()).invert()); s.spl = new THREE.Quaternion().setFromAxisAngle(ax2, SPL[f]); });
     M[sd[0]] = { F, cur: null }; }); return M; }
 function manoDe(a, i) { const p = a.pose || 'neutral', g = a.gest && a.gest.set && a.gest.set[i];
   if (p === 'cross') return 'cerrada'; if (p === 'phone' && i === 1) return 'cerrada'; if (g === 'open') return 'abierta'; if (g === 'point') return 'senala'; if (g === 'clasp') return 'cerrada'; if (g === 'beat') return 'media'; return 'relajada'; }
 function manosVivas(a, t, dt) { if (!a.av || !a.av.obj) return; if (!a.manos || a.manos.obj !== a.av.obj) { a.manos = manoCalibrar(a); a.manos.obj = a.av.obj; } const k = Math.min(1, dt * 7), q = new THREE.Quaternion();
   ['L', 'R'].forEach((sd, i) => { const M = a.manos[sd]; if (!M) return; const P = MANO_POSE[manoDe(a, i)], resp = Math.sin(t * 1.3 + i * 1.7 + (a.ph || 0)) * .025; M.pose = manoDe(a, i);
     M.cur = M.cur || {}; DEDOS.forEach(f => { const obj = (P[f] !== undefined ? P[f] : P.c + DEDO_EXTRA[f] * (P.c > .5 ? .3 : 1)) * (f === 'Thumb' ? .45 : 1) + resp; M.cur[f] = M.cur[f] === undefined ? obj : M.cur[f] + (obj - M.cur[f]) * k;
-      (M.F[f] || []).forEach((s, j) => { s.b.quaternion.copy(s.q0).multiply(q.setFromAxisAngle(s.ax, M.cur[f] * [1, 1.25, .8][j])); }); }); }); }
+      (M.F[f] || []).forEach((s, j) => { s.b.quaternion.copy(s.q0); if (s.spl) s.b.quaternion.multiply(s.spl); s.b.quaternion.multiply(q.setFromAxisAngle(s.ax, M.cur[f] * [1, 1.25, .8][j])); }); }); }); }
 /* #220 Gestos al ritmo de la voz: al hablar, las personas marcan con la mano y la cabeza las sílabas acentuadas. Con la voz de ElevenLabs cada subida
    fuerte del volumen (medido en el navegador) da un golpe; con la voz del navegador lo dan las palabras largas (las de contenido). El golpe decae en ~0.3 s.
    Devuelve 0..1, o null si no hay voz que seguir (entonces queda el vaivén anterior). */
@@ -478,7 +487,7 @@ function mouthAnim(a, t, dt) { const root = a.av && a.av.obj; if (!root) return;
     a.mLocal = a.mHead.worldToLocal(a.g.localToWorld(hp.clone())); a.mRel = hq.clone().invert().multiply(gq); }
   const P = a.g.worldToLocal(a.mHead.localToWorld(a.mLocal.clone())); a.mouth.position.copy(P); a.mouth.quaternion.copy(gq.clone().invert().multiply(hq).multiply(a.mRel));
   a.mouth.scale.set((a.fem ? .014 : .016) * sc * a.vw, (.002 + a.mOpen * .009 * a.vh) * sc, .002 * sc); a.mouth.visible = a.mOpen * a.vh > .04 && a.g.visible; }
-function director3D(x, z, ry) { const T = OFFICE_POOL[false][1]; const make = () => { if (!T.gltf || AV.director) return; try { const av = makeFemAvatar(T); if (av.mixer) av.mixer.stopAllAction(); av.procedural = true; gltfPrepareBones(av); gltfStandPose(av);
+function director3D(x, z, ry) { const T = OFFICE_POOL[false][1]; const make = () => { if (!T.gltf || AV.director) return; try { const av = makeFemAvatar(T); if (av.mixer) av.mixer.stopAllAction(); if (typeof dkManosReales === 'function' && /^oficina/.test(T.file || '')) dkManosReales(av.obj);   /* manos realistas del usuario */ av.procedural = true; gltfPrepareBones(av); gltfStandPose(av);
       const g = new THREE.Group(), op = new THREE.Group(); op.add(av.obj); officeLook(op); op.userData.gltf = av; op.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); humanizeAv(op); g.add(op); scene.add(g);
       const to = new THREE.Vector3(x, 0, z); g.position.copy(to); g.rotation.y = ry; AV.director = { g, proc: new THREE.Group(), pose: 'neutral', cur: {}, talkT: 0, j: () => null, to, ry, av, hand: { L: null, R: null }, office: true, offMale: true }; } catch (e) { console.warn('[Dojo] director 3D:', e.message); } };
   if (T.gltf) make(); else { T.tried = false; loadOperaria(T).then(make).catch(() => { }); } }
