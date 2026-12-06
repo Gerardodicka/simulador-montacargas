@@ -152,7 +152,7 @@ function femaleOutfit(scene, U, estilo) { const CH = estilo === 'chofer'; const 
     absHelmet(scene, headBone, U, CH); }
 let DK_STICK = null;
 function dickaSticker() { if (!DK_STICK) { const c = document.createElement('canvas'); c.width = 256; c.height = 112; const g = c.getContext('2d'); g.fillStyle = '#1D2586'; g.beginPath(); g.roundRect ? g.roundRect(4, 4, 248, 104, 18) : g.rect(4, 4, 248, 104); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 6; g.stroke(); g.fillStyle = '#fff'; g.font = '900 64px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DICKA', 128, 60);
-        const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; DK_STICK = new THREE.MeshStandardMaterial({ map: t, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 }); }
+        const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; DK_STICK = new THREE.MeshStandardMaterial({ map: t, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2, alphaTest: .5 }); }   /* #229 r2 las esquinas fuera de la placa redondeada son transparentes (antes salían como recortes negros) */
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.085, 0.037), DK_STICK); m.name = 'dickaSticker'; m.position.set(0, 0.052, 0.112); m.rotation.x = -0.42; return m; }
 let CASCO_R = null;
 function cascoRicardoMat(P) { if (CASCO_R) return CASCO_R;   /* mismo material y calcomanía que el casco del modelo de Ricardo (hardHat), proyectada en el domo */
@@ -180,10 +180,10 @@ function absHelmet(scene, headBone, U, CH) { const C = h => new THREE.Color(h).c
         headBone.add(hat); } }
 function makeGLTFAvatar(low, fem) { if (fem && GLTF_FEM.gltf) return makeFemAvatar();
     const src = (low && GLTF_LOD.gltf) ? GLTF_LOD.gltf.scene : GLTF_AVATAR.gltf.scene; const clone = THREE.SkeletonUtils.clone(src); clone.scale.setScalar(GLTF_AVATAR.scale); clone.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = true; if (o.geometry) { o.geometry.computeBoundingSphere(); const bs = o.geometry.boundingSphere; const sc = GLTF_AVATAR.rigScale || 1; bs.center.set(0, 0.9 / sc, 0); bs.radius = 1.4 / sc; } if (o.material) { o.material.side = THREE.FrontSide; if (o.material.map) o.material.map.encoding = THREE.sRGBEncoding; if (o.material.transparent) { o.material.alphaTest = 0.5; o.material.transparent = false; o.material.depthWrite = true; } } } });
-    const mixer = new THREE.AnimationMixer(clone); const acts = {}; const clipsSrc = (low && GLTF_LOD.gltf) ? { sit: GLTF_LOD.gltf.animations[0] } : GLTF_AVATAR.clips; Object.entries(clipsSrc).forEach(([k, c]) => { if (c) acts[k] = mixer.clipAction(c); }); if (acts.idle) acts.idle.play(); else if (acts.walk) acts.walk.play(); try { if (!low) addAvatarGear(clone); else clone.traverse(o => { if (o.isMesh && /Boots/i.test(o.name)) { const m = o.material.clone(); m.skinning = true; m.color = new THREE.Color(0x262422); o.material = m; } }); } catch (e) { console.warn('[SIM] EPP avatar:', e.message); } dkRostroAAA(clone);   /* #228 piel, ojos y cabello */ return { obj: clone, mixer, acts, current: acts.idle ? 'idle' : (acts.walk ? 'walk' : null) }; }
+    const mixer = new THREE.AnimationMixer(clone); const acts = {}; const clipsSrc = (low && GLTF_LOD.gltf) ? { sit: GLTF_LOD.gltf.animations[0] } : GLTF_AVATAR.clips; Object.entries(clipsSrc).forEach(([k, c]) => { if (c) acts[k] = mixer.clipAction(c); }); if (acts.idle) acts.idle.play(); else if (acts.walk) acts.walk.play(); try { if (!low) addAvatarGear(clone); else clone.traverse(o => { if (o.isMesh && /Boots/i.test(o.name)) { const m = o.material.clone(); m.skinning = true; m.color = new THREE.Color(0x262422); o.material = m; } }); } catch (e) { console.warn('[SIM] EPP avatar:', e.message); } dkRostroAAA(clone);   /* #228 piel, ojos y cabello */ return { obj: clone, mixer, acts, current: acts.idle ? 'idle' : (acts.walk ? 'walk' : null), modelo: (low && GLTF_LOD.gltf) ? 'operario_lod' : 'operario' }; }   /* #229 modelo → perfil de expresión */
 
 function makeFemAvatar(T = GLTF_FEM) { const _u = T.rigScale && T.rigScale < 10 ? T.rigScale / 100 : 1; const clone = THREE.SkeletonUtils.clone(T.gltf.scene); clone.scale.setScalar(T.scale); clone.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.material) { o.material.side = THREE.FrontSide; if (o.material.map) o.material.map.encoding = THREE.sRGBEncoding; if (o.material.transparent) { o.material.alphaTest = 0.5; o.material.transparent = false; o.material.depthWrite = true; } } } });
-    const mixer = new THREE.AnimationMixer(clone); try { addAvatarGear(clone); } catch (e) {} dkRostroAAA(clone);   /* #228 piel, ojos y cabello */ return { uScale: _u, obj: clone, mixer, acts: {}, current: null, fem: T.fem !== false, extra: true, mixamo: true }; }
+    const mixer = new THREE.AnimationMixer(clone); try { addAvatarGear(clone); } catch (e) {} dkRostroAAA(clone);   /* #228 piel, ojos y cabello */ return { uScale: _u, obj: clone, mixer, acts: {}, current: null, fem: T.fem !== false, extra: true, mixamo: true, modelo: T.file || 'operaria.glb' }; }
 // ---- Marcha procedural sobre el esqueleto del modelo realista (cuando el GLB no trae clip Walk/Idle) ----
 // Parte de la pose de reposo (T-pose) y aplica rotaciones locales: brazos bajados y balanceo, piernas, rodillas, pies, cadera, columna y cabeza.
 const GLTF_BONES = { hips: /^(Driving|Hips|Pelvis)$/i, spine: /^Spine$/i, spine2: /^Spine2$/i, head: /^Head$/i, lArm: /^LeftArm$/i, rArm: /^RightArm$/i, lFore: /^LeftForeArm$/i, rFore: /^RightForeArm$/i, rHand: /^RightHand$/i, lHand: /^LeftHand$/i, lUp: /^LeftUpLeg$/i, rUp: /^RightUpLeg$/i, lLeg: /^LeftLeg$/i, rLeg: /^RightLeg$/i, lFoot: /^LeftFoot$/i, rFoot: /^RightFoot$/i };
@@ -217,7 +217,7 @@ function mocapLoad() { if (MOCAP.tried) return; MOCAP.tried = true; try { fetch(
 function mocapQ(c, bn, x, out) { const a = c.b[bn]; if (!a) return null; const f = (((x % 1) + 1) % 1) * c.n, i = Math.floor(f) % c.n, j = (i + 1) % c.n; _mq0.fromArray(a, i * 4); _mq1.fromArray(a, j * 4); return out.copy(_mq0).slerp(_mq1, f - Math.floor(f)); }
 function mocapApply(av, clip, x, k, skip) { const c = MOCAP.d && MOCAP.d[clip]; if (!c || k < 0.01) return false; if (!av.mbones) { av.mbones = {}; av.obj.traverse(o => { if (o.isBone && c.b[o.name] && !av.mbones[o.name]) av.mbones[o.name] = o; }); }
     for (const bn in av.mbones) { if (MOCAP_SKIP.test(bn) || (skip && skip.test(bn))) continue; if (mocapQ(c, bn, x, _mqo)) av.mbones[bn].quaternion.slerp(_mqo, k); } return true; }
-function gltfWalkPose(av, walking, w, now, waving, idlePhase) { gltfPrepareBones(av); gltfCalibrate(av); const W = GLTF_WALK, C = av.calib; const t = now / 1000; av.obj.updateMatrixWorld(true);
+function gltfWalkPose(av, walking, w, now, waving, idlePhase) { gltfPrepareBones(av); gltfCalibrate(av); const W = GLTF_WALK, C = av.calib; const t = now / 1000; if (!av.dkxCtx) { try { dkExpr(av, t, null, { escucha: typeof av.mirarRel === 'number' }); } catch (e) { } }   /* #229 gesto propio del personaje (peatones y personal del montacargas); al voltear a ver el montacargas, gesto de atención */ av.obj.updateMatrixWorld(true);
     // mezcla suave entre reposo y marcha (evita el "salto" de pose al arrancar o detenerse)
     av.blend = av.blend === undefined ? (walking ? 1 : 0) : av.blend + ((walking ? 1 : 0) - av.blend) * 0.12; const k = av.blend;
     if (!av.gait) { const r = () => 0.88 + Math.random() * 0.24; av.gait = { arm: r(), leg: r(), lean: r(), sway: r(), loose: Math.random() * 0.08 }; }   // cada persona camina distinto
@@ -397,11 +397,12 @@ const DKR_LILA = `vec3 dkDeLila(vec3 c, float z) { if (z <= 0.001) return c; flo
   float p = smoothstep(-.12, .06, (c.b - c.g) / l) * z; return mix(c, l * vec3(1.26, .91, .87), p); }   /* #228f rosa apagado, sin salmón */
 `;
 function dkrPatch(m, tipo) { if (!m || !m.isMeshStandardMaterial || m.userData.dkRostro) return; m.userData.dkRostro = tipo; const prev = m.onBeforeCompile, pk = m.customProgramCacheKey, defs = dkrDefs(DKR.r4);   /* #228g valores fijados al parchear */
-  const uParp = { get value() { return m.userData.cerrado ? 0 : 1; } };   /* #217 párpado cerrado: sin brillo húmedo */
-  m.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r); sh.uniforms.dkAbierto = uParp;
+  m.onBeforeCompile = function (sh, r) { const M = this && this.isMaterial ? this : m; if (prev) prev.call(M, sh, r); sh.uniforms.dkAbierto = { get value() { return M.userData.cerrado ? 0 : 1; } };   /* #217 párpado cerrado: sin brillo húmedo (cada avatar con su propio material) */
     if (tipo === 'piel') {
-      sh.vertexShader = 'attribute vec4 aDk;\nvarying vec4 vDk;\nattribute vec4 aDk2;\nvarying vec4 vDk2;\nattribute vec4 aDk3;\nvarying vec4 vDk3;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDk = aDk; vDk2 = aDk2; vDk3 = aDk3;');
-      sh.fragmentShader = 'varying vec4 vDk;\nvarying vec4 vDk2;\nvarying vec4 vDk3;\nuniform float dkAbierto;\nfloat dkSSSk = 0.0;\nfloat dkThinG = 0.0;\n' + defs + DKR_LILA + sh.fragmentShader.replace('#include <lights_physical_fragment>', `
+      const U = dkExU(M); Object.assign(sh.uniforms, { dkExA: U.a, dkExB: U.b, dkExC: U.c, dkFrL: U.l, dkFrU: U.u, dkFrF: U.f, dkOj0: U.o0, dkOj1: U.o1, dkMir: U.m });   /* #229 expresiones: canales de este avatar */
+      sh.vertexShader = 'attribute vec4 aDk;\nvarying vec4 vDk;\nattribute vec4 aDk2;\nvarying vec4 vDk2;\nattribute vec4 aDk3;\nvarying vec4 vDk3;\n' + DKX_GLSL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDk = aDk; vDk2 = aDk2; vDk3 = aDk3;\n transformed += dkExDesp(); vDkX = dkExPliegue;')
+        .replace('#include <morphnormal_vertex>', '#include <morphnormal_vertex>\n objectNormal = dkExNormal(objectNormal);');
+      sh.fragmentShader = 'varying vec4 vDk;\nvarying vec4 vDk2;\nvarying vec4 vDk3;\nvarying float vDkX;\nuniform float dkAbierto;\nfloat dkSSSk = 0.0;\nfloat dkThinG = 0.0;\n' + defs + DKR_LILA + sh.fragmentShader.replace('#include <lights_physical_fragment>', `
         diffuseColor.rgb = dkDeLila(diffuseColor.rgb, vDk2.x);   // #228d labios: el parche lila del atlas toma el tono del labio
         float dkMx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), dkMn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), dkSat = (dkMx - dkMn) / max(dkMx, 1e-4), dkRG = diffuseColor.r / max(diffuseColor.g, 1e-3);
         float dkSkin = smoothstep(.22, .36, dkSat) * (1.0 - smoothstep(.86, .96, dkSat)) * smoothstep(1.25, 1.55, dkRG) * (1.0 - smoothstep(3.6, 4.8, dkRG)) * smoothstep(.015, .05, dkMx) * step(diffuseColor.b * .92, diffuseColor.g) * (1.0 - vDk.y);
@@ -443,6 +444,7 @@ function dkrPatch(m, tipo) { if (!m || !m.isMeshStandardMaterial || m.userData.d
         roughnessFactor = mix(roughnessFactor, .2, vDk2.x * smoothstep(.0, .4, dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz))) * .85);   // #228d labio inferior húmedo (mira hacia arriba): brillo especular suave
         dkSSSk = dkSkin * (1.0 - dkBrow) * (1.0 - dkDark) * smoothstep(.05, .16, dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))) * (1.0 - .5 * dkMen) * (1.0 - (1.0 - DK_CAL_PUNTA) * clamp(dkPun, 0.0, 1.0)) * (1.0 - (1.0 - DK_CAL_LABIO) * smoothstep(.0, .6, vDk2.x)); dkThinG = dkThin; dkSSSk *= 1.0 - DK_LEJOS_SSS * smoothstep(.0012, .0042, length(fwidth(vViewPosition)));   // #228g de lejos menos rojo uniforme; punta de la nariz y labios: calor de translucidez ×0,55 (orejas y aletas sin cambio), degradado suave a la mejilla   // #228c las cejas y lo oscuro no se enrojecen
         #include <lights_physical_fragment>`).replace('#include <lights_physical_pars_fragment>', DKR_SSS()).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        { vec3 dkPl = vec3(1.0) - clamp(vDkX, 0.0, .6) * vec3(.42, .52, .55); reflectedLight.directDiffuse *= dkPl; reflectedLight.indirectDiffuse *= dkPl; }   /* #229 pliegues de la expresión (surco nasolabial, hoyuelo, patas de gallo, entrecejo, frente): sombra cálida que aparece con el gesto; va después de la luz (antes el mapa de la piel la borraba) */
         { float dkFar = smoothstep(.0012, .0042, length(fwidth(vViewPosition)));   // #228d plano medio (pixel ≥ 2-4 mm): cuencas menos hundidas y ojos con brillo visible
           float dkCv = clamp(vDk.x, 0.0, 1.0) * (1.0 - vDk.y) * (1.0 - DK_LEJOS_CAV * dkFar), dkTh = max(smoothstep(.2, .75, -vDk.x), vDk2.y * .9) * (1.0 - vDk.y);
           float dkOcc = 1.0 - mix(.18, .5, dkSkin) * dkCv;   // sombras de contacto: cuencas, pliegue del párpado, bajo la nariz, surco nasolabial, comisuras, bajo la mandíbula
@@ -524,23 +526,38 @@ function dkrSombraPelo(F, pieles, pelos) { if (!F || !F.mesh || !pelos.length ||
 /* #228d rasgos del rostro por proporciones (en distancias entre ojos D, desde el punto medio de los ojos): atributo aDk2 = (labios, oreja, sombra de contacto extra, posición a lo largo de la ceja).
    Labios: elipse de la boca (ahí se corrige el tinte lila del atlas y el labio inferior queda húmedo). Oreja: borde y lóbulo con subsuperficie roja.
    Contacto: bajo la nariz (no la columela), surcos nasolabiales, comisuras, línea del párpado inferior y bajo la ceja. Ceja: coordenada para dibujar vellos. */
+/* #229 r2 peso de la cara por huesos (cabeza, ojos, cejas, párpados, mandíbula, labios, comisuras, mejillas): solo si la malla tiene huesos de cara además de la cabeza */
+function dkExCaraW(mesh) { const B = mesh.skeleton && mesh.skeleton.bones || [], geo = mesh.geometry, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight; if (!mesh.isSkinnedMesh || !SI || !SW) return null;
+  const es = B.map(b => /head|eye|jaw|tongue|brow|blink|teeth|mouth|lip|cheek|nose/i.test(b.name)); if (!B.some(b => /mouth|lip|cheek/i.test(b.name))) return null; const n = geo.attributes.position.count, cw = new Float32Array(n);
+  for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) { const g4 = ['getX', 'getY', 'getZ', 'getW'][c]; if (es[SI[g4](i)]) cw[i] += SW[g4](i); } return cw; }
 function dkrRasgos(F, pieles) { if (!F || !F.mesh) return; const OJ = [], v = new THREE.Vector3(); let hc = null;
   pieles.forEach(o => (o.geometry.userData.dkOjosC || []).forEach(c => OJ.push(c.clone().applyMatrix4(o.matrixWorld))));
   const mw = F.mesh.matrixWorld; hc = F.hc.clone().applyMatrix4(mw); const up = F.up.clone().transformDirection(mw).normalize();
-  pieles.forEach(o => { const geo = o.geometry; if (!geo.attributes.aDk3) geo.setAttribute('aDk3', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 4), 4)); if (geo.attributes.aDk2) return; geo.setAttribute('aDk2', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 4), 4)); });
+  pieles.forEach(o => { const geo = o.geometry; if (!geo.attributes.aDkF) geo.setAttribute('aDkF', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 4), 4)); if (!geo.attributes.aDk3) geo.setAttribute('aDk3', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 4), 4)); if (geo.attributes.aDk2) return; geo.setAttribute('aDk2', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 4), 4)); });
   if (OJ.length < 2) return; const A = OJ[0], B = OJ.reduce((m, c) => c.distanceTo(A) > m.distanceTo(A) ? c : m, OJ[1]);
   const D = A.distanceTo(B); if (!(D > 0)) return; const M = A.clone().add(B).multiplyScalar(.5), lat = B.clone().sub(A); lat.addScaledVector(up, -lat.dot(up)).normalize();
   const fw = new THREE.Vector3().crossVectors(lat, up).normalize(); if (fw.dot(M.clone().sub(hc)) < 0) fw.negate();
   const S = smoothstepJS, seg = (x, y, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - ax - t * dx, y - ay - t * dy); };
-  pieles.forEach(o => { const geo = o.geometry, P = geo.attributes.position, A1 = geo.attributes.aDk, out = geo.attributes.aDk2, o3 = geo.attributes.aDk3; if (!A1 || geo.userData.dkRasgos) return; geo.userData.dkRasgos = 1;
+  /* #229 marco de la cara para las expresiones: u hacia la izquierda del personaje, y arriba, w al frente (en distancias entre ojos), en el espacio de la malla */
+  const izq = new THREE.Vector3().crossVectors(up, fw), sgI = lat.dot(izq) < 0 ? -1 : 1;
+  pieles.forEach(o => { const geo = o.geometry, P = geo.attributes.position, A1 = geo.attributes.aDk, out = geo.attributes.aDk2, o3 = geo.attributes.aDk3, oF = geo.attributes.aDkF; if (!A1 || geo.userData.dkRasgos) return; geo.userData.dkRasgos = 1; const cw = dkExCaraW(o);   /* #229 r3 huesos en la cara (oficina) */
+    if (oF) { const m3 = new THREE.Matrix3().setFromMatrix4(o.matrixWorld).invert(), L = lat.clone().multiplyScalar(sgI).applyMatrix3(m3), Dl = D * L.length(); geo.userData.dkExFr = [L.normalize(), up.clone().applyMatrix3(m3).normalize(), fw.clone().applyMatrix3(m3).normalize(), Dl];
+      /* r3 centro de giro de cada globo ocular (en la malla): detrás del casquete visible, a un radio del frente */
+      { const Fm = geo.userData.dkExFr[2], Lm = geo.userData.dkExFr[0], Cs = geo.userData.dkOjosC || []; if (Cs.length === 2) { const q = new THREE.Vector3(); geo.userData.dkExOjos = Cs.map(c => { let zf = -1e9, ex = 0, k = 0;
+          for (let i = 0; i < P.count; i++) { if (A1.getY(i) <= .5) continue; q.fromBufferAttribute(P, i).sub(c); if (q.length() > Dl * .4) continue; zf = Math.max(zf, q.dot(Fm)); ex = Math.max(ex, Math.abs(q.dot(Lm))); k++; }
+          return k > 8 ? c.clone().addScaledVector(Fm, zf - Math.max(ex, Dl * .14) * 1.05) : c.clone(); }); } }
+      /* #229 r2 modelos con huesos en la cara (oficina: comisuras, labios, mejillas): esos vértices no pesan a la cabeza, pero también se mueven con el gesto (antes la boca quedaba fija y salía una marca en la comisura) */
+      if (cw) for (let i = 0; i < P.count; i++) { if (A1.getY(i) > .5 || A1.getW(i) >= .3 || cw[i] < .3) continue; v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).sub(M);
+        oF.setXYZW(i, v.dot(lat) / D * sgI, v.dot(up) / D, v.dot(fw) / D, Math.min(1, S(.3, .75, cw[i])) * .5); } }   /* r3 a la mitad: sus huesos ya mueven la comisura */
     for (let i = 0; i < P.count; i++) { if (A1.getY(i) > .5 || A1.getW(i) < .3) continue; v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).sub(M);
       const u = v.dot(lat) / D, y = v.dot(up) / D, w = v.dot(fw) / D, au = Math.abs(u), del = S(-.45, -.15, w);   /* del: cara de frente (no la nuca ni el interior de la boca hacia atrás) */
+      if (oF) oF.setXYZW(i, u * sgI, y, w, Math.min(1, S(.3, .75, A1.getW(i))));
       const eL = (u / .44) ** 2 + ((y + 1.3) / .2) ** 2, lab = (1 - S(.55, 1.0, eL)) * del;
       const ore = S(.92, 1.12, au) * S(-1.05, -.8, y) * (1 - S(.25, .45, y)) * (1 - S(-.45, -.2, w));
       const ue = au - .5, cnt = Math.max(
         .6 * (1 - S(.6, 1.0, (u / .3) ** 2 + ((y + 1.0) / .08) ** 2)) * S(-.1, .15, w),   /* bajo la nariz: el labio superior que la nariz tapa (la columela queda arriba y adelante) */
         .3 * (1 - S(.03, .065, seg(au, y, .3, -.84, .48, -1.33))) * del,   /* surcos nasolabiales */
-        .22 * (1 - S(.025, .055, Math.hypot(au - .44, y + 1.3))) * del,   /* comisuras */
+        .12 * (1 - S(.03, .11, Math.hypot(au - .44, y + 1.3))) * del * (cw ? 0 : 1),   /* comisuras (#229 r3 más suave; no en modelos con huesos en la boca: ahí la comisura real no coincide y quedaba una marca oscura junto a la boca) */
         .5 * (1 - S(.025, .055, Math.abs(y + .125 + .1 * ue * ue))) * (1 - S(.16, .26, Math.abs(ue))) * S(-.3, 0, w),   /* línea húmeda del párpado inferior */
         .22 * (1 - S(.03, .07, Math.abs(y - .22))) * (1 - S(.22, .36, Math.abs(ue))) * S(-.3, 0, w));   /* bajo la ceja */
       out.setXYZW(i, lab, ore, cnt, ue / .25);   /* w: a lo largo de la ceja, hacia afuera, en cuartos de D */
@@ -552,7 +569,7 @@ function dkrRasgos(F, pieles) { if (!F || !F.mesh) return; const OJ = [], v = ne
       const narC = nar * (DKR.r4.narCentro + (1 - DKR.r4.narCentro) * S(.12, .26, au));   /* #228g dorso, punta y columela con la mitad del calor (sin nariz quemada); las aletas lo conservan */
       const narX = Math.min(1, narC) + (1 - Math.min(1, narC) + pun) * Math.min(1, pun * 8);   /* sigue la codificación nariz + punta (>1) sin salto en el borde de la punta */
       if (o3) o3.setXYZW(i, narX, mej - men, lid, hum > pes ? hum : -pes); }
-    out.needsUpdate = true; if (o3) o3.needsUpdate = true; }); }
+    out.needsUpdate = true; if (o3) o3.needsUpdate = true; if (oF) oF.needsUpdate = true; }); }
 /* #228d mechones sueltos sobre la cara (tarjetas de pelo que cruzan la frente o cuelgan junto a la boca): se quitan del índice solo los triángulos de pelo
    que quedan delante del plano de los ojos dentro del óvalo de la cara (entre las sienes, de la mitad de la frente al mentón); el resto del peinado no cambia */
 /* cobertura del pelo en la textura (alfa promedio de una copia reducida): una tarjeta con un mechón suelto casi no tiene alfa; una tarjeta del peinado sí */
@@ -587,8 +604,9 @@ function dkRostroAAA(root) { if (!root || typeof THREE === 'undefined') return 0
     try { dkrSombraPelo(F, pieles, pelos); } catch (e) { console.warn('[SIM] rostro AAA:', e.message); }
     try { dkrRasgos(F, pieles); } catch (e) { console.warn('[SIM] rostro AAA:', e.message); }
     try { DKR.casco = (DKR.casco || 0) + dkrCascoPelo(root, F, pelos); } catch (e) { console.warn('[SIM] rostro AAA:', e.message); }   /* #228f */   /* #228d labios, orejas, sombras de contacto y vello de la ceja */
+    try { dkExPropio(root); } catch (e) { console.warn('[SIM] expresiones:', e.message); }   /* #229 cada avatar con su material de piel: su gesto no se copia a los demás con el mismo modelo */
     /* las otras mallas que comparten el material (ropa de Mixamo en el mismo atlas) reciben el atributo en cero */
-    root.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.geometry) return; const t = o.material.userData.dkRostro; if (t === 'piel' && !o.geometry.attributes.aDk) o.geometry.setAttribute('aDk', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)); if (t === 'piel' && !o.geometry.attributes.aDk2) o.geometry.setAttribute('aDk2', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)); if (t === 'piel' && !o.geometry.attributes.aDk3) o.geometry.setAttribute('aDk3', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)); if (t === 'pelo' && !o.geometry.attributes.aDkH) o.geometry.setAttribute('aDkH', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)); if (t === 'pelo' && !o.geometry.attributes.aDkS) o.geometry.setAttribute('aDkS', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 2), 2)); });
+    root.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.geometry) return; const t = o.material.userData.dkRostro; if (t === 'piel' && !o.geometry.attributes.aDk) o.geometry.setAttribute('aDk', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)); if (t === 'piel' && !o.geometry.attributes.aDk2) o.geometry.setAttribute('aDk2', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)); if (t === 'piel' && !o.geometry.attributes.aDk3) o.geometry.setAttribute('aDk3', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)); if (t === 'piel' && !o.geometry.attributes.aDkF) o.geometry.setAttribute('aDkF', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)); if (t === 'pelo' && !o.geometry.attributes.aDkH) o.geometry.setAttribute('aDkH', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)); if (t === 'pelo' && !o.geometry.attributes.aDkS) o.geometry.setAttribute('aDkS', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 2), 2)); });
   } catch (e) { console.warn('[SIM] rostro AAA:', e.message); } DKR.n += n; return n; }
 
 /* ===== Manos realistas (modelo del usuario, assets/models/manos.glb: piel, nudillos y uñas) =====
@@ -645,3 +663,186 @@ function manosPoner(root, g) { root.updateMatrixWorld(true); const FR = manosMar
       PP.needsUpdate = SI.needsUpdate = SW.needsUpdate = true; G.userData['manosTono' + sd] = mapImg && uvs.length ? manosPromTex(mapImg, uvs) : null; }
     const mat = F.m.material.clone(); mat.skinning = true; mat.userData.hum = 1; mat.roughness = .55; mat.metalness = 0; const tA = G.userData['manosTono' + sd], tM = MANOS_R.prom; if (tA && tM) mat.color.setRGB(...[0, 1, 2].map(k => Math.min(1.35, Math.max(.45, tA[k] / Math.max(1, tM[k])))));
     const hm = new THREE.SkinnedMesh(geo, mat); hm.name = 'manoReal' + sd; hm.frustumCulled = false; hm.castShadow = true; hm.receiveShadow = true; body.parent.add(hm); hm.position.copy(body.position); hm.quaternion.copy(body.quaternion); hm.scale.copy(body.scale); hm.updateMatrixWorld(true); hm.bind(sk, body.bindMatrix); }); }
+/* #229 Expresiones faciales y microexpresiones según el perfil y el ánimo de la escena (todos los avatares, también Ricardo, Ana y los peatones,
+   que no traen huesos en la cara). La piel se deforma en el shader con campos suaves ubicados por las proporciones del rostro (distancia entre ojos):
+   comisuras y pómulos (sonrisa por lado), cejas por lado, entrecejo (subir o fruncir), comisuras hacia abajo, ojos entrecerrados, labios apretados y boca de lado.
+   La normal se recalcula con el mismo campo (el pómulo que sube recibe la luz) y los pliegues del gesto se oscurecen (surco nasolabial, patas de gallo, entrecejo).
+   Cada personaje tiene su firma (sonrisa de lado de Ricardo, timidez de Ana, ceja escéptica de Mario, empatía de Laura…), el ánimo de la escena se suma encima,
+   y cada pocos segundos aparece una microexpresión propia; todo con transiciones suaves (sube rápido, baja despacio) y asimetría natural. Todo local. */
+const DKX_GLSL = `attribute vec4 aDkF;
+uniform vec4 dkExA;
+uniform vec4 dkExB;
+uniform vec4 dkExC;
+uniform vec4 dkFrL;
+uniform vec4 dkFrU;
+uniform vec4 dkFrF;
+uniform vec4 dkOj0;
+uniform vec4 dkOj1;
+uniform vec4 dkMir;
+varying float vDkX;
+float dkExPliegue = 0.0;
+bool dkExHecho = false;
+vec3 dkExD0 = vec3(0.0);
+float dkXg(vec2 d) { float q = clamp(1.0 - dot(d, d), 0.0, 1.0); return q * q; }
+float dkXseg(vec2 p, vec2 a, vec2 b) { vec2 ab = b - a; float t = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0); return length(p - a - ab * t); }
+/* r2: la boca está a casi una distancia entre ojos bajo la línea de los ojos (medido en Ricardo, Ana y Laura) */
+#define DKX_YB -.95
+/* r3: peso de la comisura: crece del centro de la boca a la esquina y se apaga en la mejilla; así la línea de los labios se inclina (sonrisa de lado legible) en vez de subir todo el labio */
+float dkXcom(float au, float yb) { return smoothstep(.04, .4, au) * (1.0 - smoothstep(.52, .92, au)) * dkXg(vec2(0.0, yb / .34)); }
+vec3 dkXcampo(vec3 p, out float cr) {
+  vec3 d = vec3(0.0); cr = 0.0; float ax = abs(p.x), sx = p.x < 0.0 ? -1.0 : 1.0, yb = p.y - DKX_YB;
+  for (int i = 0; i < 2; i++) {
+    float sg = i == 0 ? 1.0 : -1.0, sm = i == 0 ? dkExA.x : dkExA.y, br = i == 0 ? dkExA.z : dkExA.w, lado = smoothstep(-.12, .12, p.x * sg), au = p.x * sg;
+    float wc = dkXcom(au, yb) * lado, wk = dkXg(vec2((au - .56) / .34, (p.y + .55) / .3)) * lado, ws = dkXg(vec2((au - .5) / .3, (p.y + .2) / .13)) * lado, wpa = dkXg(vec2((au - .5) / .3, (p.y - .12) / .1)) * lado, pa = i == 0 ? dkExC.z : dkExC.w;
+    float wu = dkXg(vec2((au - .22) / .26, (yb - .12) / .12)) * lado;
+    float smp = max(sm, 0.0), smn = min(sm, 0.0);
+    /* sonrisa: comisura arriba y afuera, pómulo arriba y al frente, párpado inferior arriba; el labio superior del mismo lado acompaña */
+    d += smp * (wc * vec3(.1 * sg, .24, -.06) + wk * vec3(.025 * sg, .08, .045) + ws * vec3(0.0, .05, .012) + wu * vec3(.02 * sg, .025, 0.0)) + smn * wc * vec3(-.02 * sg, .13, 0.0);
+    cr += smp * (1.0 - smoothstep(.02, .08, dkXseg(vec2(au, p.y), vec2(.27, -.62), vec2(.52, -1.12)))) * smoothstep(-.35, 0.0, p.z) * .95;   /* surco nasolabial */
+    cr += smp * dkXg(vec2((au - .47) / .1, yb / .1)) * .22;   /* hoyuelo en la comisura que sube */
+    cr += smp * dkXg(vec2((au - .9) / .12, (p.y - .02) / .16)) * .3;   /* patas de gallo */
+    d += pa * wpa * vec3(0.0, -.12, .012);   /* párpado superior caído (entornado) de este lado */
+    cr += max(pa, 0.0) * wpa * .2;
+    float wb = smoothstep(.1, .26, p.y) * (1.0 - smoothstep(.7, 1.2, p.y)) * (1.0 - smoothstep(.95, 1.3, au)) * lado;
+    d += br * wb * vec3(0.0, br > 0.0 ? .14 : .1, br > 0.0 ? -.006 : .02);
+    cr += max(br, 0.0) * wb * smoothstep(.55, .7, p.y) * (.5 + .5 * sin(p.y * 46.0)) * .22;
+  }
+  float wi = smoothstep(.08, .24, p.y) * (1.0 - smoothstep(.6, 1.05, p.y)) * (1.0 - smoothstep(.16, .6, ax));
+  d += dkExB.x * wi * vec3(-.02 * sx, .12, 0.0);
+  cr += max(dkExB.x, 0.0) * (1.0 - smoothstep(.5, .7, ax)) * smoothstep(.62, .78, p.y) * (1.0 - smoothstep(1.1, 1.3, p.y)) * (.5 + .5 * sin(p.y * 40.0)) * .3;   /* frente: arrugas al subir el entrecejo */
+  float wp = smoothstep(.06, .22, p.y) * (1.0 - smoothstep(.6, 1.0, p.y)) * (1.0 - smoothstep(.28, .78, ax));
+  d += dkExB.y * wp * vec3(-.05 * sx, -.09, .02);
+  cr += max(dkExB.y, 0.0) * (1.0 - smoothstep(.012, .045, abs(ax - .09))) * smoothstep(.12, .26, p.y) * (1.0 - smoothstep(.42, .58, p.y)) * .6;
+  d += dkExB.z * dkXcom(ax, yb) * vec3(.012 * sx, -.14, 0.0);
+  d += dkExB.w * dkXg(vec2((ax - .5) / .3, (p.y + .2) / .13)) * vec3(0.0, .045, .012);
+  cr += max(dkExB.w, 0.0) * dkXg(vec2((ax - .5) / .3, (p.y + .3) / .06)) * .25;
+  float wl = dkXg(vec2(p.x / .5, yb / .22)), lb = clamp(yb / .06, -1.0, 1.0);
+  d += dkExC.x * wl * vec3(-.05 * p.x, -.04 * lb, -.03);   /* labios apretados y metidos */
+  d += dkExC.y * dkXg(vec2(p.x / .75, yb / .36)) * vec3(.08, 0.0, 0.0);
+  return d * smoothstep(-.5, -.15, p.z);
+}
+/* de lejos el gesto se exagera un poco (a 3-5 m la personalidad se reconoce; de cerca no se deforma de más) */
+float dkExLejos() { return 1.0 + .7 * smoothstep(1.1, 4.5, length((modelViewMatrix * vec4(position, 1.0)).xyz)); }
+/* r3 mirada propia del perfil: el globo del ojo (vértices marcados como ojo en aDk.y) gira sobre su centro; x = hacia la izquierda del personaje, y = hacia abajo (rad) */
+mat3 dkOjoM() { float cy = cos(dkMir.x), sy = sin(dkMir.x), cp = cos(dkMir.y), sp = sin(dkMir.y); mat3 B = mat3(dkFrL.xyz, dkFrU.xyz, dkFrF.xyz);
+  mat3 Bt = mat3(B[0].x, B[1].x, B[2].x, B[0].y, B[1].y, B[2].y, B[0].z, B[1].z, B[2].z);
+  return B * mat3(cy, 0.0, -sy, 0.0, 1.0, 0.0, sy, 0.0, cy) * mat3(1.0, 0.0, 0.0, 0.0, cp, sp, 0.0, -sp, cp) * Bt; }
+bool dkEsOjo() { return aDk.y > .5 && dkOj0.w > 0.0 && abs(dkMir.x) + abs(dkMir.y) > 1e-4; }
+vec3 dkOjoPos(vec3 q) { if (!dkEsOjo()) return q; vec3 c = distance(q, dkOj0.xyz) < distance(q, dkOj1.xyz) ? dkOj0.xyz : dkOj1.xyz; return c + dkOjoM() * (q - c); }
+vec3 dkExNormal(vec3 n) {
+  dkExHecho = true; if (dkEsOjo()) return dkOjoM() * n;
+  if (aDkF.w <= 0.0 || dot(abs(dkExA) + abs(dkExB) + abs(dkExC), vec4(1.0)) < 1e-4) return n;
+  vec3 L = dkFrL.xyz, Up = dkFrU.xyz, F = dkFrF.xyz, p = aDkF.xyz; float c0, c1, k = aDkF.w * dkExLejos();
+  dkExD0 = dkXcampo(p, c0) * k; dkExPliegue = c0 * aDkF.w;
+  vec3 nf = vec3(dot(n, L), dot(n, Up), dot(n, F)); float e = .015, s0 = dot(dkExD0, nf);
+  vec3 g = (vec3(dot(dkXcampo(p + vec3(e, 0.0, 0.0), c1), nf), dot(dkXcampo(p + vec3(0.0, e, 0.0), c1), nf), dot(dkXcampo(p + vec3(0.0, 0.0, e), c1), nf)) * k - s0) / e;
+  vec3 nf2 = nf - g; if (dot(nf2, nf2) < 1e-8) return n; nf2 = normalize(nf2) * length(nf);
+  return n - (L * nf.x + Up * nf.y + F * nf.z) + (L * nf2.x + Up * nf2.y + F * nf2.z);
+}
+vec3 dkExDesp() { if (!dkExHecho) dkExNormal(vec3(0.0, 0.0, 1.0)); if (dkEsOjo()) return dkOjoPos(position) - position; return (dkFrL.xyz * dkExD0.x + dkFrU.xyz * dkExD0.y + dkFrF.xyz * dkExD0.z) * dkFrL.w; }
+`;
+function dkExU(M) { return M.dkExU || (M.dkExU = { a: { value: new THREE.Vector4() }, b: { value: new THREE.Vector4() }, c: { value: new THREE.Vector4() }, l: { value: new THREE.Vector4(1, 0, 0, 0) }, u: { value: new THREE.Vector4(0, 1, 0, 0) }, f: { value: new THREE.Vector4(0, 0, 1, 0) }, o0: { value: new THREE.Vector4() }, o1: { value: new THREE.Vector4() }, m: { value: new THREE.Vector4() } }); }
+/* el material de piel se copia para cada avatar (mismo programa de GPU): así el gesto de uno no aparece en otro con el mismo modelo */
+function dkExPropio(root) { const M = new Map(); root.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material) || o.material.userData.dkRostro !== 'piel' || !o.geometry || !o.geometry.userData.dkExFr || o.material.dkExDe) return;
+  const m = o.material; let c = M.get(m); if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.dkExDe = m; M.set(m, c); } o.material = c; }); return M.size; }
+/* Perfil de expresión por personaje (un solo lugar). Canales: smL/smR sonrisa por lado (negativo: comisura abajo), bL/bR ceja por lado (negativo: baja),
+   inn entrecejo hacia arriba (preocupación, timidez, empatía), pin fruncir, fro comisuras abajo, squ ojos entrecerrados (pómulos), pre labios apretados y metidos, des boca de lado,
+   parL/parR párpado superior caído por lado (mirada entornada).
+   base: gesto en reposo · lim: límites por canal que el ánimo de la escena no rebasa (el ánimo no pisa el perfil: Ricardo nunca sube el entrecejo)
+   cab: cabeza (x: + agacha / - mentón arriba, z: ladeo; habla: x al hablar; inicio: x extra los primeros segundos; hacia: ladea hacia quien le habla)
+   lado: desvío fijo por lado (b: ceja, s: comisura; + sube la izquierda) para que ninguna cara sea un espejo · amp: amplitud del ánimo y las reacciones · dom: lado dominante del gesto de un lado · asim: cuánto sube el otro lado (1 = simétrico)
+   cada: segundos entre microexpresiones [mín, máx] · micro: [canales, duración en s] · habla: cejas al ritmo de la voz · esc: gesto al escuchar
+   mir (r3): mirada propia de los ojos (x: hacia su izquierda, y: hacia abajo, rad; sube: [cada s, dura s] levanta la vista un instante; sigue: cuánto busca a quien le habla) · cab.y: desvío de la cabeza */
+const DKX_PERFIL = {
+  ricardo: { base: { smR: .72, smL: -.14, bL: .1, bR: -.3, inn: -.5, pin: .06, pre: .04, parR: .55, parL: .1 }, amp: 1, dom: 'R', asim: .3, cada: [3, 6.5], habla: .9, esc: { pin: .05, smR: .1, bL: .08 },
+    lim: { inn: [-1, -.3], smL: [-1, .3], smR: [.45, .85], parR: [.3, 1] }, cab: { x: -.08, z: .05, habla: -.04 }, mir: { y: .07 }, lado: { b: -.06, s: .05 },
+    micro: [[{ smR: .3, bR: .2, parR: .15 }, 1.3], [{ bL: .3, bR: .35 }, .55], [{ pre: .35, des: -.25, smR: .15 }, 1.0]] },
+  ana: { base: { inn: .66, pre: .72, smL: .16, smR: .02, fro: .1, parL: .58, parR: .64, bL: .06 }, amp: .7, dom: 'L', asim: .7, cada: [3.5, 7], habla: .45, esc: { inn: .15, smL: .08, smR: .04 },
+    lim: { smL: [-1, .6], smR: [-1, .45], inn: [-1, .8] }, cab: { x: .2, y: -.16, z: -.08, habla: .08, inicio: .12 }, mir: { x: -.08, y: .36, sube: [6.5, 1.1], sigue: .25 }, lado: { b: .05, s: .04 },
+    micro: [[{ smL: .3, smR: .18, inn: .15, pre: -.25 }, 1.5], [{ pre: .35, inn: .2 }, .9], [{ inn: .3, bL: .1, bR: .1 }, .8]] },
+  tono: { base: { smL: .4, smR: .46, squ: .25, bL: .15, bR: .2 }, amp: 1.2, dom: 'R', asim: .9, cada: [2.5, 5], habla: 1.3, esc: { smL: .12, smR: .14 }, cab: { z: .06 }, lado: { b: .05, s: .05 },
+    micro: [[{ smL: .6, smR: .65, squ: .45 }, 1.3], [{ bL: .5, bR: .55 }, .5], [{ smR: .4, bR: .4, des: .2 }, .9]] },
+  luis: { base: { pre: .25, inn: .06, parL: .15, parR: .15 }, amp: .5, dom: 'R', asim: .85, cada: [5, 9], habla: .35, esc: { pre: .1 }, cab: { x: .04 }, micro: [[{ smL: .15, smR: .18 }, 1.2], [{ pre: .3 }, 1.0]] },
+  paty: { base: { smR: .3, smL: .06, pin: .2, bL: .12, bR: -.05 }, amp: .9, dom: 'R', asim: .5, cada: [3, 6], habla: 1.1, esc: { pin: .12 }, cab: { x: -.04 }, lado: { b: -.05, s: .04 }, micro: [[{ smR: .35, squ: .2 }, 1.0], [{ bL: .35, pin: .15 }, .8]] },
+  karla: { base: { inn: .4, pre: .3 }, amp: .9, dom: 'L', asim: .8, cada: [1.8, 3.6], habla: .8, esc: { inn: .15 }, cab: { z: -.04 }, micro: [[{ smL: .35, smR: .3, inn: .2 }, .6], [{ inn: .45, bL: .15, bR: .15 }, .5], [{ pre: .45 }, .6]] },
+  raul: { base: { pin: .3, pre: .25, parL: .15, parR: .15 }, amp: .6, dom: 'R', asim: .8, cada: [5, 9], habla: .5, esc: { pin: .1, bR: .1 }, cab: { x: -.03 }, micro: [[{ bL: .28, bR: .3 }, .8], [{ smR: .2, smL: .12 }, 1.2]] },
+  jorge: { base: { pin: .18, inn: .12, pre: .2 }, amp: .8, dom: 'R', asim: .7, cada: [2.2, 4.5], habla: .8, esc: { pin: .1 }, micro: [[{ smL: .2, smR: .25, pre: .2 }, .6], [{ inn: .3 }, .5]] },
+  mario: { base: { bL: .75, bR: -.22, pin: .12, smR: .2, pre: .16, des: .22, parR: .3, parL: -.05 }, amp: .9, dom: 'L', asim: .3, cada: [3, 6], habla: .8, esc: { bL: .2, pin: .1 },
+    lim: { inn: [-1, .15] }, cab: { x: -.03, z: -.1 }, mir: { y: .06 }, lado: { b: .08, s: .06 }, micro: [[{ bL: .35, bR: -.1, des: .2 }, 1.1], [{ smR: .3, pre: .2 }, 1.0], [{ pin: .3, parR: .2 }, .9]] },
+  diego: { base: { pre: .18, parL: .1, parR: .1 }, amp: .35, dom: 'R', asim: .9, cada: [7, 12], habla: .25, esc: {}, micro: [[{ bL: .15, bR: .15 }, .6]] },
+  laura: { base: { inn: .34, smL: .5, smR: .44, squ: .3, pre: 0, bL: .1, bR: .04, fro: -.2 }, amp: .9, dom: 'L', asim: .9, cada: [3, 6], habla: .7, esc: { inn: .18, smL: .14, smR: .12 },
+    lim: { fro: [-1, -.1], smL: [.4, .6], smR: [.35, .55], inn: [-1, .42], pre: [-1, .06] }, cab: { x: .03, z: .13 }, mir: { y: -.02 }, lado: { b: .05, s: 0 }, micro: [[{ smL: .45, smR: .4, squ: .3, inn: .1 }, 1.5], [{ inn: .35, smL: .15, smR: .15 }, 1.1]] },
+  mariana: { base: { smL: .52, smR: .46, squ: .28, bL: .12 }, amp: 1, dom: 'L', asim: .9, cada: [2.8, 5.5], habla: 1, esc: { smL: .12, smR: .1 }, cab: { z: .06 }, micro: [[{ smL: .65, smR: .6, squ: .4 }, 1.2], [{ bL: .35, bR: .25 }, .6]] },
+  sandra: { base: { pre: .25, smR: .14, pin: .12 }, amp: .7, dom: 'R', asim: .6, cada: [3.5, 7], habla: .7, esc: { pre: .1 }, micro: [[{ smR: .3, smL: .15 }, 1.0], [{ bL: .25, bR: .25, pre: .2 }, .7]] },
+  pedro: { base: { pre: -.1, bL: .05, parL: .15, parR: .2 }, amp: .6, dom: 'R', asim: .8, cada: [4, 8], habla: .5, esc: {}, micro: [[{ bL: .25, bR: .2 }, .9], [{ smR: .2 }, .8]] },
+  rosa: { base: { inn: .34, pin: .1, pre: .2 }, amp: .8, dom: 'L', asim: .85, cada: [3, 6], habla: .6, esc: { inn: .1 }, micro: [[{ inn: .45, bL: .1, bR: .1 }, .8], [{ smL: .25, smR: .2 }, 1.0]] },
+  joel: { base: { smL: .2, smR: .24, squ: .12 }, amp: .6, dom: 'R', asim: .9, cada: [4, 8], habla: .5, esc: { smL: .08, smR: .08 }, micro: [[{ smL: .3, smR: .35, squ: .2 }, 1.4]] },
+  neutro: { base: {}, amp: .7, dom: 'R', asim: .85, cada: [4, 8], habla: .6, esc: { inn: .08 }, micro: [[{ smL: .2, smR: .22 }, 1.0], [{ bL: .2, bR: .2 }, .6]] }
+};
+const DKX_MODELO = { operario: 'ricardo', operario_lod: 'ricardo', operaria: 'ana', operario2: 'tono', operario3: 'luis', operaria2: 'paty', operaria3: 'karla', 'gerente-chaleco': 'raul', 'gerente-sentado': 'raul',
+  oficina_hombre: 'jorge', oficina_hombre2: 'mario', oficina_hombre3: 'diego', oficina_mujer: 'laura', oficina_mujer2: 'mariana', oficina_mujer3: 'sandra',
+  'trabajador-transpaleta': 'pedro', 'trabajadora-portapapeles': 'rosa', 'trabajador-construccion': 'joel' };
+/* ánimo de la escena (texto libre, p. ej. P[k].mood del Dojo) → gesto */
+const DKX_ANIMO = [[/humill|defensiv|molest|enoj|traicion|castig|frustr/i, { pin: .7, fro: .45, pre: .35, smL: -.08, smR: -.08 }],
+  [/miedo|nervios|tens|preocup|callad|incómod|incomod/i, { inn: .6, pre: .35, fro: .12 }],
+  [/satisf|confiad|convenc|ganó|comprometid|orgull|seguro|interes/i, { smL: .32, smR: .32, squ: .22 }],
+  [/reflexiv|escuch|tranquil|calm/i, { inn: .14, smL: .1, smR: .1, pre: .1 }]];
+/* reacciones (#221 microexpresiones de reacción) → gesto */
+const DKX_REAC = { molestia: { pin: .8, fro: .45, pre: .3, bL: -.1, bR: -.1 }, 'agrado': { smL: .6, smR: .6, squ: .35, inn: .15 }, 'interés': { dom: .5, inn: .2 } };
+const DKX_N = { n: 0 }, DKX_CANALES = ['smL', 'smR', 'bL', 'bR', 'inn', 'pin', 'fro', 'squ', 'pre', 'des', 'parL', 'parR'];
+function dkExQuien(av) { const f = String(av && av.modelo || '').split('/').pop().split('?')[0].replace(/\.glb$/i, ''); return DKX_MODELO[f] || 'neutro'; }
+/* suma un gesto al objetivo; «dom» va a la ceja del lado dominante; la sonrisa simétrica se reparte según la asimetría del personaje */
+function dkExSumar(T, G, k, P) { if (!G) return; for (const c in G) { const v = G[c] * k; if (c === 'dom') { T[P.dom === 'L' ? 'bL' : 'bR'] += v; continue; } T[c] = (T[c] || 0) + v; } }
+function dkExAsim(T, P, desde) { const d = P.dom === 'L' ? 'smL' : 'smR', o = P.dom === 'L' ? 'smR' : 'smL', s = Math.min(T[d] - desde[d], T[o] - desde[o]); if (s > 0) T[o] -= s * (1 - P.asim); }
+function dkExpr(av, t, dt, ctx) { if (!av || !av.obj) return null; ctx = ctx || {};
+  let X = av.dkx; if (!X) { const quien = ctx.quien || dkExQuien(av), P = DKX_PERFIL[quien] || DKX_PERFIL.neutro, ph = [];
+    /* azar propio (no toca Math.random: el resto de la escena no cambia) */ let h = 2166136261 ^ (DKX_N.n++ * 7919); for (const ch of quien) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); const rnd = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
+    for (let i = 0; i < 30; i++) ph.push(rnd() * 6.28);
+    X = av.dkx = { quien, P, rnd, ch: Object.fromEntries(DKX_CANALES.map(c => [c, (P.base[c] || 0)])), ph, t: t, t0: t, cab: { x: 0, y: 0, z: 0 }, ev: null, next: t + P.cada[0] * (.4 + rnd() * .6), n: 0, mallas: null, max: 0 }; }
+  if (ctx.quien && ctx.quien !== X.quien && DKX_PERFIL[ctx.quien]) { X.quien = ctx.quien; X.P = DKX_PERFIL[ctx.quien]; }
+  if (dt == null) dt = t - X.t; X.t = t; dt = Math.max(0, Math.min(.1, dt || 0)); const P = X.P, T = {}; DKX_CANALES.forEach(c => { T[c] = P.base[c] || 0; });
+  /* desvío fijo por lado: ninguna cara es un espejo perfecto */
+  if (P.lado) { T.bL += P.lado.b || 0; T.bR -= P.lado.b || 0; T.smL += P.lado.s || 0; T.smR -= P.lado.s || 0; }
+  /* ánimo de la escena encima de la firma del personaje (r2: la firma se conserva entera; el ánimo se suma con 60 % y los límites del perfil lo acotan) */
+  const an = ctx.animo && DKX_ANIMO.find(([re]) => re.test(String(ctx.animo))); if (an) { const d0 = Object.assign({}, T); dkExSumar(T, an[1], P.amp * .6, P); dkExAsim(T, P, d0); }
+  /* reacción a lo que se le dice (#221) */
+  if (ctx.reaccion && DKX_REAC[ctx.reaccion]) { const d0 = Object.assign({}, T), k = ctx.reaccionK === undefined ? 1 : ctx.reaccionK; dkExSumar(T, DKX_REAC[ctx.reaccion], P.amp * k, P); dkExAsim(T, P, d0); }
+  /* microexpresión propia cada pocos segundos: entra rápido, se sostiene y se va despacio */
+  if (!ctx.sinMicro) { if (!X.ev && t > X.next) { const L = P.micro, m = L[Math.floor(X.rnd() * L.length)]; X.ev = { G: m[0], t0: t, d: m[1] }; X.n++; if (typeof window !== 'undefined') window.DK_EXPR = (window.DK_EXPR || 0) + 1; }
+    if (X.ev) { const u = (t - X.ev.t0) / X.ev.d; if (u >= 1 || u < 0) { X.ev = null; X.next = t + P.cada[0] + X.rnd() * (P.cada[1] - P.cada[0]); } else { const env = smoothstepJS(0, .15, u) * (1 - smoothstepJS(.6, 1, u)); dkExSumar(T, X.ev.G, env, P); } } }
+  /* al hablar las cejas marcan el acento de la voz (el lado dominante un poco más); al escuchar, su gesto de atención */
+  if (ctx.habla) { const pz = typeof ctx.pulso === 'number' ? ctx.pulso : (.5 + .5 * Math.sin(t * 5.1 + X.ph[0])) * .6, k = pz * .32 * P.habla; T.bL += k * (P.dom === 'L' ? 1.25 : .85); T.bR += k * (P.dom === 'R' ? 1.25 : .85); T.inn += k * .2; }
+  else if (ctx.escucha) dkExSumar(T, P.esc, 1, P);
+  /* vida: ondas lentas distintas en cada lado (nunca una cara congelada ni un espejo perfecto) */
+  const ond = (i, a) => a * (.6 * Math.sin(t * (.23 + i * .017) + X.ph[i]) + .4 * Math.sin(t * (.61 + i * .023) + X.ph[i + 10]));
+  T.smL += ond(0, .045); T.smR += ond(1, .045); T.bL += ond(2, .06); T.bR += ond(3, .06); T.inn += ond(4, .04); T.pre += ond(5, .05); T.squ += ond(6, .03); T.des += ond(7, .03);
+  /* r2 microvariación rápida (períodos de 0,7 a 2 s), independiente por lado: tensión fina de cejas, comisuras y párpados */
+  const rap = (i, a) => a * (.55 * Math.sin(t * (3.1 + i * .37) + X.ph[i + 10]) + .45 * Math.sin(t * (8.3 + i * .53) + X.ph[i + 20]) * .5);
+  T.smL += rap(0, .035); T.smR += rap(1, .035); T.bL += rap(2, .045); T.bR += rap(3, .045); T.parL += rap(4, .04); T.parR += rap(5, .04); T.pre += rap(6, .03);
+  /* límites del perfil (el ánimo y las reacciones no rebasan la personalidad) */
+  if (P.lim) for (const c in P.lim) T[c] = Math.max(P.lim[c][0], Math.min(P.lim[c][1], T[c]));
+  /* cabeza del perfil: mentón arriba (Ricardo), cabeza gacha al empezar (Ana), ladeada (Mario, Laura); al hablar cambia un poco */
+  const C = P.cab || {}, ini = (C.inicio || 0) * (1 - smoothstepJS(3, 7, t - X.t0)), cx = (ctx.habla && C.habla !== undefined ? C.habla : (C.x || 0)) + ini, cz = (C.z || 0) * (ctx.escucha ? 1.25 : 1), cy = (C.y || 0) * (ctx.habla ? .35 : 1);   /* r3 y: desvía la mirada a un lado (Ana: al piso y de lado; al hablar casi te mira) */
+  { const kc = 1 - Math.exp(-2.5 * dt); X.cab.x += (cx - X.cab.x) * kc; X.cab.z += (cz - X.cab.z) * kc; X.cab.y = (X.cab.y || 0) + (cy - (X.cab.y || 0)) * kc; }
+  /* r3 mirada del perfil (ojos): Ana baja la vista y la desvía; al hablar casi te mira; cada tanto la levanta un instante y vuelve a bajarla */
+  { const Mi = P.mir || { x: 0, y: 0 }, hk = ctx.habla ? .35 : ctx.escucha ? .6 : 1; let mx = (Mi.x || 0) * hk, my = (Mi.y || 0) * hk + (typeof ctx.mirarY === 'number' ? ctx.mirarY * (Mi.sigue === undefined ? 1 : Mi.sigue) : 0);
+    if (Mi.sube && !ctx.habla) { const f = (t + X.ph[29]) % Mi.sube[0]; if (f < Mi.sube[1]) { const e = Math.sin(Math.PI * f / Mi.sube[1]); mx *= 1 - e; my *= 1 - e * .85; } }
+    X.mir = X.mir || { x: mx, y: my }; const km = 1 - Math.exp(-6 * dt); X.mir.x += (Math.max(-.35, Math.min(.35, mx)) - X.mir.x) * km; X.mir.y += (Math.max(-.3, Math.min(.35, my)) - X.mir.y) * km; }
+  /* transición suave: el gesto aparece rápido (≈0,12 s) y se relaja despacio (≈0,35 s), con límite de -1 a 1 */
+  let mx = 0; DKX_CANALES.forEach(c => { const g = Math.max(-1, Math.min(1, T[c])), v = X.ch[c], r = Math.abs(g) > Math.abs(v) ? 8 : 3, nv = v + (g - v) * (1 - Math.exp(-r * dt)); mx = Math.max(mx, Math.abs(nv - v)); X.ch[c] = nv; });
+  X.max = Math.max(X.max * .98, mx / Math.max(dt, 1e-3)); X.obj = T;
+  dkExAplicar(av); return X.ch; }
+/* sube los canales a los materiales de piel de este avatar */
+function dkExAplicar(av) { const X = av.dkx; if (!X) return 0; if (!X.mallas || X.obj0 !== av.obj) { X.obj0 = av.obj; X.mallas = []; av.obj.traverse(o => { if (o.isMesh && o.material && o.material.dkExDe && o.geometry && o.geometry.userData.dkExFr) X.mallas.push(o); }); }
+  const c = X.ch; X.mallas.forEach(o => { const U = dkExU(o.material), F = o.geometry.userData.dkExFr; U.a.value.set(c.smL, c.smR, c.bL, c.bR); U.b.value.set(c.inn, c.pin, c.fro, c.squ); U.c.value.set(c.pre, c.des, c.parL, c.parR);
+    U.l.value.set(F[0].x, F[0].y, F[0].z, F[3]); U.u.value.set(F[1].x, F[1].y, F[1].z, 0); U.f.value.set(F[2].x, F[2].y, F[2].z, 0);
+    const O = o.geometry.userData.dkExOjos; if (O) { U.o0.value.set(O[0].x, O[0].y, O[0].z, 1); U.o1.value.set(O[1].x, O[1].y, O[1].z, 1); U.m.value.set(X.mir ? X.mir.x : 0, X.mir ? X.mir.y : 0, 0, 0); } });
+  /* r3 modelos con huesos en la cara (oficina): comisuras, mejillas y cejas también se mueven con sus huesos (la piel pesada a esos huesos sigue la sonrisa sin deformarse);
+     posición = reposo + desvío (no se acumula). Eje x local del hueso = arriba (como en #210). */
+  if (X.hb === undefined) { X.hb = null; const B = {}; let le = null, re = null; av.obj.traverse(o => { if (!o.isBone) return; if (/LEye$/.test(o.name)) le = o; if (/REye$/.test(o.name)) re = o;
+      const m = o.name.match(/(L|R|M)(MouthCorner|Cheek|InnerEyebrow|OuterEyebrow|MiddleEyebrow)$/); if (m && !B[m[1] + m[2]]) { B[m[1] + m[2]] = o; o.userData.dkx0 = o.position.clone(); } });
+    if (B.LMouthCorner && B.RMouthCorner && le && re) X.hb = { B, d: le.position.distanceTo(re.position) }; }
+  if (X.hb) { const { B, d } = X.hb, mv = (n, v) => { const b = B[n]; if (b && b.userData.dkx0) { b.position.copy(b.userData.dkx0); b.position.x += v * d; } };
+    ['L', 'R'].forEach(sd => { const sm = c['sm' + sd], br = c['b' + sd]; mv(sd + 'MouthCorner', sm * .085 - c.fro * .07); mv(sd + 'Cheek', Math.max(0, sm) * .045 + c.squ * .03);
+      mv(sd + 'InnerEyebrow', br * .1 + c.inn * .08 - c.pin * .06); mv(sd + 'OuterEyebrow', br * .13 - c.inn * .01); }); mv('MMiddleEyebrow', c.inn * .06 - c.pin * .07); }
+  return X.mallas.length; }
