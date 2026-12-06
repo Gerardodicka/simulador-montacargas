@@ -169,7 +169,7 @@ input,select{width:100%;padding:12px;border:2px solid #dfe3f0;border-radius:10px
 <script src="comun/three-libs.js?v=13.6"></script>
 <script src="comun/almacen-comun.js?v=15.1"></script>
 <script src="comun/montacargas-raymond.js?v=1"></script>
-<script src="comun/avatares.js?v=16.9"></script>
+<script src="comun/avatares.js?v=17.0"></script>
 <script src="comun/oficina-dojo.js?v=17.7"></script>
 <script src="comun/escenarios-dojo.js?v=20.2"></script>
 <script src="comun/psicometria.js?v=18.5"></script>
@@ -284,6 +284,11 @@ const POSES = {
   phone: { armL: [0, 0, 0], elbowL: [0, 0, 0], armR: [-0.4, 0, 0.6], elbowR: [-2.3, 0, 0], head: [0.05, 0, 0] } };
 const SPOTS = { sala: { ricardo: [18.9, 0, -19.6, .35], ana: [21.2, 0, -19.4, -.35], cam: [20, 1.62, -14.6], look: [20, 1.35, -19.6] }, anden: { ricardo: [18.8, 0, 6.2, 2.85], ana: [21.3, 0, 6, -2.85], cam: [20, 1.62, 1.4], look: [20, 1.4, 6.6] }, comedor: { ricardo: [-19.1, 0, -3.3, .3], ana: [-16.8, 0, -3.1, -.3], cam: [-18, 1.62, 1.8], look: [-18, 1.35, -3.4] }, piso: { ricardo: [-0.9, 0, 0, 0.5], ana: [2.6, 0, -1.4, -0.4], cam: [0.3, 1.62, 2.9], look: [-0.7, 1.4, 0] }, oficina: { ricardo: [-0.6, 0, -20.4, 0.25], ana: [1.4, 0, -19.9, -0.3], cam: [0.3, 1.62, -17.2], look: [0.3, 1.35, -21.2] } };
 const RAY_MATS = {}, RAYMOND = 0xc8102e;   // materiales y color del Raymond compartido (almacen-comun.js → rayMats)
+/* #228d sombra de contacto bajo los pies (oclusión suave en el piso): el personaje se apoya en el almacén, no flota encima */
+let SOMBRA_PIES = null; function sombraPies() { if (!SOMBRA_PIES) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(0,0,0,.62)'); gr.addColorStop(.35, 'rgba(0,0,0,.42)'); gr.addColorStop(.7, 'rgba(0,0,0,.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+    SOMBRA_PIES = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0x1a1410, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: true }); }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(.95, .62), SOMBRA_PIES); m.rotation.x = -Math.PI / 2; m.position.y = .016; m.renderOrder = 1; m.name = 'dkSombraPies'; m.raycast = () => { }; return m; }
 function initScene() { const st = $('stage'); renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.outputEncoding = THREE.sRGBEncoding; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); st.prepend(renderer.domElement);
   scene = new THREE.Scene(); scene.background = new THREE.Color(0xcfd6e2); scene.fog = new THREE.Fog(0xcfd6e2, 25, 70);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x5a6478, .8)); studioLights(); const sun = new THREE.DirectionalLight(0xfff4e0, .75); sun.position.set(6, 12, 8); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
@@ -303,7 +308,7 @@ function initScene() { const st = $('stage'); renderer = new THREE.WebGLRenderer
   if (typeof buildEscenariosDojo === 'function') buildEscenariosDojo(scene);   // sala de juntas, andén y comedor (juegos/comun/escenarios-dojo.js)
   // personajes
   const L = { ricardo: { skin: 0xc68a5e, hair: 0x1a1a1a, hairStyle: 'buzz', shirt: 0x2a5a9c, pants: 0x223f6e, vest: 0x1769aa, helmet: 0xf5c400, height: 1.04, prop: 'radio', bodyType: 'broad' }, ana: { fem: true, skin: 0xd8a27a, hair: 0x2a1a10, hairStyle: 'medium', ponytail: true, shirt: 0xf2f2f2, pants: 0x2d4a80, vest: 0x1769aa, helmet: 0xf2d21b, height: .95, prop: 'scanner' } };
-  Object.keys(L).forEach(k => { const g = new THREE.Group(), h = buildHuman(L[k], { detail: 3, lod: false }); h.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(h); scene.add(g); AV[k] = { kid: k, g, proc: h, pose: 'neutral', cur: {}, talkT: 0, j: n => h.getObjectByName(n) }; });
+  Object.keys(L).forEach(k => { const g = new THREE.Group(), h = buildHuman(L[k], { detail: 3, lod: false }); h.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(h); g.add(sombraPies()); scene.add(g); AV[k] = { kid: k, g, proc: h, pose: 'neutral', cur: {}, talkT: 0, j: n => h.getObjectByName(n) }; });
   realAvatars();
   fpInit(renderer.domElement); renderer.domElement.addEventListener('click', e => { if (FP.moved > 8) return; const r = renderer.domElement.getBoundingClientRect(), m = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), rc = new THREE.Raycaster(); rc.setFromCamera(m, cam);
     for (const [k, a] of Object.entries(AV)) { if (!a.g.visible) continue; if (rc.intersectObject(a.g, true).length) { talkTo(k); if (AV[k]) AV[k].talkT = .8; return; } } });
@@ -498,7 +503,7 @@ function studioLights() { try { const key = new THREE.DirectionalLight(0xffe2c4,
   scene.environment = pm.fromScene(es, .04).texture; pm.dispose(); } catch (e) { } }
 function humanizeAv(root) { root.traverse(o => { if (!o.isMesh || !o.material) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (!m.isMeshStandardMaterial || m.userData.hum) return; m.userData.hum = 1; const n = (m.name || '') + ' ' + (o.name || '');
   if (/opacity|lash|hair|brow/i.test(n)) { m.alphaTest = .4; m.depthWrite = true; m.roughness = .7; m.envMapIntensity = .3;   /* recorte sin desactivar profundidad: ojos y dientes comparten este material */ }
-  else if (/head|skin|face|body|cabeza|piel/i.test(n)) { m.roughness = /head|face|cabeza/i.test(n) ? .5 : .62; m.metalness = 0; m.envMapIntensity = .55; if (m.normalScale) m.normalScale.set(.7, .7); }
+  else if (/head|skin|face|body|cabeza|piel/i.test(n)) { m.roughness = /head|face|cabeza/i.test(n) ? .5 : .62; m.metalness = 0; m.envMapIntensity = .55; if (m.normalScale) m.normalScale.set(.7, .7 * (m.normalScale.y < 0 ? -1 : 1)); }   /* #228 conserva el signo del canal verde (glTF lo invierte en Three r128): sin manchas en ojos y nariz */
   else m.envMapIntensity = .4; m.needsUpdate = true; }); }); }
 /* ===== Variantes de piso: cada colaborador usa un cuerpo distinto según su nombre (base o variantes de la biblioteca de modelos) ===== */
 const VARIANTES = { m: [null], f: [null] };   /* cuerpos de variante descartados: traen pantalón corto y manga corta */

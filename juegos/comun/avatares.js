@@ -52,12 +52,12 @@ function workGloves(scene) { scene.traverse(o => { if (!o.isSkinnedMesh || !o.sk
             sh.fragmentShader = 'varying float vGlove;\nvarying float vPalm;\nvarying float vTip;\nvarying float vKn;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
             float gk = smoothstep(0.003, 0.03, vGlove); if (gk > 0.0) {
               // Guante tejido amarillo (referencia DICKA): punto de algodón jaspeado, palma con chevrones de PVC negro, puño acanalado con orilla negra
-              vec2 gu = vUv * vec2(1500.0, 2600.0); float rib = abs(sin(gu.x)); float loopv = abs(sin(gu.y + (sin(gu.x * 0.5) > 0.0 ? 1.57 : 0.0))); float knit = 0.70 + 0.30 * rib * (0.55 + 0.45 * loopv);
+              vec2 gu = vUv * vec2(1500.0, 2600.0); float rib = abs(sin(gu.x)); float loopv = abs(sin(gu.y + (sin(gu.x * 0.5) > 0.0 ? 1.57 : 0.0))); float knit = 0.70 + 0.30 * rib * (0.55 + 0.45 * loopv); knit = mix(knit, 0.86, smoothstep(0.6, 2.0, max(fwidth(gu.x), fwidth(gu.y))));   /* #228 sin ruido de submuestreo (puntos) cuando el tejido es más fino que un píxel */
               float hz = fract(sin(dot(floor(vUv * vec2(260.0, 90.0)), vec2(12.9898, 78.233))) * 43758.5453);   // jaspeado del hilo
               vec3 blue = mix(vec3(0.78, 0.55, 0.03), vec3(0.95, 0.72, 0.08), hz) * knit;   // hilo amarillo jaspeado
               vec2 cv = vUv * vec2(520.0, 340.0); vec2 cc = fract(cv) - 0.5; float vy = abs(cc.x) * 0.9 - cc.y * 0.9;   // chevrón en "Y": dos brazos y un tallo
               float arms = (1.0 - smoothstep(0.06, 0.11, abs(vy - 0.05))) * step(abs(cc.x), 0.42); float stem = (1.0 - smoothstep(0.05, 0.09, abs(cc.x))) * step(cc.y, 0.0) * step(-0.38, cc.y);
-              float pvc = clamp(arms + stem, 0.0, 1.0) * vPalm * smoothstep(0.3, 0.55, vGlove + vTip);
+              float pvc = clamp(arms + stem, 0.0, 1.0) * vPalm * smoothstep(0.3, 0.55, vGlove + vTip) * (1.0 - .75 * smoothstep(.18, .5, max(fwidth(cv.x), fwidth(cv.y))));   /* #228 chevrones lejanos: tono medio en vez de puntos negros sueltos */
               vec3 col = mix(blue, vec3(0.03, 0.03, 0.035), pvc);
               float cuffRib = 1.0 - smoothstep(0.16, 0.3, vGlove); col *= mix(1.0, 0.85 + 0.15 * abs(sin(vUv.x * 2600.0)), cuffRib);   // puño acanalado
               float edge = 1.0 - smoothstep(0.012, 0.045, vGlove); col = mix(col, vec3(0.04, 0.04, 0.05), edge);   // orilla negra (overlock)
@@ -167,10 +167,10 @@ function absHelmet(scene, headBone, U, CH) { const C = h => new THREE.Color(h).c
         headBone.add(hat); } }
 function makeGLTFAvatar(low, fem) { if (fem && GLTF_FEM.gltf) return makeFemAvatar();
     const src = (low && GLTF_LOD.gltf) ? GLTF_LOD.gltf.scene : GLTF_AVATAR.gltf.scene; const clone = THREE.SkeletonUtils.clone(src); clone.scale.setScalar(GLTF_AVATAR.scale); clone.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = true; if (o.geometry) { o.geometry.computeBoundingSphere(); const bs = o.geometry.boundingSphere; const sc = GLTF_AVATAR.rigScale || 1; bs.center.set(0, 0.9 / sc, 0); bs.radius = 1.4 / sc; } if (o.material) { o.material.side = THREE.FrontSide; if (o.material.map) o.material.map.encoding = THREE.sRGBEncoding; if (o.material.transparent) { o.material.alphaTest = 0.5; o.material.transparent = false; o.material.depthWrite = true; } } } });
-    const mixer = new THREE.AnimationMixer(clone); const acts = {}; const clipsSrc = (low && GLTF_LOD.gltf) ? { sit: GLTF_LOD.gltf.animations[0] } : GLTF_AVATAR.clips; Object.entries(clipsSrc).forEach(([k, c]) => { if (c) acts[k] = mixer.clipAction(c); }); if (acts.idle) acts.idle.play(); else if (acts.walk) acts.walk.play(); try { if (!low) addAvatarGear(clone); else clone.traverse(o => { if (o.isMesh && /Boots/i.test(o.name)) { const m = o.material.clone(); m.skinning = true; m.color = new THREE.Color(0x262422); o.material = m; } }); } catch (e) { console.warn('[SIM] EPP avatar:', e.message); } return { obj: clone, mixer, acts, current: acts.idle ? 'idle' : (acts.walk ? 'walk' : null) }; }
+    const mixer = new THREE.AnimationMixer(clone); const acts = {}; const clipsSrc = (low && GLTF_LOD.gltf) ? { sit: GLTF_LOD.gltf.animations[0] } : GLTF_AVATAR.clips; Object.entries(clipsSrc).forEach(([k, c]) => { if (c) acts[k] = mixer.clipAction(c); }); if (acts.idle) acts.idle.play(); else if (acts.walk) acts.walk.play(); try { if (!low) addAvatarGear(clone); else clone.traverse(o => { if (o.isMesh && /Boots/i.test(o.name)) { const m = o.material.clone(); m.skinning = true; m.color = new THREE.Color(0x262422); o.material = m; } }); } catch (e) { console.warn('[SIM] EPP avatar:', e.message); } dkRostroAAA(clone);   /* #228 piel, ojos y cabello */ return { obj: clone, mixer, acts, current: acts.idle ? 'idle' : (acts.walk ? 'walk' : null) }; }
 
 function makeFemAvatar(T = GLTF_FEM) { const _u = T.rigScale && T.rigScale < 10 ? T.rigScale / 100 : 1; const clone = THREE.SkeletonUtils.clone(T.gltf.scene); clone.scale.setScalar(T.scale); clone.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.material) { o.material.side = THREE.FrontSide; if (o.material.map) o.material.map.encoding = THREE.sRGBEncoding; if (o.material.transparent) { o.material.alphaTest = 0.5; o.material.transparent = false; o.material.depthWrite = true; } } } });
-    const mixer = new THREE.AnimationMixer(clone); try { addAvatarGear(clone); } catch (e) {} return { uScale: _u, obj: clone, mixer, acts: {}, current: null, fem: T.fem !== false, extra: true, mixamo: true }; }
+    const mixer = new THREE.AnimationMixer(clone); try { addAvatarGear(clone); } catch (e) {} dkRostroAAA(clone);   /* #228 piel, ojos y cabello */ return { uScale: _u, obj: clone, mixer, acts: {}, current: null, fem: T.fem !== false, extra: true, mixamo: true }; }
 // ---- Marcha procedural sobre el esqueleto del modelo realista (cuando el GLB no trae clip Walk/Idle) ----
 // Parte de la pose de reposo (T-pose) y aplica rotaciones locales: brazos bajados y balanceo, piernas, rodillas, pies, cadera, columna y cabeza.
 const GLTF_BONES = { hips: /^(Driving|Hips|Pelvis)$/i, spine: /^Spine$/i, spine2: /^Spine2$/i, head: /^Head$/i, lArm: /^LeftArm$/i, rArm: /^RightArm$/i, lFore: /^LeftForeArm$/i, rFore: /^RightForeArm$/i, rHand: /^RightHand$/i, lHand: /^LeftHand$/i, lUp: /^LeftUpLeg$/i, rUp: /^RightUpLeg$/i, lLeg: /^LeftLeg$/i, rLeg: /^RightLeg$/i, lFoot: /^LeftFoot$/i, rFoot: /^RightFoot$/i };
@@ -271,3 +271,309 @@ function parpadeo(av, t, dt, hablando) { if (!av || !av.obj) return 0; if (av.pa
   const u = (t - B.t0) / .16, k = u < 0 || u > 1 ? 0 : u < .38 ? u / .38 : u < .55 ? 1 : 1 - (u - .55) / .45;   /* cierra rápido, se sostiene un instante y abre un poco más lento */
   B.k = k; B.aplicar(k); return k; }
 
+
+/* #228 Rostro y piel AAA: materiales creíbles para piel, ojos, labios, cejas y cabello de todos los avatares (Ricardo, Ana, operarios, oficina y peatones).
+   Todo se calcula en el equipo una sola vez por malla y se dibuja en el mismo shader de Three.js (nada sale del dispositivo):
+   - Piel: máscara por color (tonos de piel, no ropa ni EPP), subsuperficie aproximada (luz cálida que atraviesa orejas, aletas de la nariz y bordes),
+     relieve de poros suavizado y sombras de contacto por cavidad de la malla (cuencas de los ojos, pliegue del párpado, debajo de la nariz, comisuras).
+   - Ojos: el globo ocular se reconoce por geometría (par de piezas pequeñas de la cabeza o huesos de ojo); queda húmedo (rugosidad baja),
+     con normales de córnea, brillo especular (punto de luz) y sombra del párpado superior; durante el parpadeo (#217) se apaga el brillo.
+   - Labios: un poco más húmedos (menos rugosos). Piel con color difuso suavizado (la luz se reparte bajo la piel). Cabello y cejas: brillo anisotrópico (doble reflejo a lo largo del mechón) y
+     oclusión de raíz a puntas para dar volumen. */
+/* #228g ajustes de la ronda final (un solo lugar; las pruebas los comparan contra los valores de la ronda anterior):
+   calPunta/calLabio: calor de translucidez en punta de nariz y labios (×0,55; orejas y aletas sin cambio) · narCentro: calor del dorso y la punta frente a las aletas
+   cejaTenue: refuerzo de la ceja tenue (Ana, oficina) · limbo: anillo limbal del iris · punto: punto de luz anclado a la córnea
+   lejosCav/lejosCont/lejosOcl/lejosSss: a 5-10 m la cara conserva cuencas, contacto bajo la nariz y surcos, y no queda roja uniforme */
+const DKR_R4 = { calPunta: .55, calLabio: .55, narCentro: .5, cejaTenue: .42, limbo: .28, punto: .75, lejosCav: .3, lejosCont: .8, lejosOcl: .38, lejosSss: .15 };
+function dkrDefs(v) { const f = x => (+x).toFixed(4); return `#define DK_CAL_PUNTA ${f(v.calPunta)}\n#define DK_CAL_LABIO ${f(v.calLabio)}\n#define DK_CEJA_TENUE ${f(v.cejaTenue)}\n#define DK_LIMBO ${f(v.limbo)}\n#define DK_PUNTO ${f(v.punto)}\n#define DK_LEJOS_CAV ${f(v.lejosCav)}\n#define DK_LEJOS_SSS ${f(v.lejosSss)}\n#define DK_LEJOS_OCL ${f(v.lejosOcl)}\n#define DK_LEJOS_CONT ${f(v.lejosCont)}\n`; }
+const DKR = { r4: DKR_R4, skin: /body|head|skin|face|cabeza|piel|anatomical|material_0|businessman|ch\d\d_body|spacepirate/i, hair: /hair|bob\d|pelo|cabello|opacity|eyebrow|brow/i, lash: /lash|pesta/i, n: 0 };
+function dkrBones(mesh) { const B = mesh.skeleton && mesh.skeleton.bones || [];
+  return { isHead: B.map(b => /head|eye|jaw|tongue|brow|blink|teeth/i.test(b.name)), isEye: B.map(b => /(^|[:_ ]|rig|L|R)(Left|Right)?Eye(_\d+)?$/i.test(b.name) && !/blink|brow/i.test(b.name)) }; }
+function dkrHeadW(mesh) { const geo = mesh.geometry, n = geo.attributes.position.count, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, head = new Float32Array(n), eye = new Float32Array(n); if (!mesh.isSkinnedMesh || !SI || !SW) return { head, eye };
+  const B = dkrBones(mesh); for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) { const g4 = ['getX', 'getY', 'getZ', 'getW'][c], bi = SI[g4](i), wt = SW[g4](i); if (B.isHead[bi]) head[i] += wt; if (B.isEye[bi]) eye[i] += wt; } return { head, eye }; }
+/* marco de la cabeza en el espacio de la malla (no depende de la escala ni de cómo se re-ataron los huesos): centro y coronilla por pesos de los huesos de la cabeza, Y arriba (glTF) y escala = tamaño de la cabeza */
+function dkrFrame(mesh) { const P = mesh.geometry.attributes.position, n = P.count, { head } = dkrHeadW(mesh); const hc = new THREE.Vector3(), bc = new THREE.Vector3(), v = new THREE.Vector3(); let hn = 0;
+  for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i); bc.add(v); if (head[i] > .9) { hc.add(v); hn++; } } if (hn < 50) return null; bc.multiplyScalar(1 / n); hc.multiplyScalar(1 / hn);
+  const ud = hc.clone().sub(bc), ax = Math.abs(ud.x) > Math.abs(ud.y) && Math.abs(ud.x) > Math.abs(ud.z) ? 'x' : Math.abs(ud.z) > Math.abs(ud.y) ? 'z' : 'y', up = new THREE.Vector3(); up[ax] = Math.sign(ud[ax]) || 1;   /* eje vertical del modelo (Y en Mixamo, Z en los de oficina exportados desde 3ds Max) */ let rr = 0; for (let i = 0; i < n; i++) if (head[i] > .9) { v.fromBufferAttribute(P, i); rr += v.distanceToSquared(hc); } const alto = 4 * Math.sqrt(rr / hn); if (!(alto > 0)) return null; let top = 0;   /* glTF: Y arriba; escala = tamaño de la cabeza */ for (let i = 0; i < n; i++) if (head[i] > .9) { v.fromBufferAttribute(P, i); top = Math.max(top, v.sub(hc).dot(up)); }
+  return { hc, up, alto, top: hc.clone().addScaledVector(up, top) }; }
+function dkrWeld(geo) { const P = geo.attributes.position, n = P.count; geo.computeBoundingBox(); const bb = geo.boundingBox, q = Math.max(1e-9, bb.max.distanceTo(bb.min) * 2e-5), M = new Map(), w = new Int32Array(n); let k = 0;
+  for (let i = 0; i < n; i++) { const key = Math.round(P.getX(i) / q) + ',' + Math.round(P.getY(i) / q) + ',' + Math.round(P.getZ(i) / q); let id = M.get(key); if (id === undefined) { id = k++; M.set(key, id); } w[i] = id; } return { w, k }; }
+/* vértices que de verdad dibuja esta malla (varias mallas de un mismo GLB pueden compartir el búfer de posiciones con índices distintos) */
+function dkrUsados(geo) { const n = geo.attributes.position.count, u = new Uint8Array(n); if (!geo.index) return u.fill(1); const I = geo.index.array; for (let i = 0; i < I.length; i++) u[I[i]] = 1; return u; }
+function dkrTris(geo) { const I = geo.index; if (I) return I.array; const n = geo.attributes.position.count, a = new Uint32Array(n); for (let i = 0; i < n; i++) a[i] = i; return a; }
+/* atributo aDk = (cavidad −1..1, ojo 0/1, sombra del párpado 0..1, cabeza 0..1) */
+function dkrSkinAttr(mesh, F) { const geo = mesh.geometry; if (geo.attributes.aDk) return; const P = geo.attributes.position, N = geo.attributes.normal, n = P.count, out = new Float32Array(n * 4); geo.setAttribute('aDk', new THREE.BufferAttribute(out, 4));
+  if (!N || n < 30) return; const T = dkrTris(geo), { w, k } = dkrWeld(geo), WP = new Float32Array(k * 3), WN = new Float32Array(k * 3);
+  for (let i = 0; i < n; i++) { const j = w[i]; WP[j * 3] = P.getX(i); WP[j * 3 + 1] = P.getY(i); WP[j * 3 + 2] = P.getZ(i); WN[j * 3] += N.getX(i); WN[j * 3 + 1] += N.getY(i); WN[j * 3 + 2] += N.getZ(i); }
+  for (let j = 0; j < k; j++) { const l = Math.hypot(WN[j * 3], WN[j * 3 + 1], WN[j * 3 + 2]) || 1; WN[j * 3] /= l; WN[j * 3 + 1] /= l; WN[j * 3 + 2] /= l; }
+  /* #228f normales torcidas (un vértice con la normal casi al revés da un punto oscuro, p. ej. junto a la comisura): en la cabeza toman la normal de sus caras */
+  { const FN = new Float32Array(k * 3); for (let t = 0; t + 2 < T.length; t += 3) { const a = w[T[t]], b = w[T[t + 1]], c = w[T[t + 2]]; const ux = WP[b * 3] - WP[a * 3], uy = WP[b * 3 + 1] - WP[a * 3 + 1], uz = WP[b * 3 + 2] - WP[a * 3 + 2], vx = WP[c * 3] - WP[a * 3], vy = WP[c * 3 + 1] - WP[a * 3 + 1], vz = WP[c * 3 + 2] - WP[a * 3 + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const q of [a, b, c]) { FN[q * 3] += nx; FN[q * 3 + 1] += ny; FN[q * 3 + 2] += nz; } }
+    const { head: hd } = dkrHeadW(mesh), cand = []; let nh = 0; for (let i = 0; i < n; i++) { if (hd[i] < .5) continue; nh++; const j = w[i], l = Math.hypot(FN[j * 3], FN[j * 3 + 1], FN[j * 3 + 2]); if (!(l > 0)) continue; const fx = FN[j * 3] / l, fy = FN[j * 3 + 1] / l, fz = FN[j * 3 + 2] / l;
+      if (N.getX(i) * fx + N.getY(i) * fy + N.getZ(i) * fz < .2) cand.push(i, fx, fy, fz); }
+    if (cand.length && cand.length / 4 < nh * .02) { for (let q = 0; q < cand.length; q += 4) N.setXYZ(cand[q], cand[q + 1], cand[q + 2], cand[q + 3]); N.needsUpdate = true; geo.userData.dkNormFix = cand.length / 4; } }   /* solo si son pocos (con el orden de caras invertido no se toca nada) */
+  /* cavidad: ¿los vecinos quedan por encima del plano tangente? (cóncavo = sombra de contacto; convexo y delgado = orejas y nariz, más subsuperficie) */
+  const cav = new Float32Array(k), cnt = new Float32Array(k), edge = (a, b) => { const dx = WP[b * 3] - WP[a * 3], dy = WP[b * 3 + 1] - WP[a * 3 + 1], dz = WP[b * 3 + 2] - WP[a * 3 + 2], l = Math.hypot(dx, dy, dz); if (!l) return; cav[a] += (dx * WN[a * 3] + dy * WN[a * 3 + 1] + dz * WN[a * 3 + 2]) / l; cnt[a]++; };
+  for (let t = 0; t + 2 < T.length; t += 3) { const a = w[T[t]], b = w[T[t + 1]], c = w[T[t + 2]]; edge(a, b); edge(b, a); edge(b, c); edge(c, b); edge(a, c); edge(c, a); }
+  for (let j = 0; j < k; j++) cav[j] = cnt[j] ? cav[j] / cnt[j] : 0;
+  let br = cav.slice(); const tmp = new Float32Array(k), tc = new Float32Array(k);   /* escala amplia (cuenca del ojo, debajo de la nariz) suavizando sobre los vecinos */
+  for (let it = 0; it < 5; it++) { tmp.set(br); tc.fill(1); for (let t = 0; t + 2 < T.length; t += 3) { const a = w[T[t]], b = w[T[t + 1]], c = w[T[t + 2]]; tmp[a] += br[b] + br[c]; tmp[b] += br[a] + br[c]; tmp[c] += br[a] + br[b]; tc[a] += 2; tc[b] += 2; tc[c] += 2; } for (let j = 0; j < k; j++) br[j] = tmp[j] / tc[j]; }
+  const mix = new Float32Array(k); for (let j = 0; j < k; j++) mix[j] = cav[j] * .45 + br[j] * 1.6; const usW = new Uint8Array(k); for (let t = 0; t < T.length; t++) usW[w[T[t]]] = 1; const abs = Array.from(mix, Math.abs).filter((x, j) => usW[j]).sort((a, b) => a - b), p95 = abs[Math.floor(abs.length * .95)] || 1;   /* solo vértices dibujados por esta malla */
+  /* cabeza y ojos por pesos de los huesos */
+  const { head, eye: eyeB } = dkrHeadW(mesh);
+  /* globos oculares: piezas pequeñas y separadas de la cabeza que vienen en pareja (mismo número de vértices), o vértices pegados al hueso del ojo */
+  const par = new Int32Array(k); for (let j = 0; j < k; j++) par[j] = j; const fd = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  for (let t = 0; t + 2 < T.length; t += 3) { const a = fd(w[T[t]]), b = fd(w[T[t + 1]]), c = fd(w[T[t + 2]]); par[b] = a; par[fd(c)] = a; }
+  const C = new Map(), vb = new THREE.Vector3(); for (let i = 0; i < n; i++) { const r = fd(w[i]); let c = C.get(r); if (!c) { c = { n: 0, h: 0, e: 0, x: 0, y: 0, z: 0, set: new Set(), bb: new THREE.Box3() }; C.set(r, c); } if (!c.set.has(w[i])) { c.set.add(w[i]); c.n++; c.x += P.getX(i); c.y += P.getY(i); c.z += P.getZ(i); c.bb.expandByPoint(vb.fromBufferAttribute(P, i)); } c.h += head[i]; c.e += eyeB[i]; c.v = (c.v || 0) + 1; }
+  const L = [...C.entries()].map(([r, c]) => { const sz = c.bb.getSize(new THREE.Vector3()); return { r, n: c.n, h: c.h / c.v, e: c.e / c.v, c: new THREE.Vector3(c.x / c.n, c.y / c.n, c.z / c.n), esf: Math.min(sz.x, sz.y, sz.z) / Math.max(1e-9, sz.x, sz.y, sz.z) }; }), big = L.reduce((a, c) => c.n > a ? c.n : a, 0), ojo = new Set();
+  const up = F ? F.up : new THREE.Vector3(0, 1, 0), alto = F ? F.alto : 1;
+  /* malla solo de ojos (p. ej. «Eyes»): todas sus piezas son globos; si no, piezas pegadas al hueso del ojo, o el mejor par de piezas redondas (esfericidad) a la misma altura y separadas a lo ancho */
+  const soloOjos = /(^|[^a-z])eyes?([^a-z]|$)/i.test(mesh.name || '') && !/lash|brow|pesta|ceja/i.test(mesh.name || ''), unico = L.filter(a => a.n === big).length === 1; let duo = null;
+  L.forEach(a => { if (a.n < 20) return; if (soloOjos) { ojo.add(a.r); return; } if ((a.n === big && unico) || a.n > k * .2) return; if (a.e > .5) { ojo.add(a.r); return; } if (a.h < .9 || a.esf < .28) return;
+    const b = L.find(o => o !== a && Math.abs(o.n - a.n) <= .45 * Math.max(o.n, a.n) && o.n >= 20 && o.h > .9 && o.esf >= .28 && (o.n !== big || !unico) && Math.abs(o.c.clone().sub(a.c).dot(up)) < alto * .06 && o.c.distanceTo(a.c) > alto * .05 && o.c.distanceTo(a.c) < alto * .35); const sc = b ? Math.min(a.n, b.n) * (1 - Math.abs(a.n - b.n) / Math.max(a.n, b.n)) : 0; if (b && (!duo || sc > duo[2]) && !(F && F.ojosAparte)) duo = [a, b, sc]; });
+  if (duo && !ojo.size) { ojo.add(duo[0].r); ojo.add(duo[1].r); }
+  /* cada ojo: centro, hacia dónde mira (normal media del globo) y su tamaño a lo ancho y a lo alto (puede ser solo el casquete frontal); sombra del párpado arriba y en los bordes */
+  const E = new Map(); L.forEach(a => { if (ojo.has(a.r)) E.set(a.r, { c: a.c, fw: new THREE.Vector3(), ex: 1e-9, ey: 1e-9 }); }); const hc = F ? F.hc : null, pv = new THREE.Vector3();
+  for (let i = 0; i < n; i++) { const e = E.get(fd(w[i])); if (!e) continue; const j = w[i]; e.fw.x += WN[j * 3]; e.fw.y += WN[j * 3 + 1]; e.fw.z += WN[j * 3 + 2]; }
+  E.forEach(e => { if (e.fw.lengthSq() < 1e-8 && hc) e.fw.copy(e.c).sub(hc); e.fw.addScaledVector(up, -e.fw.dot(up)).normalize(); e.lat = new THREE.Vector3().crossVectors(up, e.fw).normalize(); });
+  for (let i = 0; i < n; i++) { const e = E.get(fd(w[i])); if (!e) continue; pv.fromBufferAttribute(P, i).sub(e.c); e.ex = Math.max(e.ex, Math.abs(pv.dot(e.lat))); e.ey = Math.max(e.ey, Math.abs(pv.dot(up))); }
+  for (let i = 0; i < n; i++) { const j = w[i], e = E.get(fd(j)), o = i * 4; out[o] = Math.max(-1, Math.min(1, mix[j] / p95)); out[o + 3] = Math.min(1, head[i]); if (!e) continue;
+    pv.fromBufferAttribute(P, i).sub(e.c); const x = pv.dot(e.lat) / e.ex, y = pv.dot(up) / e.ey, R = 1.6, sn = e.lat.clone().multiplyScalar(x).addScaledVector(up, y).addScaledVector(e.fw, Math.sqrt(Math.max(.05, R * R - x * x - y * y))).normalize();
+    if (N && N.setXYZ) { N.setXYZ(i, sn.x, sn.y, sn.z); N.needsUpdate = true; }   /* normales de esfera (córnea): el brillo cae donde debe aunque el ojo sea un casquete plano */
+    out[o] = Math.max(-1, Math.min(1, x)); out[o + 1] = 1; out[o + 2] = Math.min(1, .8 * smoothstepJS(.1, .85, y) + .45 * smoothstepJS(.7, 1.05, Math.hypot(x, y))); out[o + 3] = Math.max(0, Math.min(1, y * .5 + .5)); }
+  /* banda de la ceja sobre cada ojo (canal z negativo en la piel): ahí el trazo pintado de la textura se refuerza (densidad) en lugar de suavizarse */
+  if (E.size === 2 && hc) { const EL = [...E.values()]; const D = EL[0].c.distanceTo(EL[1].c); EL.forEach(e => { e.sg = Math.sign(e.c.clone().sub(hc).dot(e.lat)) || 1; e.r = D / 4; });   /* medidas en cuartos de la distancia entre ojos (~1,7 cm): la ceja queda ~2,5 cm sobre el centro del ojo */
+    for (let i = 0; i < n; i++) { const o = i * 4; if (out[o + 1] > .5 || head[i] < .5) continue; let bw = 0;
+      for (const e of EL) { pv.fromBufferAttribute(P, i).sub(e.c); if (pv.dot(e.fw) < -e.r * .8) continue; const u = pv.dot(e.lat) / e.r * e.sg, y = pv.dot(up) / e.r;
+        const th = .46 - .18 * smoothstepJS(-1.2, 1.6, u), yc = 1.32 + .26 * (1 - Math.min(1, ((u - .2) / 1.5) ** 2));
+        bw = Math.max(bw, smoothstepJS(th, th * .35, Math.abs(y - yc)) * smoothstepJS(-1.3, -.85, u) * smoothstepJS(1.85, 1.35, u)); }
+      if (bw > 0) out[o + 2] = -Math.min(1, bw); } }
+  geo.userData.dkOjos = ojo.size; geo.userData.dkOjosC = [...E.values()].map(e => e.c.clone()); geo.userData.dkOjosInfo = L.filter(a => ojo.has(a.r) || (DKR.debug && a.n >= 20 && a.h > .5)).map(a => ({ n: a.n, e: +a.e.toFixed(2), esf: +a.esf.toFixed(2), c: a.c.toArray().map(x => +x.toFixed(3)) })); }
+function smoothstepJS(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+/* atributo aDkH = (dirección del mechón xyz, profundidad 0 raíz .. 1 puntas/capa externa) */
+function dkrHairAttr(mesh, F) { const geo = mesh.geometry; if (geo.attributes.aDkH) return; const P = geo.attributes.position, N = geo.attributes.normal, n = P.count, out = new Float32Array(n * 4); geo.setAttribute('aDkH', new THREE.BufferAttribute(out, 4)); if (!N) return;
+  geo.computeBoundingBox(); const bb = geo.boundingBox, ctr = bb.getCenter(new THREE.Vector3());
+  const up = F ? F.up : new THREE.Vector3(0, 1, 0), top = F ? F.top.clone().addScaledVector(F.up, F.alto * .08) : new THREE.Vector3(ctr.x, bb.max.y, ctr.z), hc = F ? F.hc.clone().lerp(F.top, .5) : ctr;
+  const r = new Float32Array(n), p = new THREE.Vector3(), nn = new THREE.Vector3(), t = new THREE.Vector3();
+  for (let i = 0; i < n; i++) { p.fromBufferAttribute(P, i); nn.fromBufferAttribute(N, i).normalize(); t.copy(p).sub(top); t.addScaledVector(nn, -t.dot(nn)); if (t.lengthSq() < 1e-12) t.copy(up).negate().addScaledVector(nn, nn.dot(up)); t.normalize(); out[i * 4] = t.x; out[i * 4 + 1] = t.y; out[i * 4 + 2] = t.z; r[i] = p.distanceTo(hc); }
+  const U = dkrUsados(geo), s = Array.from(r).filter((x, i) => U[i]).sort((a, b) => a - b), r5 = s[Math.floor(s.length * .05)] || 0, r95 = s[Math.floor(s.length * .95)] || 1; for (let i = 0; i < n; i++) out[i * 4 + 3] = Math.max(0, Math.min(1, (r[i] - r5) / Math.max(1e-6, r95 - r5)));
+  /* #228d azimut alrededor del eje vertical de la cabeza: a lo largo del mechón casi no cambia, a lo ancho sí (mechones con volumen) */
+  const b1 = new THREE.Vector3(1, 0, 0); if (Math.abs(b1.dot(up)) > .9) b1.set(0, 0, 1); b1.addScaledVector(up, -b1.dot(up)).normalize(); const b2 = new THREE.Vector3().crossVectors(up, b1), az = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { p.fromBufferAttribute(P, i).sub(hc); az[i * 2] = Math.atan2(p.dot(b1), p.dot(b2)); } geo.setAttribute('aDkS', new THREE.BufferAttribute(az, 2)); }
+/* #228f sombra de contacto del casco sobre el cabello (segundo canal de aDkS): el pelo que asoma bajo el ala queda oscuro junto al casco */
+function dkrCascoPelo(root, F, pelos) { if (!F || !F.mesh || !pelos.length) return 0; const cajas = []; root.updateMatrixWorld(true);
+  root.traverse(o => { if (o.isMesh && o.geometry && /helmet|casco|hardhat|hat/i.test((o.name || '') + ' ' + (o.parent && o.parent.name || '')) && !/sticker/i.test(o.name || '')) { o.geometry.computeBoundingBox(); cajas.push(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
+  if (!cajas.length) return 0; const caja = cajas.reduce((a, b) => a.union(b)), mw = F.mesh.matrixWorld, r = F.top.clone().applyMatrix4(mw).distanceTo(F.hc.clone().applyMatrix4(mw)) * .5, v = new THREE.Vector3(); let k = 0;
+  pelos.forEach(o => { const A = o.geometry.attributes.aDkS, P = o.geometry.attributes.position; if (!A || A.itemSize < 2 || o.geometry.userData.dkCasco) return; o.geometry.userData.dkCasco = 1;
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); const d = caja.distanceToPoint(v), c = 1 - smoothstepJS(0, r, d); if (c > .01) { A.setY(i, c); k++; } } A.needsUpdate = true; }); return k; }
+/* #228c subsuperficie por luz: difusa envolvente por canal (el rojo se adentra más allá de la línea de sombra, como la luz que viaja bajo la piel)
+   y transmisión en zonas delgadas (orejas, aletas de la nariz) cuando la luz llega por detrás. Se inserta en la función de luz directa de Three. */
+function DKR_SSS() { const L = 'reflectedLight.directDiffuse += ( 1.0 - clearcoatDHR ) * irradiance * BRDF_Diffuse_Lambert( material.diffuseColor );', C = THREE.ShaderChunk.lights_physical_pars_fragment;
+  if (!C || C.indexOf(L) < 0) return C || '';
+  return C.replace(L, L + `
+	if ( dkSSSk > 0.0 ) { float dkNLr = dot( geometry.normal, directLight.direction ); vec3 dkI = directLight.color;
+		#ifndef PHYSICALLY_CORRECT_LIGHTS
+			dkI *= PI;
+		#endif
+		vec3 dkW = vec3( .42, .17, .1 ), dkWr = clamp( ( vec3( dkNLr ) + dkW ) / ( 1.0 + dkW ), 0.0, 1.0 );
+		vec3 dkEx = max( dkWr * dkWr - vec3( max( dkNLr, 0.0 ) ), 0.0 );   // solo lo que falta junto a la línea de sombra: tono cálido, sin aclarar la cara de frente
+		vec3 dkTr = vec3( 1.0, .32, .16 ) * pow( clamp( -dkNLr, 0.0, 1.0 ), 1.5 ) * dkThinG * .55;   // oreja y nariz a contraluz
+		reflectedLight.directDiffuse += dkSSSk * dkI * BRDF_Diffuse_Lambert( material.diffuseColor ) * ( dkEx + dkTr ); }`); }
+/* #228d en la boca, lo que tira a lila o violeta (azul por encima del verde) toma el tono rosado del labio con su misma luminancia */
+const DKR_LILA = `vec3 dkDeLila(vec3 c, float z) { if (z <= 0.001) return c; float l = max(dot(c, vec3(.2126, .7152, .0722)), 1e-4);
+  float p = smoothstep(-.12, .06, (c.b - c.g) / l) * z; return mix(c, l * vec3(1.26, .91, .87), p); }   /* #228f rosa apagado, sin salmón */
+`;
+function dkrPatch(m, tipo) { if (!m || !m.isMeshStandardMaterial || m.userData.dkRostro) return; m.userData.dkRostro = tipo; const prev = m.onBeforeCompile, pk = m.customProgramCacheKey, defs = dkrDefs(DKR.r4);   /* #228g valores fijados al parchear */
+  const uParp = { get value() { return m.userData.cerrado ? 0 : 1; } };   /* #217 párpado cerrado: sin brillo húmedo */
+  m.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r); sh.uniforms.dkAbierto = uParp;
+    if (tipo === 'piel') {
+      sh.vertexShader = 'attribute vec4 aDk;\nvarying vec4 vDk;\nattribute vec4 aDk2;\nvarying vec4 vDk2;\nattribute vec4 aDk3;\nvarying vec4 vDk3;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDk = aDk; vDk2 = aDk2; vDk3 = aDk3;');
+      sh.fragmentShader = 'varying vec4 vDk;\nvarying vec4 vDk2;\nvarying vec4 vDk3;\nuniform float dkAbierto;\nfloat dkSSSk = 0.0;\nfloat dkThinG = 0.0;\n' + defs + DKR_LILA + sh.fragmentShader.replace('#include <lights_physical_fragment>', `
+        diffuseColor.rgb = dkDeLila(diffuseColor.rgb, vDk2.x);   // #228d labios: el parche lila del atlas toma el tono del labio
+        float dkMx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), dkMn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), dkSat = (dkMx - dkMn) / max(dkMx, 1e-4), dkRG = diffuseColor.r / max(diffuseColor.g, 1e-3);
+        float dkSkin = smoothstep(.22, .36, dkSat) * (1.0 - smoothstep(.86, .96, dkSat)) * smoothstep(1.25, 1.55, dkRG) * (1.0 - smoothstep(3.6, 4.8, dkRG)) * smoothstep(.015, .05, dkMx) * step(diffuseColor.b * .92, diffuseColor.g) * (1.0 - vDk.y);
+        float dkLip = dkSkin * vDk.w * smoothstep(2.3, 3.4, dkRG) * (1.0 - smoothstep(1.1, 1.6, diffuseColor.g / max(diffuseColor.b, 1e-3)));
+        float dkEye = vDk.y, dkBrow = clamp(-vDk.z, 0.0, 1.0) * (1.0 - dkEye), dkHairSh = clamp(vDk.z, 0.0, 1.0) * (1.0 - dkEye), dkThin = smoothstep(.2, .75, -vDk.x) * (1.0 - dkEye);
+        float dkRv = .56, dkDark = 0.0;
+        #ifdef USE_MAP
+          /* separación de frecuencias: el tono amplio (rubor de mejillas, labios) se queda; el moteado fino (pecas rojas, poros) pierde casi todo su color y la mitad de su contraste */
+          vec3 dkB = mapTexelToLinear(texture2D(map, vUv, 2.2)).rgb * diffuse; vec3 dkD = diffuseColor.rgb - dkB; float dkDl = dot(dkD, vec3(.2126, .7152, .0722));
+          { /* #228c manchas de banda media (rojeces de 4 a 16 texeles en atlas pequeños como el de Ricardo): pierden hasta 90 % de su rojo, con tope para no arrastrar el color de la ropa en las costuras del atlas */
+            vec3 dkB4 = mapTexelToLinear(texture2D(map, vUv, 4.2)).rgb * diffuse; float dkLb = max(dot(dkB, vec3(.2126, .7152, .0722)), 1e-3), dkL4 = max(dot(dkB4, vec3(.2126, .7152, .0722)), 1e-3);
+            vec3 dkMc = (dkB / dkLb - dkB4 / dkL4) * dkLb;   /* diferencia de cromaticidad (no de brillo): el pelo oscuro o la ropa vecinos en el atlas no cuentan como mancha */
+            dkB -= clamp(dkMc, vec3(-.08), vec3(.08)) * .9 * smoothstep(.02, .06, (dkMc.r - .5 * (dkMc.g + dkMc.b)) / dkLb) * dkSkin * (1.0 - dkLip) * (1.0 - dkBrow);
+            float dkMl = dkLb / dkL4 - 1.0; dkB *= 1.0 - dkMl / (1.0 + dkMl) * .5 * (1.0 - smoothstep(.1, .22, abs(dkMl))) * dkSkin * (1.0 - dkLip) * (1.0 - dkBrow) * (1.0 - vDk2.x); }   // #228d manchas claras y rojas tenues de banda media: la mitad de su contraste   // solo donde la mancha es más roja que su entorno (en costuras del atlas no tiñe de azul)
+          dkDark = smoothstep(.22, .45, -dkDl / max(dot(dkB, vec3(.2126, .7152, .0722)), .02)) * (1.0 - smoothstep(1.25, 1.6, (diffuseColor.r / max(diffuseColor.g, 1e-3)) / max(dkB.r / max(dkB.g, 1e-3), 1e-3)));   // #228c trazos oscuros (cejas, línea de pestañas, barba): conservan su color y no se enrojecen; una mancha roja no cuenta como trazo
+          float dkGt = smoothstep(.07, .2, abs(dkDl) / max(dot(dkB, vec3(.2126, .7152, .0722)), .02)); vec3 dkSep = dkB + mix(vec3(dkDl) * mix(.24, .5, dkGt), dkD * mix(.12, .3, dkGt), .2);   // #228d el moteado fino y tenue se calma; poros marcados y rasgos pintados se quedan
+          diffuseColor.rgb = mix(diffuseColor.rgb, max(dkSep, vec3(0.0)), dkSkin * (1.0 - dkBrow) * (1.0 - dkDark));
+          diffuseColor.rgb = max(diffuseColor.rgb + dkBrow * min(dkDl, 0.0) * 1.35, diffuseColor.rgb * .4);   // ceja: el trazo pintado gana densidad (solo lo que ya es más oscuro)
+          { float dkCt = -dkDl / max(dot(dkB, vec3(.2126, .7152, .0722)), .02); diffuseColor.rgb *= 1.0 - DK_CEJA_TENUE * dkBrow * smoothstep(.015, .09, dkCt) * (1.0 - smoothstep(.28, .5, dkCt)); }   // #228g ceja tenue (Ana, oficina): más densa y oscura; la ceja ya marcada (Ricardo) no cambia
+          dkRv = .53 + .06 * clamp(1.0 - dot(dkB, vec3(.333)) * 2.2, -1.0, 1.0);   // rugosidad 0,5 a 0,6 con variación suave
+          { /* #228d vello de la ceja: trazos inclinados a lo largo de la ceja (no una mancha plana), se desvanecen cuando son más finos que un píxel */
+            float dkBs = vDk2.w * 7.0 + vDk.z * .8, dkHs = fract(sin(floor(dkBs) * 91.7 + 3.1) * 4375.85), dkNear = 1.0 - smoothstep(.25, .7, fwidth(dkBs));
+            float dkStr = .5 + .5 * sin(dkBs * 6.2832 + dkHs * 2.0), dkInk = smoothstep(.05, .25, -dkDl / max(dot(dkB, vec3(.2126, .7152, .0722)), .02));   // solo donde hay vello pintado (más oscuro que la piel de alrededor)
+            diffuseColor.rgb *= mix(1.0, .5 + .62 * dkStr * (.5 + .5 * dkHs), dkBrow * dkNear * dkInk); }
+          diffuseColor.rgb = mix(diffuseColor.rgb, dkDeLila(mapTexelToLinear(texture2D(map, vUv, 3.6)).rgb * diffuse, 1.0), smoothstep(.1, .65, vDk2.x) * .85);   // #228f labio: el detalle fino del atlas (manchas del labio inferior) se funde en el tono amplio, degradado suave hacia la piel
+        #endif
+        float dkNar = min(vDk3.x, 1.0), dkPun = max(vDk3.x - 1.0, 0.0), dkMej = max(vDk3.y, 0.0), dkMen = max(-vDk3.y, 0.0), dkLid = vDk3.z, dkHum = max(vDk3.w, 0.0), dkPes = max(-vDk3.w, 0.0);   // #228f zonas del rostro
+        diffuseColor.rgb = dkDeLila(diffuseColor.rgb, vDk2.x); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.06, .95, .95), vDk2.x * dkSkin * .6 * DK_CAL_LABIO);   // #228g tinte del labio ×0,55 #228d labios con color, sin parche lila
+        dkThin = max(dkThin, vDk2.y * .9 * (1.0 - dkEye));   // #228d oreja: borde y lóbulo delgados, la luz los atraviesa
+        float dkScl = dkEye * smoothstep(.35, .6, dkMx) * (1.0 - smoothstep(.12, .32, dkSat)); diffuseColor.rgb *= mix(vec3(1.0), vec3(.8, .76, .71), dkScl);
+        { float dkRi = length(vec2(vDk.x, vDk.w * 2.0 - 1.0)); diffuseColor.rgb *= 1.0 - dkEye * (DK_LIMBO * smoothstep(.34, .5, dkRi) * (1.0 - smoothstep(.52, .66, dkRi)) + DK_LIMBO * .43 * (1.0 - smoothstep(.4, .52, dkRi))); }   // #228g anillo limbal oscuro e iris menos lavado: el ojo deja de verse vidrioso   // #228f ~0,75   // esclera gris cálido (~0,85), no blanco puro
+        normal = normalize(mix(normal, geometryNormal, .42 * dkSkin * (1.0 - dkBrow)));   // poros más suaves: la luz se difunde bajo la piel
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(1.04, .96, .97), dkLip * .6 * DK_CAL_LABIO);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(1.04, .985, .975), dkMej * dkSkin * .7) * mix(vec3(1.0), vec3(.95, .99, 1.03), dkMen * dkSkin);   // #228f mejillas tibias, mentón más frío (sin naranja uniforme)
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(1.05, .95, .95), dkLid * dkSkin * .5) * mix(vec3(1.0), vec3(1.05, .96, .95), dkNar * dkSkin * .5 * (1.0 - (1.0 - DK_CAL_PUNTA) * clamp(dkPun, 0.0, 1.0)));   // #228f párpados y nariz: sangre bajo piel delgada
+        diffuseColor.rgb *= 1.0 - .5 * dkPes * (1.0 - dkEye);   // #228f línea de pestañas superior más oscura: mirada con profundidad   // #228c labios: un poco más rosados (sangre bajo la mucosa), no grises
+        roughnessFactor = mix(roughnessFactor, dkRv - .05 * dkThin, dkSkin); roughnessFactor = mix(roughnessFactor, .34, dkLip * .75); roughnessFactor = mix(roughnessFactor, .65, dkBrow * .6); float dkCorV = 1.0 - smoothstep(.42, .62, length(vec2(vDk.x, vDk.w * 2.0 - 1.0))); roughnessFactor = mix(roughnessFactor, mix(.36, .08, dkCorV), dkEye);   // #228f esclera semimate, córnea húmeda
+        roughnessFactor = mix(roughnessFactor, .66, dkPun * dkSkin); roughnessFactor = mix(roughnessFactor, .34, dkHum * (1.0 - dkEye));   // #228f punta de la nariz sin parche brillante; borde del párpado inferior húmedo
+        roughnessFactor = mix(roughnessFactor, .2, vDk2.x * smoothstep(.0, .4, dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz))) * .85);   // #228d labio inferior húmedo (mira hacia arriba): brillo especular suave
+        dkSSSk = dkSkin * (1.0 - dkBrow) * (1.0 - dkDark) * smoothstep(.05, .16, dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))) * (1.0 - .5 * dkMen) * (1.0 - (1.0 - DK_CAL_PUNTA) * clamp(dkPun, 0.0, 1.0)) * (1.0 - (1.0 - DK_CAL_LABIO) * smoothstep(.0, .6, vDk2.x)); dkThinG = dkThin; dkSSSk *= 1.0 - DK_LEJOS_SSS * smoothstep(.0012, .0042, length(fwidth(vViewPosition)));   // #228g de lejos menos rojo uniforme; punta de la nariz y labios: calor de translucidez ×0,55 (orejas y aletas sin cambio), degradado suave a la mejilla   // #228c las cejas y lo oscuro no se enrojecen
+        #include <lights_physical_fragment>`).replace('#include <lights_physical_pars_fragment>', DKR_SSS()).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        { float dkFar = smoothstep(.0012, .0042, length(fwidth(vViewPosition)));   // #228d plano medio (pixel ≥ 2-4 mm): cuencas menos hundidas y ojos con brillo visible
+          float dkCv = clamp(vDk.x, 0.0, 1.0) * (1.0 - vDk.y) * (1.0 - DK_LEJOS_CAV * dkFar), dkTh = max(smoothstep(.2, .75, -vDk.x), vDk2.y * .9) * (1.0 - vDk.y);
+          float dkOcc = 1.0 - mix(.18, .5, dkSkin) * dkCv;   // sombras de contacto: cuencas, pliegue del párpado, bajo la nariz, surco nasolabial, comisuras, bajo la mandíbula
+          dkOcc *= 1.0 - .5 * vDk.y * vDk.z * (1.0 - .2 * dkFar);   // párpado superior sobre el ojo: el globo no se ve incrustado en blanco
+          dkOcc *= 1.0 - (.28 + .2 * dkFar) * vDk.y * smoothstep(.55, .85, vDk.w) - .22 * dkFar * vDk.y;   // #228f tercio superior del globo a la sombra del párpado; de lejos el ojo entero se integra al rostro
+          dkOcc *= 1.0 - .35 * dkNar * clamp(vDk.x, 0.0, 1.0) * (1.0 - vDk.y) - .25 * dkPes * (1.0 - vDk.y);   // #228f fosas nasales y línea de pestañas más oscuras
+          dkOcc *= 1.0 - .38 * clamp(vDk.z, 0.0, 1.0) * (1.0 - vDk.y);
+          dkOcc *= 1.0 - DK_LEJOS_OCL * dkFar * smoothstep(.05, .5, vDk.x) * (1.0 - vDk.y) * dkSkin;   // #228g a 5-10 m: cuencas, bajo la nariz y surcos con sombra de contacto amplia (el rostro no se aplana)   // el cabello hace sombra de contacto sobre sien y frente
+          vec3 dkO3 = pow(vec3(dkOcc), mix(vec3(1.0), vec3(.72, 1.06, 1.16), dkSkin));   // la sombra en piel es cálida (sangre), nunca gris o verdosa
+          dkO3 *= vec3(1.0) - vDk2.z * (1.0 - vDk.y) * (1.0 + DK_LEJOS_CONT * dkFar) * vec3(.3, .4, .42);   // #228g a 5-10 m el contacto bajo la nariz y en los surcos se refuerza (antes se apagaba)   // #228e contacto (bajo la nariz, surcos, párpado inferior, bajo la ceja): oscurece más el verde y el azul que el rojo, sombra cálida sin tinte gris verdoso
+          dkOcc *= 1.0 - .4 * vDk2.z * (1.0 - vDk.y) * (1.0 + DK_LEJOS_CONT * dkFar);
+          reflectedLight.indirectDiffuse *= dkO3; reflectedLight.directDiffuse *= mix(vec3(1.0), dkO3, .8); reflectedLight.indirectSpecular *= dkOcc * dkOcc; reflectedLight.directSpecular *= mix(1.0, dkOcc, .85);
+          float dkNV = clamp(dot(normal, geometry.viewDir), 0.0, 1.0), dkRim = pow(1.0 - dkNV, 3.0);
+          vec3 dkL = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+          reflectedLight.directDiffuse += dkSSSk * dkL * vec3(.34, .04, -.06) * (.6 * dkTh * (.45 + .55 * max(max(dkNar, vDk2.y), dkLid)) * (1.0 - .45 * dkMej) + .12 * dkRim + .22 * max(max(dkNar * (1.0 - .5 * clamp(dkPun, 0.0, 1.0)), dkLid * .8), vDk2.x * .33)) * (1.0 - .35 * dkFar);   // #228g de lejos el rostro no queda rojo uniforme   // #228f calor en orejas, aletas de la nariz, párpados y labios; mejillas sin rubor de irritación   // desplaza el tono hacia el rojo sin aclarar la cara   // subsuperficie: luz cálida que atraviesa orejas, aletas de la nariz y labios
+          reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(1.035, .985, .965), dkSkin * (1.0 - vDk.y) * (1.0 - .8 * dkMen));   // #228f el mentón no se tiñe de naranja
+          vec3 dkEar = mix(vec3(1.0), vec3(1.25, .85, .79), vDk2.y * dkSSSk); reflectedLight.directDiffuse *= dkEar; reflectedLight.indirectDiffuse *= mix(vec3(1.0), dkEar, .7);   // #228d oreja translúcida: borde y lóbulo rojo cálido   // en la sombra la piel conserva su calidez (sangre bajo la piel)
+          vec3 dkR = reflect(-geometry.viewDir, normal); float dkW = vDk.y * dkAbierto * (1.0 - vDk.z * .6 * (1.0 - .6 * dkFar)), dkYe = vDk.w * 2.0 - 1.0;
+          float dkCor = 1.0 - smoothstep(.42, .62, length(vec2(vDk.x, dkYe)));   // #228f córnea (iris): el único lugar con reflejo puntual
+          reflectedLight.directSpecular *= 1.0 - .75 * vDk.y * (1.0 - dkCor);   // #228f la esclera no brilla entera (sin ojos blanquecinos a distancia)
+          float dkPt = smoothstep(.986 - .04 * dkFar, .995 - .022 * dkFar, dot(dkR, normalize(vec3(-.17, .22, .96))));
+          dkPt = max(dkPt, DK_PUNTO * (1.0 - smoothstep(.04, .09 + .05 * dkFar, length(vec2(vDk.x - .14, dkYe - .16)))) * smoothstep(.45, .85, clamp(dot(normal, geometry.viewDir), 0.0, 1.0)));   // #228g punto de luz anclado a la córnea (arriba, del lado de la luz): húmedo aunque la mirada se desvíe
+          reflectedLight.directSpecular += dkW * dkCor * (dkPt * (1.6 + 2.2 * dkFar) + smoothstep(.993, .998, dot(dkR, normalize(vec3(.2, -.1, .97)))) * .3);   // brillo de córnea (punto de luz)
+          reflectedLight.directSpecular += vDk.y * dkAbierto * smoothstep(-1.0, -.86, dkYe) * (1.0 - smoothstep(-.8, -.64, dkYe)) * (1.0 - smoothstep(.55, .95, abs(vDk.x))) * .22;   // línea húmeda del párpado inferior
+          reflectedLight.indirectSpecular *= 1.0 - .8 * vDk.y;
+          reflectedLight.directSpecular += dkHum * (1.0 - vDk.y) * dkAbierto * .04 * smoothstep(.3, .7, dkNV) * (1.0 - .6 * dkFar);   // #228f franja húmeda fina en el borde del párpado inferior
+          reflectedLight.directSpecular *= 1.0 - .45 * dkPun * dkSkin; reflectedLight.indirectSpecular *= 1.0 - .45 * dkPun * dkSkin;   // #228f punta y columela de la nariz: reflejo pequeño, no parche claro   // #228e plano medio: el ojo entero lee húmedo y claro (el punto de luz es más chico que un píxel)
+          reflectedLight.indirectSpecular *= 1.0 - .5 * dkSSSk * (1.0 - dkLip) * (1.0 - vDk.y); }   // #228c la piel no refleja el entorno blanco como un velo gris (F0 ~0,028 de la piel, no 0,04)   // el reflejo del entorno no lava el iris`);
+    } else if (tipo === 'pelo') {
+      sh.vertexShader = 'attribute vec4 aDkH;\nvarying vec4 vDkH;\nattribute vec2 aDkS;\nvarying float vDkS;\nvarying float vDkC;\n' + sh.vertexShader.replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
+        vDkS = aDkS.x; vDkC = aDkS.y;
+        vec3 dkT = aDkH.xyz;
+        #ifdef USE_SKINNING
+          dkT = (skinMatrix * vec4(dkT, 0.0)).xyz;
+        #endif
+        vDkH = vec4(dot(dkT, dkT) > 1e-8 ? normalize(normalMatrix * dkT) : vec3(0.0, 1.0, 0.0), aDkH.w);`);
+      sh.fragmentShader = 'varying vec4 vDkH;\nvarying float vDkS;\nvarying float vDkC;\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', `float dkA0 = diffuseColor.a;
+        #ifdef ALPHATEST
+          { float dkThr = float(ALPHATEST);
+          #ifdef USE_MAP
+            float dkCov = texture2D(map, vUv, 3.0).a, dkPx = max(fwidth(vUv.x), fwidth(vUv.y)) * 1024.0;   // mechón ralo más fino que un píxel (lejos): se retira en vez de salir pixelado y gris
+            dkThr = mix(dkThr, .97, (1.0 - smoothstep(.12, .4, dkCov)) * smoothstep(1.2, 3.0, dkPx));
+          #endif
+            diffuseColor.a = clamp((dkA0 - dkThr) / max(fwidth(dkA0), 1e-4) + .5, 0.0, 1.0);   // alfa afilado: con alpha-to-coverage (MSAA) el borde del mechón sale suave, sin dientes de sierra
+            if (diffuseColor.a < .02) discard; }
+        #endif
+        diffuseColor.rgb *= mix(.45, 1.0, smoothstep(.2, .85, dkA0)) * mix(.55, 1.0, smoothstep(.0, .35, vDkH.w)) * (1.0 - .3 * vDkC);   // #228f orillas del mechón y raíz más oscuras: sin mechones grises con dientes de sierra`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        { vec3 dkT = vDkH.xyz - normal * dot(vDkH.xyz, normal); dkT = dot(dkT, dkT) > 1e-6 ? normalize(dkT) : vec3(0.0, 1.0, 0.0);
+          vec3 dkLd = normalize(vec3(-.35, .75, .55)), dkH = normalize(dkLd + geometry.viewDir);
+          float dk1 = dot(normalize(dkT + normal * .12), dkH), dk2 = dot(normalize(dkT - normal * .18), dkH);
+          float dkS1 = pow(sqrt(max(0.0, 1.0 - dk1 * dk1)), 110.0), dkS2 = pow(sqrt(max(0.0, 1.0 - dk2 * dk2)), 26.0);
+          float dkLi = clamp(dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3(.333)) / max(dot(diffuseColor.rgb, vec3(.333)), .04), 0.0, 2.5);
+          float dkOcc = mix(.34, 1.0, smoothstep(0.0, .85, vDkH.w));   // volumen: raíz y capas internas más oscuras
+          float dkAz = vDkS * 90.0, dkNr = 1.0 - smoothstep(.7, 1.8, fwidth(dkAz)), dkSt = mix(.5, .6 * (.5 + .5 * sin(dkAz)) + .4 * (.5 + .5 * sin(dkAz * 2.37 + 1.3)), dkNr);   // #228d mechones: claros y oscuros a lo ancho, finos solo de cerca
+          dkOcc *= mix(1.0, .72 + .56 * dkSt, .8); dkOcc *= 1.0 - .6 * vDkC;   // #228f sombra de contacto del casco sobre el pelo
+          reflectedLight.indirectDiffuse *= dkOcc; reflectedLight.directDiffuse *= mix(1.0, dkOcc, .7); reflectedLight.indirectSpecular *= dkOcc * .6;
+          reflectedLight.directSpecular = reflectedLight.directSpecular * .5 + (vec3(dkS1 * .26) + dkS2 * .42 * normalize(diffuseColor.rgb + 1e-3) * dkMxH(diffuseColor.rgb)) * dkLi * dkOcc * (.5 + dkSt); }`)
+        .replace('void main() {', 'float dkMxH(vec3 c) { return clamp(max(c.r, max(c.g, c.b)) * 2.2, .25, 1.0); }\nvoid main() {');
+    } };
+  m.customProgramCacheKey = () => (pk ? pk.call(m) : '') + '-dkr-' + tipo + (tipo === 'piel' ? defs.replace(/[^0-9.]/g, '') : ''); m.needsUpdate = true; }
+function dkrTipo(o) { const m = o.material, mn = m.name || '', on = o.name || '';
+  if (DKR.lash.test(mn + ' ' + on)) return 'lash'; if (DKR.hair.test(mn)) return 'pelo'; if (DKR.skin.test(mn)) return m.map && o.isSkinnedMesh ? 'piel' : null;   /* el nombre del material manda: «…_opacity» en el nombre de la malla no vuelve pelo a la cara */
+  if (DKR.hair.test(on)) return 'pelo'; return m.map && o.isSkinnedMesh && DKR.skin.test(on) ? 'piel' : null; }
+/* pestañas como capa translúcida (mezcla, sin recorte): sin puntos negros sueltos en la línea de pestañas a ninguna distancia */
+function dkrLash(o) { const m = o.material; if (!m || !m.isMeshStandardMaterial || !m.map || m.userData.dkLashOf) return; DKR.lashes = DKR.lashes || new WeakMap(); let c = DKR.lashes.get(m);
+  if (!c) { c = m.clone(); c.userData = { dkLashOf: 1, hum: 1 }; c.transparent = true; c.depthWrite = false; c.alphaTest = .03; c.opacity = .7; c.roughness = .75; c.metalness = 0; c.envMapIntensity = .2; c.side = THREE.DoubleSide; DKR.lashes.set(m, c); }
+  o.material = c; o.renderOrder = 2; o.castShadow = false; }
+/* sombra de contacto del cabello sobre la piel (canal z positivo): sien, frente y nuca junto al pelo se oscurecen; distancias en el mundo con rejilla */
+function dkrSombraPelo(F, pieles, pelos) { if (!F || !F.mesh || !pelos.length || pieles.every(o => o.geometry.userData.dkPelo)) return;   /* una vez por geometría compartida */ const mw = F.mesh.matrixWorld, rW = F.top.clone().applyMatrix4(mw).distanceTo(F.hc.clone().applyMatrix4(mw)) * .16;   /* contacto: ~1,5 cm junto al pelo, no toda la cara que enmarca la melena */ if (!(rW > 0)) return;
+  const G = new Map(), key = (x, y, z) => x + ',' + y + ',' + z, v = new THREE.Vector3();
+  /* pestañas y cejas que vienen en el mismo material que el pelo no proyectan esta sombra (si no, ojeras en la cuenca) */
+  const OJ = []; pieles.forEach(o => (o.geometry.userData.dkOjosC || []).forEach(c => OJ.push(c.clone().applyMatrix4(o.matrixWorld)))); const rOj = OJ.length >= 2 ? OJ[0].distanceTo(OJ[1]) * .8 : 0;
+  pelos.forEach(o => { const P = o.geometry.attributes.position, U = dkrUsados(o.geometry); for (let i = 0; i < P.count; i++) { if (!U[i]) continue; v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); if (rOj && OJ.some(c => c.distanceTo(v) < rOj)) continue; const k = key(Math.floor(v.x / rW), Math.floor(v.y / rW), Math.floor(v.z / rW)); let a = G.get(k); if (!a) G.set(k, a = []); a.push(v.x, v.y, v.z); } });
+  pieles.forEach(o => { const geo = o.geometry, A = geo.attributes.aDk, P = geo.attributes.position; if (!A || geo.userData.dkPelo) return; geo.userData.dkPelo = 1;
+    for (let i = 0; i < P.count; i++) { if (A.getY(i) > .5 || A.getW(i) < .4 || A.getZ(i) < 0) continue; v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); const cx = Math.floor(v.x / rW), cy = Math.floor(v.y / rW), cz = Math.floor(v.z / rW); let d2 = rW * rW;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const L = G.get(key(cx + a, cy + b, cz + c)); if (L) for (let j = 0; j < L.length; j += 3) { const dx = L[j] - v.x, dy = L[j + 1] - v.y, dz = L[j + 2] - v.z, q = dx * dx + dy * dy + dz * dz; if (q < d2) d2 = q; } }
+      const sh = 1 - smoothstepJS(rW * .12, rW, Math.sqrt(d2)); if (sh > .01) A.setZ(i, sh); }
+    A.needsUpdate = true; }); }
+/* #228d rasgos del rostro por proporciones (en distancias entre ojos D, desde el punto medio de los ojos): atributo aDk2 = (labios, oreja, sombra de contacto extra, posición a lo largo de la ceja).
+   Labios: elipse de la boca (ahí se corrige el tinte lila del atlas y el labio inferior queda húmedo). Oreja: borde y lóbulo con subsuperficie roja.
+   Contacto: bajo la nariz (no la columela), surcos nasolabiales, comisuras, línea del párpado inferior y bajo la ceja. Ceja: coordenada para dibujar vellos. */
+function dkrRasgos(F, pieles) { if (!F || !F.mesh) return; const OJ = [], v = new THREE.Vector3(); let hc = null;
+  pieles.forEach(o => (o.geometry.userData.dkOjosC || []).forEach(c => OJ.push(c.clone().applyMatrix4(o.matrixWorld))));
+  const mw = F.mesh.matrixWorld; hc = F.hc.clone().applyMatrix4(mw); const up = F.up.clone().transformDirection(mw).normalize();
+  pieles.forEach(o => { const geo = o.geometry; if (!geo.attributes.aDk3) geo.setAttribute('aDk3', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 4), 4)); if (geo.attributes.aDk2) return; geo.setAttribute('aDk2', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 4), 4)); });
+  if (OJ.length < 2) return; const A = OJ[0], B = OJ.reduce((m, c) => c.distanceTo(A) > m.distanceTo(A) ? c : m, OJ[1]);
+  const D = A.distanceTo(B); if (!(D > 0)) return; const M = A.clone().add(B).multiplyScalar(.5), lat = B.clone().sub(A); lat.addScaledVector(up, -lat.dot(up)).normalize();
+  const fw = new THREE.Vector3().crossVectors(lat, up).normalize(); if (fw.dot(M.clone().sub(hc)) < 0) fw.negate();
+  const S = smoothstepJS, seg = (x, y, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - ax - t * dx, y - ay - t * dy); };
+  pieles.forEach(o => { const geo = o.geometry, P = geo.attributes.position, A1 = geo.attributes.aDk, out = geo.attributes.aDk2, o3 = geo.attributes.aDk3; if (!A1 || geo.userData.dkRasgos) return; geo.userData.dkRasgos = 1;
+    for (let i = 0; i < P.count; i++) { if (A1.getY(i) > .5 || A1.getW(i) < .3) continue; v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).sub(M);
+      const u = v.dot(lat) / D, y = v.dot(up) / D, w = v.dot(fw) / D, au = Math.abs(u), del = S(-.45, -.15, w);   /* del: cara de frente (no la nuca ni el interior de la boca hacia atrás) */
+      const eL = (u / .44) ** 2 + ((y + 1.3) / .2) ** 2, lab = (1 - S(.55, 1.0, eL)) * del;
+      const ore = S(.92, 1.12, au) * S(-1.05, -.8, y) * (1 - S(.25, .45, y)) * (1 - S(-.45, -.2, w));
+      const ue = au - .5, cnt = Math.max(
+        .6 * (1 - S(.6, 1.0, (u / .3) ** 2 + ((y + 1.0) / .08) ** 2)) * S(-.1, .15, w),   /* bajo la nariz: el labio superior que la nariz tapa (la columela queda arriba y adelante) */
+        .3 * (1 - S(.03, .065, seg(au, y, .3, -.84, .48, -1.33))) * del,   /* surcos nasolabiales */
+        .22 * (1 - S(.025, .055, Math.hypot(au - .44, y + 1.3))) * del,   /* comisuras */
+        .5 * (1 - S(.025, .055, Math.abs(y + .125 + .1 * ue * ue))) * (1 - S(.16, .26, Math.abs(ue))) * S(-.3, 0, w),   /* línea húmeda del párpado inferior */
+        .22 * (1 - S(.03, .07, Math.abs(y - .22))) * (1 - S(.22, .36, Math.abs(ue))) * S(-.3, 0, w));   /* bajo la ceja */
+      out.setXYZW(i, lab, ore, cnt, ue / .25);   /* w: a lo largo de la ceja, hacia afuera, en cuartos de D */
+      /* #228f aDk3 = (nariz 0..1 + punta 0..1 sumada encima de 1, mejilla + / mentón −, párpados (subsuperficie), borde húmedo del párpado inferior + / línea de pestañas superior −) */
+      const nar = (1 - S(.55, 1.0, (u / .34) ** 2 + ((y + .62) / .42) ** 2)) * S(.02, .22, w), pun = nar * (1 - S(.06, .2, au)) * S(-1.05, -.72, y) * (1 - S(-.72, -.55, y)) * S(.2, .4, w);
+      const mej = (1 - S(.5, 1.0, ((au - .62) / .3) ** 2 + ((y + .78) / .32) ** 2)) * del * (1 - nar), men = (1 - S(.5, 1.0, (u / .55) ** 2 + ((y + 1.9) / .42) ** 2)) * S(-.85, -.45, w) * (1 - lab);
+      const lid = (1 - S(.6, 1.0, (ue / .3) ** 2 + ((y - .02) / .2) ** 2)) * S(-.3, 0, w);
+      const hum = (1 - S(.012, .032, Math.abs(y + .115 + .3 * ue * ue))) * (1 - S(.16, .24, Math.abs(ue))) * S(-.3, 0, w), pes = (1 - S(.014, .034, Math.abs(y - .1 + .7 * ue * ue))) * (1 - S(.17, .25, Math.abs(ue))) * S(-.3, 0, w);
+      const narC = nar * (DKR.r4.narCentro + (1 - DKR.r4.narCentro) * S(.12, .26, au));   /* #228g dorso, punta y columela con la mitad del calor (sin nariz quemada); las aletas lo conservan */
+      const narX = Math.min(1, narC) + (1 - Math.min(1, narC) + pun) * Math.min(1, pun * 8);   /* sigue la codificación nariz + punta (>1) sin salto en el borde de la punta */
+      if (o3) o3.setXYZW(i, narX, mej - men, lid, hum > pes ? hum : -pes); }
+    out.needsUpdate = true; if (o3) o3.needsUpdate = true; }); }
+/* #228d mechones sueltos sobre la cara (tarjetas de pelo que cruzan la frente o cuelgan junto a la boca): se quitan del índice solo los triángulos de pelo
+   que quedan delante del plano de los ojos dentro del óvalo de la cara (entre las sienes, de la mitad de la frente al mentón); el resto del peinado no cambia */
+/* cobertura del pelo en la textura (alfa promedio de una copia reducida): una tarjeta con un mechón suelto casi no tiene alfa; una tarjeta del peinado sí */
+function dkrAlfa(map) { const im = map && map.image; if (!im || !(im.width > 0)) return null; DKR.alfas = DKR.alfas || new WeakMap(); let f = DKR.alfas.get(im); if (f !== undefined) return f; f = null;
+  try { const N = 128, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'); x.drawImage(im, 0, 0, N, N); const d = x.getImageData(0, 0, N, N).data; let opaco = true; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) { opaco = false; break; }
+    if (!opaco) { const fy = map.flipY; f = (u, v) => { u -= Math.floor(u); v -= Math.floor(v); if (fy) v = 1 - v; return d[(Math.min(N - 1, Math.floor(v * N)) * N + Math.min(N - 1, Math.floor(u * N))) * 4 + 3] / 255; }; } } catch (e) { f = null; }
+  DKR.alfas.set(im, f); return f; }
+function dkrPeloCara(F, pieles, pelos) { if (!F || !F.mesh || !pelos.length) return 0; const OJ = []; pieles.forEach(o => (o.geometry.userData.dkOjosC || []).forEach(c => OJ.push(c.clone().applyMatrix4(o.matrixWorld)))); if (OJ.length < 2) return 0;
+  const mw = F.mesh.matrixWorld, hc = F.hc.clone().applyMatrix4(mw), up = F.up.clone().transformDirection(mw).normalize(), A = OJ[0], B = OJ.reduce((m, c) => c.distanceTo(A) > m.distanceTo(A) ? c : m, OJ[1]), D = A.distanceTo(B); if (!(D > 0)) return 0;
+  const M = A.clone().add(B).multiplyScalar(.5), lat = B.clone().sub(A); lat.addScaledVector(up, -lat.dot(up)).normalize(); const fw = new THREE.Vector3().crossVectors(lat, up).normalize(); if (fw.dot(M.clone().sub(hc)) < 0) fw.negate();
+  const v = new THREE.Vector3(), c = new THREE.Vector3(), EA = A.clone().sub(M), EB = B.clone().sub(M); let quit = 0;
+  pelos.forEach(o => { const geo = o.geometry, I = geo.index, UV = geo.attributes.uv; if (!I || !UV || geo.userData.dkCara !== undefined) return; const al = dkrAlfa(o.material.map); if (!al) return; const P = geo.attributes.position, src = I.array, keep = [];
+    const cob = t => { let s = 0; for (const [a, b] of [[1 / 3, 1 / 3], [.6, .2], [.2, .6], [.2, .2], [.45, .45], [.45, .1], [.1, .45]]) { const i0 = src[t], i1 = src[t + 1], i2 = src[t + 2], cc = 1 - a - b;
+      s += al(UV.getX(i0) * a + UV.getX(i1) * b + UV.getX(i2) * cc, UV.getY(i0) * a + UV.getY(i1) * b + UV.getY(i2) * cc); } return s / 7; };
+    for (let t = 0; t + 2 < src.length; t += 3) { c.set(0, 0, 0); for (let q = 0; q < 3; q++) c.add(v.fromBufferAttribute(P, src[t + q]).applyMatrix4(o.matrixWorld)); c.multiplyScalar(1 / 3).sub(M);
+      const u = c.dot(lat) / D, y = c.dot(up) / D, w = c.dot(fw) / D, au = Math.abs(u);
+      const dentro = au < 1.0 && y > -1.9 && y < -.55 && w < .05 && w > -.9;   /* tarjeta metida dentro de la mejilla que asoma junto a la comisura */
+      const suelto = !dentro && au < .5 && y > -1.75 && y < .82 && w > .05 && Math.min(c.distanceTo(EA), c.distanceTo(EB)) > D * .42 && cob(t) < .62;   /* mechón ralo delante de la frente, los ojos o la boca (pestañas y cejas, junto a los ojos, se quedan) */
+      if (dentro || suelto) { quit++; if (DKR.debug) (DKR.dbgCara = DKR.dbgCara || []).push([dentro ? 'D' : 'S', +u.toFixed(2), +y.toFixed(2), +w.toFixed(2)]); continue; } keep.push(src[t], src[t + 1], src[t + 2]); }
+    geo.userData.dkCara = src.length / 3 - keep.length / 3; if (keep.length < src.length && !DKR.soloMedir) geo.setIndex(keep); });
+  return quit; }
+function dkRostroAAA(root) { if (!root || typeof THREE === 'undefined') return 0; let n = 0;
+  try { root.updateMatrixWorld(true); let F = null, best = 0; const pieles = [], pelos = [];
+    let ojosAparte = false; root.traverse(o => { if (o.isMesh && /(^|[^a-z])eyes?([^a-z]|$)/i.test(o.name || '') && !/lash|brow/i.test(o.name || '')) ojosAparte = true; });
+    root.traverse(o => { if (o.isSkinnedMesh && o.material && !Array.isArray(o.material) && o.geometry && o.geometry.attributes.position && o.geometry.attributes.skinIndex && dkrTipo(o) === 'piel' && o.geometry.attributes.position.count > best) { const f = dkrFrame(o); if (f) { F = f; F.mesh = o; best = o.geometry.attributes.position.count; } } }); if (F) F.ojosAparte = ojosAparte;   /* con malla de ojos aparte no se buscan pares de piezas en el cuerpo */
+    root.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position || !o.material || Array.isArray(o.material)) return; const m = o.material;
+    if (!m.isMeshStandardMaterial || /helmet|casco|hardhat|vest|boots|pallet|clipboard|tablet/i.test(o.name || '')) return;
+    const tipo = dkrTipo(o); if (tipo === 'lash') { try { dkrLash(o); } catch (e) { } return; } if (!tipo) return;
+    if (m.userData.dkRostro && m.userData.dkRostro !== tipo) return;
+    try { if (tipo === 'piel') { dkrSkinAttr(o, F); pieles.push(o); } else { dkrHairAttr(o, F); if (!/brow|ceja/i.test((m.name || '') + ' ' + (o.name || ''))) pelos.push(o); if (m.alphaTest > 0) { m.alphaToCoverage = true; m.alphaTest = Math.min(m.alphaTest, .38); } } dkrPatch(m, tipo); n++; } catch (e) { console.warn('[SIM] rostro AAA:', e.message); } });
+    try { DKR.cara = (DKR.cara || 0) + dkrPeloCara(F, pieles, pelos); } catch (e) { console.warn('[SIM] rostro AAA:', e.message); }
+    try { dkrSombraPelo(F, pieles, pelos); } catch (e) { console.warn('[SIM] rostro AAA:', e.message); }
+    try { dkrRasgos(F, pieles); } catch (e) { console.warn('[SIM] rostro AAA:', e.message); }
+    try { DKR.casco = (DKR.casco || 0) + dkrCascoPelo(root, F, pelos); } catch (e) { console.warn('[SIM] rostro AAA:', e.message); }   /* #228f */   /* #228d labios, orejas, sombras de contacto y vello de la ceja */
+    /* las otras mallas que comparten el material (ropa de Mixamo en el mismo atlas) reciben el atributo en cero */
+    root.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.geometry) return; const t = o.material.userData.dkRostro; if (t === 'piel' && !o.geometry.attributes.aDk) o.geometry.setAttribute('aDk', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)); if (t === 'piel' && !o.geometry.attributes.aDk2) o.geometry.setAttribute('aDk2', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)); if (t === 'piel' && !o.geometry.attributes.aDk3) o.geometry.setAttribute('aDk3', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)); if (t === 'pelo' && !o.geometry.attributes.aDkH) o.geometry.setAttribute('aDkH', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)); if (t === 'pelo' && !o.geometry.attributes.aDkS) o.geometry.setAttribute('aDkS', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 2), 2)); });
+  } catch (e) { console.warn('[SIM] rostro AAA:', e.message); } DKR.n += n; return n; }
