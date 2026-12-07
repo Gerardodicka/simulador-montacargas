@@ -400,9 +400,9 @@ function dkrPatch(m, tipo) { if (!m || !m.isMeshStandardMaterial || m.userData.d
   m.onBeforeCompile = function (sh, r) { const M = this && this.isMaterial ? this : m; if (prev) prev.call(M, sh, r); sh.uniforms.dkAbierto = { get value() { return M.userData.cerrado ? 0 : 1; } };   /* #217 párpado cerrado: sin brillo húmedo (cada avatar con su propio material) */
     if (tipo === 'piel') {
       const U = dkExU(M); Object.assign(sh.uniforms, { dkExA: U.a, dkExB: U.b, dkExC: U.c, dkFrL: U.l, dkFrU: U.u, dkFrF: U.f, dkOj0: U.o0, dkOj1: U.o1, dkMir: U.m });   /* #229 expresiones: canales de este avatar */
-      sh.vertexShader = 'attribute vec4 aDk;\nvarying vec4 vDk;\nattribute vec4 aDk2;\nvarying vec4 vDk2;\nattribute vec4 aDk3;\nvarying vec4 vDk3;\n' + DKX_GLSL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDk = aDk; vDk2 = aDk2; vDk3 = aDk3;\n transformed += dkExDesp(); vDkX = dkExPliegue;')
+      sh.vertexShader = 'attribute vec4 aDk;\nvarying vec4 vDk;\nattribute vec4 aDk2;\nvarying vec4 vDk2;\nattribute vec4 aDk3;\nvarying vec4 vDk3;\n' + DKX_GLSL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDk = aDk; vDk2 = aDk2; vDk3 = aDk3; vDkP = aDkF;\n transformed += dkExDesp(); vDkX = dkExPliegue;')
         .replace('#include <morphnormal_vertex>', '#include <morphnormal_vertex>\n objectNormal = dkExNormal(objectNormal);');
-      sh.fragmentShader = 'varying vec4 vDk;\nvarying vec4 vDk2;\nvarying vec4 vDk3;\nvarying float vDkX;\nuniform float dkAbierto;\nfloat dkSSSk = 0.0;\nfloat dkThinG = 0.0;\n' + defs + DKR_LILA + sh.fragmentShader.replace('#include <lights_physical_fragment>', `
+      sh.fragmentShader = 'varying vec4 vDk;\nvarying vec4 vDk2;\nvarying vec4 vDk3;\nvarying float vDkX;\nuniform float dkAbierto;\n' + (tipo === 'piel' ? '#define DK_PIEL_LAB\nuniform vec4 dkMir;\nvarying vec4 vDkP;\n' : '') + '\nfloat dkSSSk = 0.0;\nfloat dkThinG = 0.0;\n' + defs + DKR_LILA + sh.fragmentShader.replace('#include <lights_physical_fragment>', `
         diffuseColor.rgb = dkDeLila(diffuseColor.rgb, vDk2.x);   // #228d labios: el parche lila del atlas toma el tono del labio
         float dkMx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), dkMn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), dkSat = (dkMx - dkMn) / max(dkMx, 1e-4), dkRG = diffuseColor.r / max(diffuseColor.g, 1e-3);
         float dkSkin = smoothstep(.22, .36, dkSat) * (1.0 - smoothstep(.86, .96, dkSat)) * smoothstep(1.25, 1.55, dkRG) * (1.0 - smoothstep(3.6, 4.8, dkRG)) * smoothstep(.015, .05, dkMx) * step(diffuseColor.b * .92, diffuseColor.g) * (1.0 - vDk.y);
@@ -436,6 +436,12 @@ function dkrPatch(m, tipo) { if (!m || !m.isMeshStandardMaterial || m.userData.d
         { float dkRi = length(vec2(vDk.x, vDk.w * 2.0 - 1.0)); diffuseColor.rgb *= 1.0 - dkEye * (DK_LIMBO * smoothstep(.34, .5, dkRi) * (1.0 - smoothstep(.52, .66, dkRi)) + DK_LIMBO * .43 * (1.0 - smoothstep(.4, .52, dkRi))); }   // #228g anillo limbal oscuro e iris menos lavado: el ojo deja de verse vidrioso   // #228f ~0,75   // esclera gris cálido (~0,85), no blanco puro
         normal = normalize(mix(normal, geometryNormal, .42 * dkSkin * (1.0 - dkBrow)));   // poros más suaves: la luz se difunde bajo la piel
         diffuseColor.rgb *= mix(vec3(1.0), vec3(1.04, .96, .97), dkLip * .6 * DK_CAL_LABIO);
+#ifdef DK_PIEL_LAB
+#define DK_LAB_W .4
+#define DK_LAB_Y -1.03
+#define DK_LAB_H .18
+        { vec2 dkLq = vec2(vDkP.x / DK_LAB_W, (vDkP.y - DK_LAB_Y) / DK_LAB_H); float dkLb2 = dkMir.w * step(.001, vDkP.w) * (1.0 - smoothstep(.75, 1.0, length(dkLq))) * smoothstep(-.4, -.1, vDkP.z) * dkSkin; diffuseColor.rgb *= mix(vec3(1.0), vec3(1.08, .62, .72), dkLb2); }   /* lápiz labial por perfil (dkMir.w): tono rosa frambuesa satinado que conserva el relieve del labio */
+#endif
         diffuseColor.rgb *= mix(vec3(1.0), vec3(1.04, .985, .975), dkMej * dkSkin * .7) * mix(vec3(1.0), vec3(.95, .99, 1.03), dkMen * dkSkin);   // #228f mejillas tibias, mentón más frío (sin naranja uniforme)
         diffuseColor.rgb *= mix(vec3(1.0), vec3(1.05, .95, .95), dkLid * dkSkin * .5) * mix(vec3(1.0), vec3(1.05, .96, .95), dkNar * dkSkin * .5 * (1.0 - (1.0 - DK_CAL_PUNTA) * clamp(dkPun, 0.0, 1.0)));   // #228f párpados y nariz: sangre bajo piel delgada
         diffuseColor.rgb *= 1.0 - .5 * dkPes * (1.0 - dkEye);   // #228f línea de pestañas superior más oscura: mirada con profundidad   // #228c labios: un poco más rosados (sangre bajo la mucosa), no grises
@@ -680,6 +686,7 @@ uniform vec4 dkOj0;
 uniform vec4 dkOj1;
 uniform vec4 dkMir;
 varying float vDkX;
+varying vec4 vDkP;
 float dkExPliegue = 0.0;
 bool dkExHecho = false;
 vec3 dkExD0 = vec3(0.0);
@@ -727,13 +734,16 @@ float dkExLejos() { return 1.0 + .7 * smoothstep(1.1, 4.5, length((modelViewMatr
 mat3 dkOjoM() { float cy = cos(dkMir.x), sy = sin(dkMir.x), cp = cos(dkMir.y), sp = sin(dkMir.y); mat3 B = mat3(dkFrL.xyz, dkFrU.xyz, dkFrF.xyz);
   mat3 Bt = mat3(B[0].x, B[1].x, B[2].x, B[0].y, B[1].y, B[2].y, B[0].z, B[1].z, B[2].z);
   return B * mat3(cy, 0.0, -sy, 0.0, 1.0, 0.0, sy, 0.0, cy) * mat3(1.0, 0.0, 0.0, 0.0, cp, sp, 0.0, -sp, cp) * Bt; }
-bool dkEsOjo() { return aDk.y > .5 && dkOj0.w > 0.0 && abs(dkMir.x) + abs(dkMir.y) > 1e-4; }
-vec3 dkOjoPos(vec3 q) { if (!dkEsOjo()) return q; vec3 c = distance(q, dkOj0.xyz) < distance(q, dkOj1.xyz) ? dkOj0.xyz : dkOj1.xyz; return c + dkOjoM() * (q - c); }
+bool dkEsOjo() { return aDk.y > .5 && dkOj0.w > 0.0 && abs(dkMir.x) + abs(dkMir.y) + abs(dkMir.z) > 1e-4; }
+/* ojos más grandes por perfil (dkMir.z): el globo y su párpado crecen juntos desde el centro del ojo; se apaga hacia la ceja y la mejilla */
+vec3 dkXojoG(vec3 p) { vec3 d = vec3(0.0); if (dkMir.z == 0.0) return d; for (int i = 0; i < 2; i++) { vec2 v = p.xy - vec2(i == 0 ? .5 : -.5, 0.0); d.xy += v * (1.0 - smoothstep(.3, .55, length(v))); } return d * dkMir.z * smoothstep(-.5, -.15, p.z); }
+vec3 dkOjoPos(vec3 q) { if (!dkEsOjo()) return q; vec3 c = distance(q, dkOj0.xyz) < distance(q, dkOj1.xyz) ? dkOj0.xyz : dkOj1.xyz; vec3 r = q - c; r += (dkFrL.xyz * dot(r, dkFrL.xyz) + dkFrU.xyz * dot(r, dkFrU.xyz)) * dkMir.z; return c + dkOjoM() * r; }   /* crece a lo ancho y a lo alto, no hacia el frente (no atraviesa el párpado) */
 vec3 dkExNormal(vec3 n) {
   dkExHecho = true; if (dkEsOjo()) return dkOjoM() * n;
+  if (aDkF.w > 0.0) dkExD0 = dkXojoG(aDkF.xyz) * aDkF.w;
   if (aDkF.w <= 0.0 || dot(abs(dkExA) + abs(dkExB) + abs(dkExC), vec4(1.0)) < 1e-4) return n;
   vec3 L = dkFrL.xyz, Up = dkFrU.xyz, F = dkFrF.xyz, p = aDkF.xyz; float c0, c1, k = aDkF.w * dkExLejos();
-  dkExD0 = dkXcampo(p, c0) * k; dkExPliegue = c0 * aDkF.w;
+  dkExD0 += dkXcampo(p, c0) * k; dkExPliegue = c0 * aDkF.w;
   vec3 nf = vec3(dot(n, L), dot(n, Up), dot(n, F)); float e = .015, s0 = dot(dkExD0, nf);
   vec3 g = (vec3(dot(dkXcampo(p + vec3(e, 0.0, 0.0), c1), nf), dot(dkXcampo(p + vec3(0.0, e, 0.0), c1), nf), dot(dkXcampo(p + vec3(0.0, 0.0, e), c1), nf)) * k - s0) / e;
   vec3 nf2 = nf - g; if (dot(nf2, nf2) < 1e-8) return n; nf2 = normalize(nf2) * length(nf);
@@ -757,8 +767,8 @@ const DKX_PERFIL = {
   ricardo: { base: { smR: .72, smL: -.14, bL: .1, bR: -.3, inn: -.5, pin: .06, pre: .04, parR: .55, parL: .1 }, amp: 1, dom: 'R', asim: .3, cada: [3, 6.5], habla: .9, esc: { pin: .05, smR: .1, bL: .08 },
     lim: { inn: [-1, -.3], smL: [-1, .3], smR: [.45, .85], parR: [.3, 1] }, cab: { x: -.08, z: .05, habla: -.04 }, mir: { y: .07 }, lado: { b: -.06, s: .05 },
     micro: [[{ smR: .3, bR: .2, parR: .15 }, 1.3], [{ bL: .3, bR: .35 }, .55], [{ pre: .35, des: -.25, smR: .15 }, 1.0]] },
-  ana: { base: { inn: .66, pre: .72, smL: .16, smR: .02, fro: .1, parL: .58, parR: .64, bL: .06 }, amp: .7, dom: 'L', asim: .7, cada: [3.5, 7], habla: .45, esc: { inn: .15, smL: .08, smR: .04 },
-    lim: { smL: [-1, .6], smR: [-1, .45], inn: [-1, .8] }, cab: { x: .2, y: -.16, z: -.08, habla: .08, inicio: .12 }, mir: { x: -.08, y: .36, sube: [6.5, 1.1], sigue: .25 }, lado: { b: .05, s: .04 },
+  ana: { base: { inn: .08, pre: 0, smL: .18, smR: .1, fro: -.08, parL: .3, parR: .32, bL: .05, bR: .03 }, lab: .55, amp: .7, dom: 'L', asim: .7, cada: [3.5, 7], habla: .45, esc: { inn: .15, smL: .08, smR: .04 },
+    lim: { smL: [-1, .6], smR: [-1, .45], inn: [-1, .8] }, cab: { x: .05, y: -.08, z: -.08, habla: .03, inicio: .06 }, mir: { x: -.05, y: .1, sube: [6.5, 1.1], sigue: .5 }, lado: { b: .05, s: .04 },
     micro: [[{ smL: .3, smR: .18, inn: .15, pre: -.25 }, 1.5], [{ pre: .35, inn: .2 }, .9], [{ inn: .3, bL: .1, bR: .1 }, .8]] },
   tono: { base: { smL: .4, smR: .46, squ: .25, bL: .15, bR: .2 }, amp: 1.2, dom: 'R', asim: .9, cada: [2.5, 5], habla: 1.3, esc: { smL: .12, smR: .14 }, cab: { z: .06 }, lado: { b: .05, s: .05 },
     micro: [[{ smL: .6, smR: .65, squ: .45 }, 1.3], [{ bL: .5, bR: .55 }, .5], [{ smR: .4, bR: .4, des: .2 }, .9]] },
@@ -836,7 +846,7 @@ function dkExpr(av, t, dt, ctx) { if (!av || !av.obj) return null; ctx = ctx || 
 function dkExAplicar(av) { const X = av.dkx; if (!X) return 0; if (!X.mallas || X.obj0 !== av.obj) { X.obj0 = av.obj; X.mallas = []; av.obj.traverse(o => { if (o.isMesh && o.material && o.material.dkExDe && o.geometry && o.geometry.userData.dkExFr) X.mallas.push(o); }); }
   const c = X.ch; X.mallas.forEach(o => { const U = dkExU(o.material), F = o.geometry.userData.dkExFr; U.a.value.set(c.smL, c.smR, c.bL, c.bR); U.b.value.set(c.inn, c.pin, c.fro, c.squ); U.c.value.set(c.pre, c.des, c.parL, c.parR);
     U.l.value.set(F[0].x, F[0].y, F[0].z, F[3]); U.u.value.set(F[1].x, F[1].y, F[1].z, 0); U.f.value.set(F[2].x, F[2].y, F[2].z, 0);
-    const O = o.geometry.userData.dkExOjos; if (O) { U.o0.value.set(O[0].x, O[0].y, O[0].z, 1); U.o1.value.set(O[1].x, O[1].y, O[1].z, 1); U.m.value.set(X.mir ? X.mir.x : 0, X.mir ? X.mir.y : 0, 0, 0); } });
+    const O = o.geometry.userData.dkExOjos; if (O) { U.o0.value.set(O[0].x, O[0].y, O[0].z, 1); U.o1.value.set(O[1].x, O[1].y, O[1].z, 1); U.m.value.set(X.mir ? X.mir.x : 0, X.mir ? X.mir.y : 0, X.P.ojo || 0, X.P.lab || 0); } });
   /* r3 modelos con huesos en la cara (oficina): comisuras, mejillas y cejas también se mueven con sus huesos (la piel pesada a esos huesos sigue la sonrisa sin deformarse);
      posición = reposo + desvío (no se acumula). Eje x local del hueso = arriba (como en #210). */
   if (X.hb === undefined) { X.hb = null; const B = {}; let le = null, re = null; av.obj.traverse(o => { if (!o.isBone) return; if (/LEye$/.test(o.name)) le = o; if (/REye$/.test(o.name)) re = o;
