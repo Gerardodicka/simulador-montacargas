@@ -440,7 +440,7 @@ function dkrPatch(m, tipo) { if (!m || !m.isMeshStandardMaterial || m.userData.d
 #define DK_LAB_W .4
 #define DK_LAB_Y -1.03
 #define DK_LAB_H .18
-        { vec2 dkLq = vec2(vDkP.x / DK_LAB_W, (vDkP.y - DK_LAB_Y) / DK_LAB_H); float dkLb2 = dkMir.w * step(.001, vDkP.w) * (1.0 - smoothstep(.75, 1.0, length(dkLq))) * smoothstep(-.4, -.1, vDkP.z) * dkSkin; diffuseColor.rgb *= mix(vec3(1.0), vec3(1.12, .45, .62), dkLb2); }   /* lápiz labial por perfil (dkMir.w): tono rosa frambuesa satinado que conserva el relieve del labio */
+        { vec2 dkLq = vec2(vDkP.x / DK_LAB_W, (vDkP.y - DK_LAB_Y) / DK_LAB_H); float dkLb2 = dkMir.w * step(.001, vDkP.w) * (1.0 - smoothstep(.75, 1.0, length(dkLq))) * smoothstep(-.4, -.1, vDkP.z) * dkSkin; diffuseColor.rgb *= mix(vec3(1.0), vec3(1.08, .62, .72), dkLb2); }   /* lápiz labial por perfil (dkMir.w): tono rosa frambuesa satinado que conserva el relieve del labio */
 #endif
         diffuseColor.rgb *= mix(vec3(1.0), vec3(1.04, .985, .975), dkMej * dkSkin * .7) * mix(vec3(1.0), vec3(.95, .99, 1.03), dkMen * dkSkin);   // #228f mejillas tibias, mentón más frío (sin naranja uniforme)
         diffuseColor.rgb *= mix(vec3(1.0), vec3(1.05, .95, .95), dkLid * dkSkin * .5) * mix(vec3(1.0), vec3(1.05, .96, .95), dkNar * dkSkin * .5 * (1.0 - (1.0 - DK_CAL_PUNTA) * clamp(dkPun, 0.0, 1.0)));   // #228f párpados y nariz: sangre bajo piel delgada
@@ -767,7 +767,7 @@ const DKX_PERFIL = {
   ricardo: { base: { smR: .72, smL: -.14, bL: .1, bR: -.3, inn: -.5, pin: .06, pre: .04, parR: .55, parL: .1 }, amp: 1, dom: 'R', asim: .3, cada: [3, 6.5], habla: .9, esc: { pin: .05, smR: .1, bL: .08 },
     lim: { inn: [-1, -.3], smL: [-1, .3], smR: [.45, .85], parR: [.3, 1] }, cab: { x: -.08, z: .05, habla: -.04 }, mir: { y: .07 }, lado: { b: -.06, s: .05 },
     micro: [[{ smR: .3, bR: .2, parR: .15 }, 1.3], [{ bL: .3, bR: .35 }, .55], [{ pre: .35, des: -.25, smR: .15 }, 1.0]] },
-  ana: { base: { inn: .1, pre: .12, smL: .3, smR: .2, fro: -.15, parL: -.35, parR: -.32, bL: .1, bR: .06 }, ojo: 0, lab: .9, amp: .7, dom: 'L', asim: .7, cada: [3.5, 7], habla: .45, esc: { inn: .15, smL: .08, smR: .04 },
+  ana: { base: { inn: .08, pre: 0, smL: .18, smR: .1, fro: -.08, parL: .3, parR: .32, bL: .05, bR: .03 }, lab: .55, amp: .7, dom: 'L', asim: .7, cada: [3.5, 7], habla: .45, esc: { inn: .15, smL: .08, smR: .04 },
     lim: { smL: [-1, .6], smR: [-1, .45], inn: [-1, .8] }, cab: { x: .05, y: -.08, z: -.08, habla: .03, inicio: .06 }, mir: { x: -.05, y: .1, sube: [6.5, 1.1], sigue: .5 }, lado: { b: .05, s: .04 },
     micro: [[{ smL: .3, smR: .18, inn: .15, pre: -.25 }, 1.5], [{ pre: .35, inn: .2 }, .9], [{ inn: .3, bL: .1, bR: .1 }, .8]] },
   tono: { base: { smL: .4, smR: .46, squ: .25, bL: .15, bR: .2 }, amp: 1.2, dom: 'R', asim: .9, cada: [2.5, 5], habla: 1.3, esc: { smL: .12, smR: .14 }, cab: { z: .06 }, lado: { b: .05, s: .05 },
