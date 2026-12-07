@@ -1617,7 +1617,7 @@
             if (SCENARIO === 'agave1') { buildAgaveWorld(); buildTrailer(); } else {
             // Lámparas colgantes (high-bay)
             for (let z = -35; z <= 35; z += 17.5) for (let x = -20; x <= 20; x += 20) {
-                if ((z + 35) % 35 !== 0 || x === 0) { /* lámpara decorativa sin luz */ } else { const pl = new THREE.PointLight(0xfff4d6, 0.7, 80); pl.position.set(x, WAREHOUSE.h - 1, z); scene.add(pl); }
+                if (z !== 0 || x === 0) { /* lámpara decorativa sin luz: solo las dos centrales dan luz (menos luces puntuales por pixel) */ } else { const pl = new THREE.PointLight(0xfff4d6, 1.6, 90); pl.position.set(x, WAREHOUSE.h - 1, z); scene.add(pl); }
                 const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 0.4, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff1c0, emissiveIntensity: 1.2, metalness: 0.6, roughness: 0.35 }));
                 lamp.position.set(x, WAREHOUSE.h - 0.4, z); scene.add(lamp);
             }
