@@ -1624,10 +1624,12 @@
 
             buildFloor();
             buildWalls();
-            try { buildWarehouseProps(); } catch (e) { console.warn('[SIM] detalles de nave:', e.message); }
-            buildSafetySigns();
-            buildRacks();
-            buildDock();
+            /* rendimiento: los elementos fijos de la nave (detalles, señales, racks, muelle) se fusionan por material en una sola malla por bloque */
+            const fusionarNuevos = fn => { const antes = new Set(scene.children); fn(); const nuevos = scene.children.filter(c => !antes.has(c) && !c.name && !c.isLight && !c.isCamera); if (!nuevos.length) return; const g = new THREE.Group(); nuevos.forEach(c => { scene.remove(c); g.add(c); }); try { mergeStaticMeshes(g); } catch (e) { console.warn('[SIM] fusión:', e.message); } scene.add(g); };
+            try { fusionarNuevos(() => buildWarehouseProps()); } catch (e) { console.warn('[SIM] detalles de nave:', e.message); }
+            fusionarNuevos(() => buildSafetySigns());
+            fusionarNuevos(() => buildRacks());
+            fusionarNuevos(() => buildDock());
             }
             createForklift();
             if (NOCHE.on) setTimeout(() => { try { setNocturno(true); } catch (e) { } }, 1500);   /* #195 recuerda el turno nocturno */
