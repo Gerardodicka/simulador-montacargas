@@ -871,7 +871,7 @@ function dkExpr(av, t, dt, ctx) { if (!av || !av.obj) return null; ctx = ctx || 
   /* desvío fijo por lado: ninguna cara es un espejo perfecto */
   if (P.lado) { T.bL += P.lado.b || 0; T.bR -= P.lado.b || 0; T.smL += P.lado.s || 0; T.smR -= P.lado.s || 0; }
   /* ánimo de la escena encima de la firma del personaje (r2: la firma se conserva entera; el ánimo se suma con 60 % y los límites del perfil lo acotan) */
-  const an = ctx.animo && DKX_ANIMO.find(([re]) => re.test(String(ctx.animo))); if (an) { const d0 = Object.assign({}, T); dkExSumar(T, an[1], P.amp * .6, P); dkExAsim(T, P, d0); }
+  const an = ctx.animo && DKX_ANIMO.find(([re]) => re.test(String(ctx.animo))); if (an) { const d0 = Object.assign({}, T); const G = (window.DK_SIN_CENO && /miedo|nervios|tens|preocup/i.test(String(ctx.animo))) ? { inn: .2, pre: .1 } : an[1]; dkExSumar(T, G, P.amp * .6, P); dkExAsim(T, P, d0); }
   /* reacción a lo que se le dice (#221) */
   if (ctx.reaccion && DKX_REAC[ctx.reaccion]) { const d0 = Object.assign({}, T), k = ctx.reaccionK === undefined ? 1 : ctx.reaccionK; dkExSumar(T, DKX_REAC[ctx.reaccion], P.amp * k, P); dkExAsim(T, P, d0); }
   /* microexpresión propia cada pocos segundos: entra rápido, se sostiene y se va despacio */
