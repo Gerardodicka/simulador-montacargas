@@ -169,6 +169,7 @@ input,select{width:100%;padding:12px;border:2px solid #dfe3f0;border-radius:10px
 <script src="comun/three-libs.js?v=13.6"></script>
 <script src="comun/almacen-comun.js?v=15.1"></script>
 <script src="comun/montacargas-raymond.js?v=1"></script>
+<script>window.DK_SIN_CENO = true;   /* sin ceño fruncido ni comisuras caídas (misma regla que la plaza de Construyendo Líderes) */</script>
 <script src="comun/avatares.js?v=17.5"></script>
 <script src="comun/oficina-dojo.js?v=17.7"></script>
 <script src="comun/escenarios-dojo.js?v=20.2"></script>
@@ -375,7 +376,7 @@ function faceAnim(a, t, dt) { const r = a.av && a.av.obj; if (!r) return;
 /* #210 Rostro expresivo: el gesto sigue el estado de ánimo de la escena (P[k].mood). Modelos de oficina: cejas, comisuras y mejillas;
    todos: inclinación y asentimiento de cabeza al hablar. Se aplica como diferencia sobre la pose de cada cuadro (no se acumula). */
 const EXPR = [[/humill|defensiv|molest|enoj|traicion|castig|frustr/i, { brow: -0.02, mouth: -0.015, cheek: 0, head: -0.09, tilt: 0.07 }],
-  [/miedo|nervios|tens|preocup|callad|incómod|incomod/i, { brow: 0.08, mouth: -0.015, cheek: 0, head: 0.15, tilt: -0.08 }],
+  [/miedo|nervios|tens|preocup|callad|incómod|incomod/i, { brow: 0.02, mouth: 0, cheek: 0, head: 0.05, tilt: -0.02 }],
   [/satisf|confiad|convenc|ganó|comprometid|orgull|seguro|interes/i, { brow: 0.03, mouth: 0.05, cheek: 0.03, head: -0.04, tilt: 0.06 }],
   [/reflexiv|escuch|tranquil|calm/i, { brow: 0.015, mouth: 0.012, cheek: 0.01, head: 0.06, tilt: 0.1 }]];
 function exprDeBase(a) { const k = Object.keys(AV).find(x => AV[x] === a); const m = (k && P[k] && P[k].mood) || ''; const e = EXPR.find(([re]) => re.test(m)); return e ? e[1] : { brow: 0, mouth: 0, cheek: 0, head: 0, tilt: 0 }; }
