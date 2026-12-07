@@ -169,7 +169,7 @@ input,select{width:100%;padding:12px;border:2px solid #dfe3f0;border-radius:10px
 <script src="comun/three-libs.js?v=13.6"></script>
 <script src="comun/almacen-comun.js?v=15.1"></script>
 <script src="comun/montacargas-raymond.js?v=1"></script>
-<script src="comun/avatares.js?v=17.4"></script>
+<script src="comun/avatares.js?v=17.5"></script>
 <script src="comun/oficina-dojo.js?v=17.7"></script>
 <script src="comun/escenarios-dojo.js?v=20.2"></script>
 <script src="comun/psicometria.js?v=18.5"></script>
@@ -365,10 +365,11 @@ function faceAnim(a, t, dt) { const r = a.av && a.av.obj; if (!r) return;
   if (!a.face || a.faceR !== r) { a.faceR = r;   /* #229 r3 al cambiar de modelo (p. ej. el de oficina) se vuelven a buscar sus huesos: antes quedaban los del modelo anterior y no parpadeaba */ const F = {}; r.traverse(o => { if (!o.isBone) return; const m = o.name.match(/(L|R)(EyeBlinkTop|EyeBlinkBottom|Eye)$/); if (m && !F[m[1] + m[2]]) F[m[1] + m[2]] = o; }); a.face = F;
     ['L', 'R'].forEach(sd => { const tp = F[sd + 'EyeBlinkTop'], bt = F[sd + 'EyeBlinkBottom'], e = F[sd + 'Eye']; if (tp) { tp.userData.p0 = tp.position.clone(); tp.userData.d = bt ? tp.position.distanceTo(bt.position) : 0; } if (e) e.userData.q0 = e.quaternion.clone(); });
     a.nb = t + 1.5 + Math.random() * 3; a.sac = { t: 0, x: 0, y: 0, tx: 0, ty: 0 }; }
-  const F = a.face; if (t > a.nb) { a.bk = t; window.DK_BLINK = (window.DK_BLINK || 0) + 1; a.nb = t + 2 + Math.random() * 4 + (a.talkT > 0 ? -.8 : 0); }
-  const u = a.bk ? (t - a.bk) / .16 : 9, k = u < .5 ? u * 2 : u < 1 ? (1 - u) * 2 : 0;
+  /* #230 ritmo, duración y sacadas del perfil (Karla parpadea más; Ricardo y Diego sostienen la mirada) */ const MP = typeof dkMiraPerfil === 'function' ? dkMiraPerfil(a.av) : null;
+  const F = a.face; if (t > a.nb) { a.bk = t; window.DK_BLINK = (window.DK_BLINK || 0) + 1; if (MP) { const [c, d] = dkParpSig(a.av, a.talkT > 0); a.nb = t + c; a.bkD = d; } else a.nb = t + 2 + Math.random() * 4 + (a.talkT > 0 ? -.8 : 0); }
+  const u = a.bk ? (t - a.bk) / (a.bkD || .16) : 9, k = u < .5 ? u * 2 : u < 1 ? (1 - u) * 2 : 0;
   ['L', 'R'].forEach(sd => { const tp = F[sd + 'EyeBlinkTop']; if (tp && tp.userData.p0 && tp.userData.d) { tp.position.copy(tp.userData.p0); tp.position.x -= k * tp.userData.d * .42; } });
-  const S = a.sac; if (t > S.t) { S.t = t + .6 + Math.random() * 2.2; S.tx = (Math.random() - .5) * .12; S.ty = (Math.random() - .5) * .16; } S.x += (S.tx - S.x) * Math.min(1, dt * 18); S.y += (S.ty - S.y) * Math.min(1, dt * 18);
+  const S = a.sac; if (t > S.t) { const sc = MP ? MP.sac : [.6, 2.8, .03], f = sc[2] / .03; S.t = t + sc[0] + Math.random() * (sc[1] - sc[0]); S.tx = (Math.random() - .5) * .12 * f; S.ty = (Math.random() - .5) * .16 * f; } S.x += (S.tx - S.x) * Math.min(1, dt * 18); S.y += (S.ty - S.y) * Math.min(1, dt * 18);
   ['L', 'R'].forEach(sd => { const e = F[sd + 'Eye']; if (e && e.userData.q0) { e.quaternion.copy(e.userData.q0); e.rotateX(S.x); e.rotateZ(S.y); } });
   const sp = a.av.bones && (a.av.bones.spine2 || a.av.bones.spine); if (sp) { const v = Math.sin(t * 1.7 + (a.ph || 0)) * .012; sp.rotateX(v - (a.spV || 0)); a.spV = v; } }   // respiración: solo la diferencia de cada cuadro (antes se acumulaba y el personaje se doblaba hacia adelante)
 /* #210 Rostro expresivo: el gesto sigue el estado de ánimo de la escena (P[k].mood). Modelos de oficina: cejas, comisuras y mejillas;
@@ -402,7 +403,15 @@ function exprPerfil(a, t, dt) { if (!a.av || typeof dkExpr !== 'function') retur
   /* r3 los ojos buscan a quien mira (la cámara o quien habla): compensan la altura a la que está; el perfil decide cuánto (Ana casi no) */
   let segY = 0; try { const hd = a.av.bones && a.av.bones.head, o = Object.values(AV).find(b => b !== a && b.talkT > 0 && b.g && b.g.visible); if (hd) { const h = hd.getWorldPosition(new THREE.Vector3()), p = o ? o.g.position.clone().setY(h.y) : cam.position;
       const elev = Math.atan2(p.y - h.y, Math.hypot(p.x - h.x, p.z - h.z)); segY = Math.max(-.2, Math.min(.2, -elev)); } } catch (e) { }
-  dkExpr(a.av, t, dt, { animo: k && P[k] && P[k].mood, reaccion: M && M.E.n, reaccionK: env, habla: talk, pulso: pz, escucha: !talk && (otro || !!a.listen || (typeof LISTEN !== 'undefined' && !!LISTEN)), mirarY: segY }); }
+  /* #230 mirada y parpadeo: el punto exacto que miran los ojos (los ojos de quien habla, o tú: la cámara); mientras la IA prepara su respuesta, piensa y desvía la vista */
+  let mirar = null; try { const o = Object.values(AV).find(b => b !== a && b.talkT > 0 && b.g && b.g.visible); mirar = o ? (typeof dkOjosMundo === 'function' && dkOjosMundo(o.av)) || (o.av && o.av.bones && o.av.bones.head ? o.av.bones.head.getWorldPosition(new THREE.Vector3()) : null) : cam.position.clone(); } catch (e) { mirar = null; }
+  const piensa = !talk && !!a.listen && typeof AI !== 'undefined' && !!AI.busy;
+  /* #230 r2 en reposo (nadie habla ni te escucha) quien «atiende» al compañero según su perfil (Ana) lo voltea a ver de reojo: cabeza y ojos a los ojos del otro */
+  let compa = null; try { const MPc = typeof dkMiraPerfil === 'function' ? dkMiraPerfil(a.av) : null, reposo = !talk && !otro && !a.listen && !(typeof LISTEN !== 'undefined' && LISTEN), b = Object.values(AV).find(x => x !== a && x.g && x.g.visible && x.av);
+    if (MPc && MPc.atiende && reposo && b) { const ojos = (typeof dkOjosMundo === 'function' && dkOjosMundo(b.av)) || (b.av.bones && b.av.bones.head ? b.av.bones.head.getWorldPosition(new THREE.Vector3()) : null);
+      if (ojos) { let gy = Math.atan2(b.g.position.x - a.g.position.x, b.g.position.z - a.g.position.z) - a.g.rotation.y - ((a.mir && a.mir.y) || 0); gy = Math.atan2(Math.sin(gy), Math.cos(gy)); compa = { y: gy, p: ojos }; mirar = ojos;
+        const hd = a.av.bones && a.av.bones.head; if (hd) { const h = hd.getWorldPosition(new THREE.Vector3()); segY = Math.max(-.2, Math.min(.2, -Math.atan2(ojos.y - h.y, Math.hypot(ojos.x - h.x, ojos.z - h.z)))); } } } } catch (e) { compa = null; }
+  dkExpr(a.av, t, dt, { animo: k && P[k] && P[k].mood, reaccion: M && M.E.n, reaccionK: env, habla: talk, pulso: pz, escucha: !talk && !piensa && (otro || !!a.listen || (typeof LISTEN !== 'undefined' && !!LISTEN)), mirarY: segY, mirar, piensa, compa }); }
 /* #215 Manos vivas: los dedos ya no quedan rectos y rígidos. En reposo se curvan de forma natural (el meñique más que el índice);
    al explicar se abren, al señalar se extiende el índice, con las manos juntas o los brazos cruzados se cierran. El eje de flexión
    sale de la normal de la palma de cada modelo (sirve igual para Mixamo y para los modelos de oficina) y se aplica sobre la pose original. */
@@ -452,11 +461,12 @@ function mirada(a, t, dt) { const o = Object.values(AV).find(b => b !== a && b.t
   if (a.talkT > 0 && !o) { if (t > M.avT) { M.av = (Math.random() < .5 ? -1 : 1) * (.18 + Math.random() * .12); M.avEnd = t + .5 + Math.random() * .5; M.avT = t + 3 + Math.random() * 3; } if (M.avEnd && t > M.avEnd) { M.av = 0; M.avEnd = 0; } y += M.av; } else M.av = 0;
   /* #222 Mirada en reposo: si nadie habla y no te está escuchando, cada 4–8 s echa un vistazo breve (a un lado, al piso o a un compañero) y vuelve a ti */
   const reposo = !(a.talkT > 0) && !o && !a.listen && !(typeof LISTEN !== 'undefined' && LISTEN); M.p = M.p || 0; let pit = 0;
+  /* #230 r2 cada cuánto aparta la vista en reposo según su perfil (Ricardo sostiene el contacto visual más que Ana; Karla, inquieta, más seguido) */ let vk = 1; try { if (a.av && typeof dkMiraPerfil === 'function') vk = dkMiraPerfil(a.av).vist || 1; } catch (e) { }
   if (!reposo) { M.gl = null; M.glT = t + 2 + Math.random() * 3; }
   else { if (M.glT === undefined) M.glT = t + 2 + Math.random() * 4; if (!M.gl && t > M.glT) { const r = Math.random(), otro = Object.values(AV).find(b => b !== a && b.g && b.g.visible);
       if (r < .25) M.gl = { y: (Math.random() - .5) * .2, p: .14, n: 'piso' }; else if (r < .4 && otro) { const gy = Math.atan2(otro.g.position.x - a.g.position.x, otro.g.position.z - a.g.position.z) - a.g.rotation.y; M.gl = { y: Math.atan2(Math.sin(gy), Math.cos(gy)) - y, p: 0, n: 'compañero' }; } else M.gl = { y: (Math.random() < .5 ? -1 : 1) * (.3 + Math.random() * .2), p: (Math.random() - .5) * .06, n: 'lado' };
       M.gl.fin = t + .8 + Math.random() * .7; M.glN = M.gl.n; window.DK_VISTAZO = (window.DK_VISTAZO || 0) + 1; }
-    if (M.gl) { if (t > M.gl.fin) { M.gl = null; M.glT = t + 4 + Math.random() * 4; } else { y += M.gl.y; pit = M.gl.p; } } }
+    if (M.gl) { if (t > M.gl.fin) { M.gl = null; M.glT = t + (4 + Math.random() * 4) * vk; } else { y += M.gl.y; pit = M.gl.p; } } }
   y = Math.max(-GAZE.max, Math.min(GAZE.max, y)); M.p += (pit - M.p) * Math.min(1, dt * GAZE.k);
   M.y += (y - M.y) * Math.min(1, dt * GAZE.k); return M.y; }   /* si la pose de este cuadro ya reinició la cabeza se aplica completo; si no, solo la diferencia */
 /* #213 Labios sincronizados con la voz: con la voz de ElevenLabs se mide el volumen real del audio (Web Audio, en el navegador, nada sale del equipo)
