@@ -375,14 +375,14 @@ function faceAnim(a, t, dt) { const r = a.av && a.av.obj; if (!r) return;
   const sp = a.av.bones && (a.av.bones.spine2 || a.av.bones.spine); if (sp) { const v = Math.sin(t * 1.7 + (a.ph || 0)) * .012; sp.rotateX(v - (a.spV || 0)); a.spV = v; } }   // respiración: solo la diferencia de cada cuadro (antes se acumulaba y el personaje se doblaba hacia adelante)
 /* #210 Rostro expresivo: el gesto sigue el estado de ánimo de la escena (P[k].mood). Modelos de oficina: cejas, comisuras y mejillas;
    todos: inclinación y asentimiento de cabeza al hablar. Se aplica como diferencia sobre la pose de cada cuadro (no se acumula). */
-const EXPR = [[/humill|defensiv|molest|enoj|traicion|castig|frustr/i, { brow: -0.02, mouth: -0.015, cheek: 0, head: -0.09, tilt: 0.07 }],
+const EXPR = [[/humill|defensiv|molest|enoj|traicion|castig|frustr/i, { brow: 0, mouth: 0, cheek: 0, head: -0.09, tilt: 0.07 }],
   [/miedo|nervios|tens|preocup|callad|incómod|incomod/i, { brow: 0.02, mouth: 0, cheek: 0, head: 0.05, tilt: -0.02 }],
   [/satisf|confiad|convenc|ganó|comprometid|orgull|seguro|interes/i, { brow: 0.03, mouth: 0.05, cheek: 0.03, head: -0.04, tilt: 0.06 }],
   [/reflexiv|escuch|tranquil|calm/i, { brow: 0.015, mouth: 0.012, cheek: 0.01, head: 0.06, tilt: 0.1 }]];
 function exprDeBase(a) { const k = Object.keys(AV).find(x => AV[x] === a); const m = (k && P[k] && P[k].mood) || ''; const e = EXPR.find(([re]) => re.test(m)); return e ? e[1] : { brow: 0, mouth: 0, cheek: 0, head: 0, tilt: 0 }; }
 /* #221 Microexpresiones de reacción: al oír lo que le dices, el personaje reacciona un instante (≈1.5 s) antes de contestar: ante frases duras frunce el ceño y
    echa la cabeza atrás; ante reconocimiento o empatía sube las cejas y sonríe; ante una pregunta inclina la cabeza con interés. Luego vuelve a su ánimo de la escena. */
-const MICRO = [[/culpa|tu error|despid|corr(er|o) |sanci|castig|in[uú]til|incompetent|siempre (es )?lo mismo|grit|te voy a reportar|acta administrativa|exhib|me vale/i, { n: 'molestia', brow: -0.03, mouth: -0.02, cheek: 0, head: -0.12, tilt: 0.02, dur: 1.5 }],
+const MICRO = [[/culpa|tu error|despid|corr(er|o) |sanci|castig|in[uú]til|incompetent|siempre (es )?lo mismo|grit|te voy a reportar|acta administrativa|exhib|me vale/i, { n: 'molestia', brow: 0, mouth: 0, cheek: 0, head: -0.12, tilt: 0.02, dur: 1.5 }],
   [/gracias|reconozc|te felicito|buen trabajo|entiendo|c[oó]mo te sientes|apoy|te escucho|valoro|conf[ií]o en ti/i, { n: 'agrado', brow: 0.07, mouth: 0.07, cheek: 0.04, head: 0.04, tilt: 0.1, dur: 1.6 }],
   [/\?|^(qu[eé]|c[oó]mo|por qu[eé]|cu[aá]ndo|d[oó]nde)\b/i, { n: 'interés', brow: 0.05, mouth: 0.01, cheek: 0, head: 0.02, tilt: 0.13, dur: 1.1 }]];
 function microReaccion(k, txt) { const a = AV[k]; if (!a || !txt) return null; const m = MICRO.find(([re]) => re.test(String(txt))); if (!m) return null; a.micro = { E: m[1], t0: performance.now() / 1000 }; window.DK_MICRO = m[1].n; return m[1].n; }
