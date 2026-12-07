@@ -169,7 +169,7 @@ input,select{width:100%;padding:12px;border:2px solid #dfe3f0;border-radius:10px
 <script src="comun/three-libs.js?v=13.6"></script>
 <script src="comun/almacen-comun.js?v=15.1"></script>
 <script src="comun/montacargas-raymond.js?v=1"></script>
-<script src="comun/avatares.js?v=17.3"></script>
+<script src="comun/avatares.js?v=17.4"></script>
 <script src="comun/oficina-dojo.js?v=17.7"></script>
 <script src="comun/escenarios-dojo.js?v=20.2"></script>
 <script src="comun/psicometria.js?v=18.5"></script>
@@ -421,8 +421,14 @@ function manoDe(a, i) { const p = a.pose || 'neutral', g = a.gest && a.gest.set 
   if (p === 'cross') return 'cerrada'; if (p === 'phone' && i === 1) return 'cerrada'; if (g === 'open') return 'abierta'; if (g === 'point') return 'senala'; if (g === 'clasp') return 'cerrada'; if (g === 'beat') return 'media'; return 'relajada'; }
 function manosVivas(a, t, dt) { if (!a.av || !a.av.obj) return; if (!a.manos || a.manos.obj !== a.av.obj) { a.manos = manoCalibrar(a); a.manos.obj = a.av.obj; } const k = Math.min(1, dt * 7), q = new THREE.Quaternion();
   ['L', 'R'].forEach((sd, i) => { const M = a.manos[sd]; if (!M) return; const P = MANO_POSE[manoDe(a, i)], resp = Math.sin(t * 1.3 + i * 1.7 + (a.ph || 0)) * .025; M.pose = manoDe(a, i);
-    M.cur = M.cur || {}; DEDOS.forEach(f => { const obj = (P[f] !== undefined ? P[f] : P.c + DEDO_EXTRA[f] * (P.c > .5 ? .3 : 1)) * (f === 'Thumb' ? .45 : 1) + resp; M.cur[f] = M.cur[f] === undefined ? obj : M.cur[f] + (obj - M.cur[f]) * k;
-      (M.F[f] || []).forEach((s, j) => { s.b.quaternion.copy(s.q0); if (s.spl) s.b.quaternion.multiply(s.spl); s.b.quaternion.multiply(q.setFromAxisAngle(s.ax, M.cur[f] * [1, 1.25, .8][j])); }); }); }); }
+    M.cur = M.cur || {}; const fx = manoFlex(a, M, t, i, sd); DEDOS.forEach(f => { const obj = (P[f] !== undefined ? P[f] : P.c + DEDO_EXTRA[f] * (P.c > .5 ? .3 : 1)) * (f === 'Thumb' ? .45 : 1) + resp; M.cur[f] = M.cur[f] === undefined ? obj : M.cur[f] + (obj - M.cur[f]) * k;
+      (M.F[f] || []).forEach((s, j) => { s.b.quaternion.copy(s.q0); if (s.spl) s.b.quaternion.multiply(s.spl); s.b.quaternion.multiply(q.setFromAxisAngle(s.ax, M.cur[f] * [1, 1.25, .8][j] + (fx ? fx(f, j) : 0))); }); }); }); }
+/* #10 Movimiento de las manos del usuario ("Flexionar y abrir las manos", 4 s): en reposo, cada 7 a 15 s la persona flexiona y abre los dedos
+   con suavidad (la curva sale del clip del modelo, a 70 % de amplitud; la segunda mano va 0.2 s atrás). No se mezcla con gestos ni al hablar. */
+function manoFlex(a, M, t, i, sd) { const mov = typeof dkManosMov === 'function' && dkManosMov(); if (!mov || !mov[sd]) return null; const Z = a.flexM = a.flexM || { t0: -99, next: t + 4 + Math.random() * 6 };
+  const libre = M.pose === 'relajada' && !(a.talkT > 0) && (a.pose || 'neutral') === 'neutral'; if (i === 0 && libre && t > Z.next) { Z.t0 = t; Z.next = t + 7 + Math.random() * 8; window.DK_FLEX = (window.DK_FLEX || 0) + 1; }
+  const u = (t - Z.t0 - i * .2) / mov.dt; if (u < 0 || u >= mov.n - 1) return null; const k0 = Math.floor(u), w = u - k0, C = mov[sd], amp = libre ? .7 : .35;
+  return (f, j) => { const A = C[f]; if (!A) return 0; const jj = Math.min(j, 1), v = A[k0][jj] * (1 - w) + A[k0 + 1][jj] * w; return v * amp * (j >= 2 ? .7 : 1); }; }
 /* #220 Gestos al ritmo de la voz: al hablar, las personas marcan con la mano y la cabeza las sílabas acentuadas. Con la voz de ElevenLabs cada subida
    fuerte del volumen (medido en el navegador) da un golpe; con la voz del navegador lo dan las palabras largas (las de contenido). El golpe decae en ~0.3 s.
    Devuelve 0..1, o null si no hay voz que seguir (entonces queda el vaivén anterior). */
