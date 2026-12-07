@@ -2,7 +2,17 @@
   "mcpServers": {
     "three-live": {
       "command": "npx",
-      "args": ["-y", "three-live@1.5.0", "mcp"]
+      "args": [
+        "-y",
+        "three-live@1.5.0",
+        "mcp"
+      ]
+    },
+    "tripo": {
+      "command": "node",
+      "args": [
+        ".claude/mcp/tripo-mcp.mjs"
+      ]
     }
   }
 }

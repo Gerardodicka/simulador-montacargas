@@ -625,8 +625,14 @@ function manosRealesCargar() { if (MANOS_R.p) return MANOS_R.p;
     const t = i => { if (i >= urls.length) { res(null); return; } new THREE.GLTFLoader().load(urls[i], g => { MANOS_R.g = g; res(g); }, undefined, () => t(i + 1)); }; t(0); }); return MANOS_R.p; }
 function dkManosReales(root) { return manosRealesCargar().then(g => { if (!g || !root || root.userData.manosR) return; try { root.userData.manosR = 1; manosPoner(root, g); } catch (e) { console.warn('[SIM] manos reales:', e.message); } }); }
 /* marco de cada malla de mano: muñeca, punta del dedo medio, lado del pulgar y dorso (las uñas miran a +y en el modelo) */
+/* #10 movimiento que trae el modelo ("Flexionar y abrir las manos", 4 s): flexión de cada falange hacia la palma cada 0.1 s, por mano y dedo */
+function dkManosMov() { const g = MANOS_R.g; return g && g.scene && g.scene.userData && g.scene.userData.mov || null; }
 function manosMarcos(g) { if (MANOS_R.fr) return MANOS_R.fr; const fr = [];
-  g.scene.updateMatrixWorld(true); g.scene.traverse(m => { if (!m.isMesh) return; const P = m.geometry.attributes.position, n = P.count, v = new THREE.Vector3(); let z0 = 1e9, z1 = -1e9;
+  g.scene.updateMatrixWorld(true); g.scene.traverse(m => { if (!m.isMesh) return; const U = m.userData || {};
+    if (U.H && U.tip && U.I1 && U.P1 && U.n && m.geometry.attributes._dkb) {   /* #10 manos con esqueleto propio: marco desde sus huesos (muñeca, punta del medio, índice, meñique y palma) */
+      const V = a => new THREE.Vector3().fromArray(a), Hm = V(U.H), Tm = V(U.tip), fwd = Tm.clone().sub(Hm).normalize(), lat = V(U.I1).sub(V(U.P1)); lat.sub(fwd.clone().multiplyScalar(fwd.dot(lat))).normalize();
+      const dor = V(U.n).negate(); dor.sub(fwd.clone().multiplyScalar(fwd.dot(dor))).normalize(); fr.push({ m, Hm, Tm, fwd, lat, dor, det: Math.sign(new THREE.Vector3().crossVectors(fwd, lat).dot(dor)), rig: 1 }); return; }
+    const P = m.geometry.attributes.position, n = P.count, v = new THREE.Vector3(); let z0 = 1e9, z1 = -1e9;
     for (let i = 0; i < n; i++) { const z = P.getZ(i); if (z < z0) z0 = z; if (z > z1) z1 = z; }
     const L = z1 - z0, ancho = (a, b) => { let x0 = 1e9, x1 = -1e9, cx = 0, cy = 0, k = 0; for (let i = 0; i < n; i++) { const z = P.getZ(i); if (z >= a && z <= b) { const x = P.getX(i); if (x < x0) x0 = x; if (x > x1) x1 = x; cx += x; cy += P.getY(i); k++; } } return { x0, x1, cx: cx / Math.max(1, k), cy: cy / Math.max(1, k), w: x1 - x0 }; };
     const lo = ancho(z0, z0 + L * .1), hi = ancho(z1 - L * .1, z1), u = hi.w > lo.w ? 1 : -1, zc = u > 0 ? z0 : z1, zt = u > 0 ? z1 : z0;
@@ -656,11 +662,16 @@ function manosPoner(root, g) { root.updateMatrixWorld(true); const FR = manosMar
     /* huesos y segmentos para los pesos: palma (mano), dedos (cada falange) y antebrazo */
     const seg = []; const add = (a, b, i) => seg.push([a, b, i]); if (iFA >= 0) add(pos(iFA), H, iFA);
     ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].forEach(f => { const ch = fing(f); if (!ch.length) return; add(H, pos(ch[0]), iH); for (let k = 0; k < ch.length; k++) { const a = pos(ch[k]); let b; if (k + 1 < ch.length) b = pos(ch[k + 1]); else { b = a.clone().add(k ? a.clone().sub(pos(ch[k - 1])) : fwd.clone().multiplyScalar(.02)); } if (k + 1 < ch.length || ch.length < 4) add(a, b, ch[k]); } });
-    const src = F.m.geometry, SP = src.attributes.position, n = SP.count, outP = new Float32Array(n * 3), sI = new Uint16Array(n * 4), sW = new Float32Array(n * 4), v = new THREE.Vector3(), X = new THREE.Vector3(), q = new THREE.Vector3(), ab = new THREE.Vector3();
-    for (let i = 0; i < n; i++) { v.fromBufferAttribute(SP, i).sub(F.Hm); const Lm = F.Tm.distanceTo(F.Hm); let a = v.dot(F.fwd), b = v.dot(F.lat), c = v.dot(F.dor); if (a < 0) { const k = Math.max(.82, 1 + a / Lm * .6); b *= k; c *= k; a = Math.max(a, -.2 * Lm); }   /* el puño del modelo queda corto y dentro de la manga */
+    const src = F.m.geometry, RB = F.rig ? src.attributes._dkb : null, RW = RB ? src.attributes._dkw : null;   /* id del modelo: 0 mano, 1-3 pulgar, 4-6 índice, 7-9 medio, 10-12 anular, 13-15 meñique */
+    const mapa = [iH]; ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].forEach(f => { const ch = fing(f); for (let j = 0; j < 3; j++) mapa.push(ch[Math.min(j, ch.length - 1)] !== undefined ? ch[Math.min(j, ch.length - 1)] : iH); });
+    const SP = src.attributes.position, n = SP.count, outP = new Float32Array(n * 3), sI = new Uint16Array(n * 4), sW = new Float32Array(n * 4), v = new THREE.Vector3(), X = new THREE.Vector3(), q = new THREE.Vector3(), ab = new THREE.Vector3();
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(SP, i).sub(F.Hm); const Lm = F.Tm.distanceTo(F.Hm); let a = v.dot(F.fwd), b = v.dot(F.lat), c = v.dot(F.dor); const a0 = a; if (a < 0) { const k = Math.max(.82, 1 + a / Lm * .6); b *= k; c *= k; a = Math.max(a, -.2 * Lm); }   /* el puño del modelo queda corto y dentro de la manga */
       X.copy(H).addScaledVector(fwd, a * s).addScaledVector(lat, b * s).addScaledVector(dor, c * s);
-      const d = seg.map(([p0, p1, bi]) => { ab.subVectors(p1, p0); const t = Math.max(0, Math.min(1, q.subVectors(X, p0).dot(ab) / Math.max(1e-9, ab.lengthSq()))); return [q.copy(p0).addScaledVector(ab, t).distanceTo(X), bi]; }).sort((x, y) => x[0] - y[0]);
-      let w0 = 1 / Math.pow(d[0][0] + 1e-5, 4), w1 = d[1] && d[1][1] !== d[0][1] ? 1 / Math.pow(d[1][0] + 1e-5, 4) : 0; const t = w0 + w1; sI[i * 4] = d[0][1]; sW[i * 4] = w0 / t; if (w1) { sI[i * 4 + 1] = d[1][1]; sW[i * 4 + 1] = w1 / t; }
+      const d = RB ? null : seg.map(([p0, p1, bi]) => { ab.subVectors(p1, p0); const t = Math.max(0, Math.min(1, q.subVectors(X, p0).dot(ab) / Math.max(1e-9, ab.lengthSq()))); return [q.copy(p0).addScaledVector(ab, t).distanceTo(X), bi]; }).sort((x, y) => x[0] - y[0]);
+      if (RB) { const acc = {}; for (let j = 0; j < 4; j++) { const w = mrC(RW, i, j); if (w > 0) { const bi = mapa[mrC(RB, i, j)]; acc[bi] = (acc[bi] || 0) + w; } }   /* pesos del artista, falange por falange */
+        if (a0 < 0 && iFA >= 0 && acc[iH]) { const f = Math.min(.5, -a0 / (Lm * .25)) * acc[iH]; acc[iH] -= f; acc[iFA] = (acc[iFA] || 0) + f; }   /* el puño se funde con el antebrazo */
+        const L4 = Object.keys(acc).map(k => [+k, acc[k]]).sort((x, y) => y[1] - x[1]).slice(0, 4), tt = L4.reduce((x, y) => x + y[1], 0) || 1; L4.forEach(([bi, w], j) => { sI[i * 4 + j] = bi; sW[i * 4 + j] = w / tt; }); }
+      else { let w0 = 1 / Math.pow(d[0][0] + 1e-5, 4), w1 = d[1] && d[1][1] !== d[0][1] ? 1 / Math.pow(d[1][0] + 1e-5, 4) : 0; const t = w0 + w1; sI[i * 4] = d[0][1]; sW[i * 4] = w0 / t; if (w1) { sI[i * 4 + 1] = d[1][1]; sW[i * 4 + 1] = w1 / t; } }
       X.applyMatrix4(BI); outP.set([X.x, X.y, X.z], i * 3); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(outP, 3)); if (src.attributes.uv) geo.setAttribute('uv', src.attributes.uv); if (src.index) geo.setIndex(src.index); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(sI, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sW, 4)); geo.computeVertexNormals();
     /* pliega la mano original dentro de la muñeca nueva y toma su tono de piel */
