@@ -371,7 +371,8 @@
 
         /* Pantalla del simulador en formato panorámico 16:9, centrada y del mayor tamaño que quepa */
         .simulator-screen.active { max-width: none; }
-        body.surround3 .wide169 { aspect-ratio: 48 / 9 !important; width: 100% !important; max-height: calc(100vh - 2rem); }
+        /* Surround 48:9 solo si la ventana es realmente ultra-ancha (3 monitores). En un monitor normal se queda en 16:9 y ocupa la pantalla (antes quedaba una franja de ~350 px) */
+        @media (min-aspect-ratio: 5/2) { body.surround3 .wide169 { aspect-ratio: 48 / 9 !important; width: 100% !important; max-height: calc(100vh - 2rem); } }
         body.mvr .wide169, body.mvr #canvasWrap { position:fixed !important; inset:0 !important; width:100vw !important; height:100vh !important; max-height:none !important; aspect-ratio:auto !important; margin:0 !important; border-radius:0 !important; z-index:30 } body.mvr { overflow:hidden }
         .wide169 { aspect-ratio: 16 / 9; height: auto !important; width: min(100%, calc((100vh - 2rem) * 16 / 9)); max-height: calc(100vh - 2rem); margin: 0 auto; background:#000; }
         .wide169 canvas { width:100% !important; height:100% !important; }
