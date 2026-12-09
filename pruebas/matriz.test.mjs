@@ -51,6 +51,12 @@ await t('más de 20 000 filas → 413', async () => { fresh();
 await t('la fecha de actualización queda guardada', async () => { fresh();
   await call('POST', { clave: CLAVE, filas: [F()] }); const g = await call('GET'); eq(typeof g.j.actualizado, 'string'); });
 
+// CURP: nunca sale por la matriz pública (aunque la carga o la base la traigan)
+await t('la CURP no se guarda ni se devuelve en la matriz pública', async () => { fresh();
+  eq((await call('POST', { clave: CLAVE, filas: [F({ CURP: 'GOHF850101HDFNRR09', 'NOMBRE': 'X' })] })).status, 200);
+  const filas = (await call('GET')).j.filas;
+  eq(filas.length, 1, 'una fila'); eq(Object.keys(filas[0]).some(k => /curp/i.test(k)), false, 'sin columna CURP'); });
+
 const fallos = res.filter(r => !r[0]);
 res.forEach(r => console.log(r[0] ? '✓' : '✗', r[1], r[2] || ''));
 console.log(fallos.length ? `\n${fallos.length} prueba(s) fallaron` : `\nTodas las pruebas pasaron (${res.length})`);

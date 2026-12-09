@@ -31,6 +31,10 @@ await t('CURP con formato inválido → 400', async () => { fresh();
 await t('número de empleado inválido → 400', async () => { fresh();
   eq((await call('POST', { clave: CLAVE, accion: 'guardar', num: '', curp: CURP })).status, 400);
   eq((await call('POST', { clave: CLAVE, accion: 'guardar', num: '1 2<script>', curp: CURP })).status, 400); });
+await t('guardar varias CURP de una vez; las inválidas se cuentan aparte', async () => { fresh();
+  const r = (await call('POST', { clave: CLAVE, accion: 'guardarVarios', curps: { '529': CURP, '3637': 'ABC', '5791': CURP.toLowerCase() } })).j;
+  eq(r.guardadas, 2, 'guardadas'); eq(r.rechazadas, 1, 'rechazadas');
+  eq((await call('POST', { clave: CLAVE, accion: 'leer' })).j.curps, { '529': CURP, '5791': CURP }, 'mapa'); });
 await t('acción desconocida → 400', async () => { fresh(); eq((await call('POST', { clave: CLAVE, accion: 'borrar' })).status, 400); });
 
 const fallos = res.filter(r => !r[0]);

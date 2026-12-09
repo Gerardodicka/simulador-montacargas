@@ -22,6 +22,17 @@ export default async function handler(req) {
   const mapa = (await store.get(MAPA, { type: "json" }).catch(() => null)) || {};
 
   if (body.accion === "leer") return json(200, { ok: true, curps: mapa });
+  if (body.accion === "guardarVarios") {
+    if (!body.curps || typeof body.curps !== "object") return json(400, { ok: false, error: "sin_curps" });
+    let guardadas = 0, rechazadas = 0;
+    for (const [num0, curp0] of Object.entries(body.curps)) {
+      const num = String(num0).trim(), curp = String(curp0 || "").trim().toUpperCase();
+      if (!numOk(num) || !CURP_RE.test(curp)) { rechazadas++; continue; }
+      mapa[num] = curp; guardadas++;
+    }
+    await store.setJSON(MAPA, mapa);
+    return json(200, { ok: true, guardadas, rechazadas });
+  }
   if (body.accion === "guardar") {
     const num = String(body.num || "").trim(), curp = String(body.curp || "").trim().toUpperCase();
     if (!numOk(num)) return json(400, { ok: false, error: "numero_invalido" });
