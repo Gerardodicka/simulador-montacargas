@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="comun/dc3.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Universidad Dicka · Tablero</title>
@@ -205,6 +207,11 @@
         <label style="font-size:12px">Curso<br><input id="rm-curso" type="text"  style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label>
         <label style="font-size:12px">Vencimiento<br><input id="rm-venc" type="date"  style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label>
         <label style="font-size:12px">Estatus<br><select id="rm-est" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"><option>VIGENTE</option><option>PROXIMO A VENCER</option><option>VENCIDO</option></select></label>
+        <label style="font-size:12px">CURP (solo administración)<br><input id="rm-curp" type="text"  maxlength="18" style="text-transform:uppercase" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label>
+        <label style="font-size:12px">Duración en horas<br><input id="rm-duracion" type="number"  min="1" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label>
+        <label style="font-size:12px">Inicio del curso<br><input id="rm-inicio" type="date"   style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label>
+        <label style="font-size:12px">Fin del curso<br><input id="rm-fin" type="date"   style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label>
+        <label style="font-size:12px">Agente capacitador<br><input id="rm-agente" type="text"   style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px;font-size:13px;min-width:150px"></label>
         <button type="button" id="rm-guardar" style="background:#2e9e5b;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer">Guardar registro</button>
       </div>
       <p class="sub" style="margin:8px 0 0">Se guarda en la base compartida. Si ya existe ese número con el mismo curso y cuenta, se actualiza.</p>
@@ -735,6 +742,7 @@
     pintarMatriz(agg);
   }
   ['mt-sitio', 'mt-cuenta'].forEach(id => document.getElementById(id).addEventListener('change', pintarMatrizFiltrada));
+  function fechaIso(v) { return v instanceof Date ? v.toISOString().slice(0, 10) : (v || ''); }
   function procesarMatriz(filas) {
     const cab = Object.keys(filas[0] || {}).reduce((m, k) => (m[norm(k)] = k, m), {});
     const c = n => cab[n];
@@ -751,7 +759,7 @@
     // cursos top 8
     agg.cursos = Object.fromEntries(Object.entries(agg.cursos).sort((a,b)=>b[1]-a[1]).slice(0,8));
     pintarMatriz(agg);
-    LISTADO_MX = reg.map(f => ({ num: norm(f[c('# EMPLEADO')] || f[c('EMPLEADO')]), nombre: norm(f[c('NOMBRE')]), puesto: norm(f[c('PUESTO')]), sitio: norm(f[c('SITIO')]), cuenta: norm(f[c('CUENTA')]), curso: f[c('CURSO')], vence: f[c('VENCIMIENTO')] instanceof Date ? f[c('VENCIMIENTO')].toISOString().slice(0,10) : f[c('VENCIMIENTO')], estatus: norm(f[c('ESTATUS')]) }));
+    LISTADO_MX = reg.map(f => ({ num: norm(f[c('# EMPLEADO')] || f[c('EMPLEADO')]), nombre: norm(f[c('NOMBRE')]), puesto: norm(f[c('PUESTO')]), sitio: norm(f[c('SITIO')]), cuenta: norm(f[c('CUENTA')]), curso: f[c('CURSO')], vence: fechaIso(f[c('VENCIMIENTO')]), estatus: norm(f[c('ESTATUS')]), duracion: f[c('DURACION')] || '', inicio: fechaIso(f[c('INICIO')]), fin: fechaIso(f[c('FIN')]), agente: f[c('AGENTE')] || '' }));
     filtrarListado(norm(document.getElementById('mx-num').value));
     llenarFiltrosMatriz();
     pintarKpisMatriz();
@@ -778,7 +786,10 @@
         if (maxR) rango.e.r = maxR - 1;
         ws['!ref'] = XLSX.utils.encode_range(rango);
         const filas = XLSX.utils.sheet_to_json(ws, { defval: '' });
-        subirMatriz(filas, f.name);
+        // La CURP no va a la matriz pública: se separa y se guarda en su almacén (solo administración)
+        const curps = {};
+        filas.forEach(fila => { Object.keys(fila).filter(k => /curp/i.test(k)).forEach(k => { const cu = String(fila[k] || '').trim().toUpperCase(); const nm = String(fila['# EMPLEADO'] || fila['EMPLEADO'] || '').trim(); if (cu && nm) curps[nm] = cu; delete fila[k]; }); });
+        subirMatriz(filas, f.name, Object.keys(curps).length ? () => guardarCurpsAdmin(curps) : null);
       } catch (err) { document.getElementById('mx-msg').textContent = 'No se pudo leer el archivo: ' + (err && err.message ? err.message : err); }
     };
     r.readAsArrayBuffer(f);
@@ -830,10 +841,14 @@
     const filas = num ? base.filter(f => norm(f.num) === num) : base;
     pintarListado(filas, num ? 'No hay registros para el número ' + num + ' en lo cargado.' : null);
   }
+  let FILAS_LISTADO = [];
   function pintarListado(filas, vacio) {
     const cont = document.getElementById('mx-listado');
+    FILAS_LISTADO = filas;
     if (!filas.length) { cont.innerHTML = '<p class="sub">' + (vacio || 'Aún no hay personal cargado.') + '</p>'; return; }
-    cont.innerHTML = '<table><tr><th>Número</th><th>Nombre</th><th>Puesto</th><th>Sitio</th><th>Cuenta</th><th>Curso</th><th>Vencimiento</th><th>Estatus</th></tr>' + filas.map(f => '<tr><td>' + (f.num || '') + '</td><td>' + (f.nombre || '') + '</td><td>' + (f.puesto || '') + '</td><td>' + (f.sitio || '') + '</td><td>' + (f.cuenta || '') + '</td><td>' + (f.curso || '') + '</td><td>' + (f.vence || '') + '</td><td>' + (f.estatus || '') + '</td></tr>').join('') + '</table>';
+    const celdaCurp = f => CURPS === null ? '🔒' : (CURPS[f.num] || '—');
+    const celdaDc3 = (f, i) => CURPS && CURPS[f.num] ? '<button type="button" onclick="descargarDC3(' + i + ')" style="background:#2e9e5b;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer">Descargar DC3</button>' : '';
+    cont.innerHTML = '<table><tr><th>Número</th><th>Nombre</th><th>Puesto</th><th>Sitio</th><th>Cuenta</th><th>Curso</th><th>Vencimiento</th><th>Estatus</th><th>CURP' + (CURPS === null ? ' <button type="button" onclick="activarAdmin()" style="background:#f5c400;color:#1a1a2e;border:0;border-radius:6px;padding:2px 6px;font-weight:700;cursor:pointer">🔑 Activar</button>' : '') + '</th><th>DC-3</th></tr>' + filas.map((f, i) => '<tr><td>' + (f.num || '') + '</td><td>' + (f.nombre || '') + '</td><td>' + (f.puesto || '') + '</td><td>' + (f.sitio || '') + '</td><td>' + (f.cuenta || '') + '</td><td>' + (f.curso || '') + '</td><td>' + (f.vence || '') + '</td><td>' + (f.estatus || '') + '</td><td>' + celdaCurp(f) + '</td><td>' + celdaDc3(f, i) + '</td></tr>').join('') + '</table>';
   }
   function buscarMatriz() {
     const num = norm(document.getElementById('mx-num').value);
@@ -870,7 +885,7 @@
   }
   // Guarda la carga en la base compartida: agrega y actualiza; lo existente no se borra
   let requiereClave = true;
-  async function subirMatriz(filas, nombre) {
+  async function subirMatriz(filas, nombre, despues) {
     const msg = document.getElementById('mx-msg');
     // La clave se pide una sola vez por navegador; después se usa la guardada (si cambia, se vuelve a pedir)
     let clave = ''; try { clave = localStorage.getItem('dicka-matriz-clave') || ''; } catch (e) { }
@@ -885,6 +900,7 @@
       try { localStorage.setItem('dicka-matriz-clave', clave); } catch (e) { }
       await cargarBaseCompartida();
       msg.textContent = 'Guardado: ' + j.agregados + ' nuevos y ' + j.actualizados + ' actualizados. ' + msg.textContent;
+      if (despues) despues();
     } catch (e) { msg.textContent = 'No se pudo guardar (revisa la conexión).'; }
   }
   cargarBaseCompartida();
@@ -893,9 +909,70 @@
     const v = id => document.getElementById(id).value.trim();
     const msg = document.getElementById('mx-msg');
     if (!v('rm-num') || !v('rm-nombre') || !v('rm-curso') || !v('rm-venc')) { msg.textContent = 'Para guardar falta el número de empleado, el nombre, el curso o el vencimiento.'; return; }
-    const fila = { STATUS: 'ACTIVO', '# EMPLEADO': v('rm-num'), NOMBRE: v('rm-nombre'), PUESTO: v('rm-puesto'), SITIO: v('rm-sitio'), CUENTA: v('rm-cuenta'), CURSO: v('rm-curso'), VENCIMIENTO: v('rm-venc') + 'T00:00:00.000Z', ESTATUS: document.getElementById('rm-est').value };
-    subirMatriz([fila], 'registro manual ' + v('rm-num'));
+    const curp = v('rm-curp').toUpperCase();
+    if (curp && !CURP_RE.test(curp)) { msg.textContent = 'La CURP no tiene un formato válido (18 caracteres).'; return; }
+    const fila = { STATUS: 'ACTIVO', '# EMPLEADO': v('rm-num'), NOMBRE: v('rm-nombre'), PUESTO: v('rm-puesto'), SITIO: v('rm-sitio'), CUENTA: v('rm-cuenta'), CURSO: v('rm-curso'), VENCIMIENTO: v('rm-venc') + 'T00:00:00.000Z', ESTATUS: document.getElementById('rm-est').value, DURACION: v('rm-duracion'), INICIO: v('rm-inicio'), FIN: v('rm-fin'), AGENTE: v('rm-agente') };
+    const despues = curp ? () => guardarCurpAdmin(v('rm-num'), curp) : null;
+    subirMatriz([fila], 'registro manual ' + v('rm-num'), despues);
   });
+  // CURP: se guarda y se lee SOLO con la clave de administrador (almacén aparte, netlify/functions/curp.mjs). Sin clave, la CURP no se muestra.
+  const CURP_RE = /^[A-Z]{4}\d{6}[HM][A-Z]{2}[A-Z]{3}[A-Z0-9]\d$/;
+  let CURPS = null;   // mapa número → CURP; null = sin clave de administrador
+  function claveAdmin() { try { return localStorage.getItem('dicka-matriz-clave') || ''; } catch (e) { return ''; } }
+  async function cargarCurps() {
+    const clave = claveAdmin();
+    if (!clave || location.protocol === 'file:') { CURPS = null; return; }
+    try {
+      const r = await fetch('/.netlify/functions/curp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave, accion: 'leer' }) });
+      const j = await r.json();
+      if (r.status === 401) { try { localStorage.removeItem('dicka-matriz-clave'); } catch (e) { } }
+      CURPS = r.ok && j.ok ? j.curps : null;
+    } catch (e) { CURPS = null; }
+    if (LISTADO_MX.length) filtrarListado(norm(document.getElementById('mx-num').value));
+  }
+  async function guardarCurpAdmin(num, curp) {
+    const msg = document.getElementById('mx-msg');
+    try {
+      const r = await fetch('/.netlify/functions/curp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave: claveAdmin(), accion: 'guardar', num, curp }) });
+      const j = await r.json();
+      if (!r.ok || !j.ok) { msg.textContent = 'Los datos se guardaron, pero la CURP no: ' + (j.error || r.status); return; }
+      msg.textContent = 'CURP guardada para ' + num + '. ' + msg.textContent;
+      await cargarCurps();
+    } catch (e) { msg.textContent = 'Los datos se guardaron, pero la CURP no (revisa la conexión).'; }
+  }
+  async function descargarDC3(i) {
+    const f = FILAS_LISTADO[i], msg = document.getElementById('mx-msg');
+    if (!f || !CURPS || !CURPS[f.num]) { msg.textContent = 'Falta la CURP de este colaborador.'; return; }
+    if (typeof generarDC3 !== 'function') { msg.textContent = 'No se pudo preparar el DC-3 (recarga la página).'; return; }
+    try {
+      const blob = await generarDC3({ nombre: f.nombre, curp: CURPS[f.num], puesto: f.puesto, curso: f.curso, duracion: f.duracion, inicio: f.inicio, fin: f.fin, agente: f.agente });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'DC3_' + f.num + '_' + String(f.curso || 'curso').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').slice(0, 40) + '.docx';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch (e) { msg.textContent = 'No se pudo generar el DC-3: ' + e.message; }
+  }
+  async function guardarCurpsAdmin(mapa) {
+    const msg = document.getElementById('mx-msg');
+    if (!claveAdmin()) { msg.textContent = 'Las CURP no se guardaron: activa la administración (🔑) para cargarlas.'; return; }
+    try {
+      const r = await fetch('/.netlify/functions/curp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave: claveAdmin(), accion: 'guardarVarios', curps: mapa }) });
+      const j = await r.json();
+      if (!r.ok || !j.ok) { msg.textContent = 'Las CURP no se guardaron: ' + (j.error || r.status); return; }
+      msg.textContent = 'CURP guardadas: ' + j.guardadas + (j.rechazadas ? ' (' + j.rechazadas + ' con formato inválido)' : '') + '. ' + msg.textContent;
+      await cargarCurps();
+    } catch (e) { msg.textContent = 'Las CURP no se guardaron (revisa la conexión).'; }
+  }
+  async function activarAdmin() {
+    const msg = document.getElementById('mx-msg');
+    const c = prompt('Clave de administrador:') || '';
+    if (!c) return;
+    try { localStorage.setItem('dicka-matriz-clave', c); } catch (e) { }
+    await cargarCurps();
+    msg.textContent = CURPS === null ? 'Clave incorrecta o el servidor no tiene configurada ADMIN_MATRIZ_KEY.' : 'Administración activada en este navegador.';
+  }
+  window.activarAdmin = activarAdmin;
+  window.descargarDC3 = descargarDC3;
+  cargarCurps();
   document.getElementById('mx-buscar').addEventListener('click', buscarMatriz);
   document.getElementById('mx-num').addEventListener('keydown', e => { if (e.key === 'Enter') buscarMatriz(); });
 </script>
