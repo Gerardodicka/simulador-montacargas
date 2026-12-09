@@ -9,8 +9,9 @@
   "scripts": {
     "test:db": "node pruebas/db.test.mjs",
     "validar": "node pruebas/validar.js",
-    "test": "node pruebas/db.test.mjs && node pruebas/dojo-ia.test.mjs && node pruebas/matriz.test.mjs && node pruebas/validar.js && node pruebas/lapzo.test.mjs",
+    "test": "node pruebas/db.test.mjs && node pruebas/dojo-ia.test.mjs && node pruebas/matriz.test.mjs && node pruebas/curp.test.mjs && node pruebas/validar.js && node pruebas/lapzo.test.mjs",
     "test:matriz": "node pruebas/matriz.test.mjs",
+    "test:curp": "node pruebas/curp.test.mjs",
     "test:lapzo": "node pruebas/lapzo.test.mjs"
   }
 }
