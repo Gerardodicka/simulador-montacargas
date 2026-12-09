@@ -1485,6 +1485,7 @@
             if (!num) { err.textContent = 'Escribe tu número de empleado'; return; }
             currentUser = { user: num, name: n + ' ' + a, nombre: n, apellido: a, num, puesto: document.getElementById('rPuesto').value, area: 'Operaciones', wh: document.getElementById('rWh').value };
             try { sessionStorage.setItem('dicka_mc_user', JSON.stringify(currentUser)); } catch (e) {}
+            if (typeof CS !== 'undefined' && CS.on) { document.getElementById('regScreen').classList.add('hidden'); SCENARIO = 'generico'; startFork('clamp'); return; }   /* #240 CLAMP SAFE: del registro directo al Carton Clamp */
             document.getElementById('regScreen').classList.add('hidden'); document.getElementById('menuScreen').classList.remove('hidden');
             document.getElementById('userBadge').textContent = `👤 ${currentUser.name} · #${currentUser.num} · ${currentUser.puesto} · ${currentUser.wh}`;
             document.getElementById('playerName').textContent = `${currentUser.name} · #${currentUser.num}`;
@@ -1540,6 +1541,7 @@
             if (typeof setFridgesVisible === 'function') setFridgesVisible(!!sp.clamp); if (typeof setBaysVisible === 'function') setBaysVisible(!!sp.clamp);
             if (cargo) { const wg = cargo.getObjectByName('wgLoad'), st = cargo.getObjectByName('stack'); cargo.children.forEach(c => { if (c !== wg && c !== st) c.visible = !sp.clamp; }); if (wg) wg.visible = !!sp.clamp; if (st) st.visible = !sp.clamp; cargo.visible = true; if (sp.clamp) { CLAMP.closedGap = cargo.userData.width + 0.04; } }
             toast(`🚛 Raymond ${sp.code} ${sp.name} · vel. máx ${sp.maxSpeed} km/h`);
+            if (typeof CS !== 'undefined' && CS.on) csBoot();   /* #240 CLAMP SAFE arranca sus escenarios */
         }
 
         // ========== FUNCIONES DE MENU ==========
@@ -1907,9 +1909,10 @@
             rackXs.forEach((x, i) => buildRack(x, zStart, bays, levels, i % 2 === 0 ? 1 : -1, 'ABCDEFGH'[i]));
             flushRackInstances();
             if (typeof buildBanners === 'function') { buildBanners(); buildWallBanners(); }
-            if (typeof buildFridges === 'function') { buildFridges(); setFridgesVisible(false); }
+            const csOn = typeof CS !== 'undefined' && CS.on;   /* #240 CLAMP SAFE arma su propia escena: sin staging ni bahías de práctica (se fusionarían como estáticos y no se podrían ocultar) */
+            if (typeof buildFridges === 'function' && !csOn) { buildFridges(); setFridgesVisible(false); }
             if (typeof buildTrailer === 'function') buildTrailer();
-            if (typeof buildBays === 'function') buildBays();
+            if (typeof buildBays === 'function' && !csOn) buildBays();
             buildRackWalkways();   // franjas detrás de racks espalda con espalda = pasos peatonales
             // Pasillos entre pares de racks
             const aisleCenters = [-17.025, -4.675, 7.675, 20.025], AH = 2.25;   // AH = medio ancho libre del pasillo (4.5 m)
@@ -2461,7 +2464,7 @@
 
         // ================== SONIDO AMBIENTE DEL EQUIPO ==================
         const SND = { on: false, motor: null, motorGain: null, hyd: null, hydGain: null, revT: 0 };
-        const SIM_BUILD = '2026.12.07 · v42.6 Mirada y parpadeo';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
+        const SIM_BUILD = '2026.12.09 · v42.7 CLAMP SAFE con evidencia';   // visible en el menú: permite confirmar que el navegador cargó la versión publicada
         document.addEventListener('DOMContentLoaded', () => { const st = document.querySelector('.subtitle'); if (st) st.insertAdjacentHTML('beforeend', `<span style="display:block;font-size:11px;opacity:.6;margin-top:4px">Versión ${SIM_BUILD}</span>`); console.log('[SIM] versión', SIM_BUILD); });
         
         // ====== Ambiente de almacén: ventilación/naves, montacargas NPC (motor según distancia), alarmas de reversa lejanas, tarimas, golpes metálicos, voces y radio ======
@@ -2560,7 +2563,7 @@
             if (sp.platform) headLocal.y += mastM(); const world = forklift.localToWorld(headLocal); XR.rig.position.set(world.x, world.y - 1.6 + XR.seatHeight, world.z);   // local-floor: el piso del rig a 1.6 m bajo los ojos
             XR.rig.rotation.y = forkRotation.y + (sp.stand && !sp.platform && (sp.type === 'Reach' || sp.type === 'Double Reach') ? -Math.PI / 2 : 0); if (op) op.visible = false;   // en VR el operador eres tú
             xrDrawHud(); }
-        function xrDrawHud() { const g = XR.hudCtx; if (!g) return; g.clearRect(0, 0, 1024, 512); g.fillStyle = 'rgba(1,17,49,.78)'; g.beginPath(); g.roundRect ? g.roundRect(0, 0, 1024, 512, 40) : g.rect(0, 0, 1024, 512); g.fill();
+        function xrDrawHud() { const g = XR.hudCtx; if (!g) return; if (typeof CS !== 'undefined' && CS.on) { csXrHud(g); return; } g.clearRect(0, 0, 1024, 512); g.fillStyle = 'rgba(1,17,49,.78)'; g.beginPath(); g.roundRect ? g.roundRect(0, 0, 1024, 512, 40) : g.rect(0, 0, 1024, 512); g.fill();
             const a = ACTS[actIdx]; const qc = QUEST.cc; if (!(qc.ls && qc.rs && qc.rt && qc.lt)) { g.textAlign = 'left'; g.fillStyle = '#f5c400'; g.font = '900 40px Arial'; g.fillText('VERIFICACIÓN DE CONTROLES META QUEST', 36, 70);
                 [['ls', 'Palanca IZQUIERDA: avanzar / girar'], ['rs', 'Palanca DERECHA: mástil ↕ y reach ↔'], ['rt', 'Gatillo DERECHO: agarrar / soltar'], ['lt', 'Gatillo IZQUIERDO: claxon']].forEach(([k, t], i) => { g.fillStyle = qc[k] ? '#8ff0b0' : '#fff'; g.font = '700 36px Arial'; g.fillText((qc[k] ? '✅ ' : '⬜ ') + t, 36, 140 + i * 62); });
                 g.fillStyle = '#9fb0ff'; g.font = '700 28px Arial'; g.fillText('Mueve / presiona cada uno para comprobarlo', 36, 410); XR.hudTex.needsUpdate = true; return; }
@@ -2570,9 +2573,9 @@
             g.fillStyle = '#fff'; g.font = '700 32px Arial'; g.fillText(`⭐ ${simScore} pts · ⚠️ ${faultLog.length} faltas · ${hasLoad ? 'CARGA SUJETA' : 'sin carga'}`, 36, 440); g.fillStyle = '#9fb0ff'; g.font = '700 26px Arial'; g.fillText(`Vista: ${XR.view === 'cabina' ? 'CABINA' : '3ª PERSONA'} · Y = vista · X = MENÚ`, 36, 485); const dist = document.getElementById('missionDist'); if (dist) { g.textAlign = 'right'; g.fillStyle = '#f5c400'; g.font = '900 60px Arial'; g.fillText(dist.textContent, 990, 330); } XR.hudTex.needsUpdate = true; }
         
         // CLAMP SAFE en VR: señalar el riesgo con el rayo del control y apretar el gatillo
-        function xrPickCS(c) { if (typeof CS === 'undefined' || CS.phase !== 'find') return; const m = new THREE.Matrix4().extractRotation(c.matrixWorld); const rc = new THREE.Raycaster(); rc.ray.origin.setFromMatrixPosition(c.matrixWorld); rc.ray.direction.set(0, 0, -1).applyMatrix4(m); const hits = rc.intersectObjects(CS.markers, false);
+        function xrPickCS(c) { if (typeof xrcsClick === 'function' && xrcsClick(c)) return; if (typeof CS === 'undefined' || CS.phase !== 'find') return; const m = new THREE.Matrix4().extractRotation(c.matrixWorld); const rc = new THREE.Raycaster(); rc.ray.origin.setFromMatrixPosition(c.matrixWorld); rc.ray.direction.set(0, 0, -1).applyMatrix4(m); const hits = rc.intersectObjects(CS.markers, false);
             if (!hits.length) { CS.wrong++; csCount(); return; } const hit = hits.find(x => !CS.found.has(x.object.userData.hot)) || hits[0]; const i = hit.object.userData.hot; const h = CS.hot[i]; if (CS.found.has(i)) return; if (!h.correct) { CS.wrong++; csCount(); return; }
-            CS.found.add(i); hit.object.material.opacity = .35; hit.object.material.color.set(0xff2a2a); csCount(); const sc = CS_SCENES[CS.idx]; if (CS.found.size >= sc.need) setTimeout(csQuestion, 900); }
+            CS.found.add(i); if (typeof csMark === 'function') csMark(i); else { hit.object.material.opacity = .35; hit.object.material.color.set(0xff2a2a); } csCount(); const sc = CS_SCENES[CS.idx]; if (CS.found.size >= sc.need) setTimeout(csQuestion, 900); }
         document.addEventListener('DOMContentLoaded', () => { xrInit(); const lbl = document.getElementById('qualityLbl'); if (lbl) lbl.textContent = (QUALITY.mode === 'auto' ? 'Auto · ' : '') + QUALITY.preset.label; });
 
 
@@ -3324,6 +3327,7 @@
         function beginAct(i) {
             actBusy = false; actIdx = i; actStartFaults = faultLog.length; actStartTime = Date.now(); stillFrames = 0; stoppedBeforeCross = false; missionStep = 1;
             const a = ACTS[i]; if (!a) return;
+            if (typeof CS !== 'undefined' && CS.on) return;   /* #240 CLAMP SAFE no usa las actividades de práctica */
             if (a.type === 'checklist') { showBrief(i, () => { if (!CC.shownOnce) { CC.shownOnce = true; showCtrlCheck(); } else showChecklist(); }); return; }
             if (spec().clamp && a.type === 'move' && a.id !== 'rack2' && a.id !== 'rack3') { a.text = a.text.replace(/tarima/gi, 'espacio doble de línea blanca (2 piezas)').replace(/retrae|extiende/gi, 'abre/cierra las placas'); }
             if (spec().clamp) { if (a.id === 'rack2') a.name = 'Estiba en bahía de piso'; if (a.id === 'rack3') a.name = 'Retiro de bahía de piso'; } else { if (a.id === 'rack2') a.name = 'Estiba en ubicación exacta'; if (a.id === 'rack3') a.name = 'Retiro de ubicación exacta'; }
@@ -3749,6 +3753,7 @@
             if (!scr.classList.contains('active')) return;
             qualityAdapt();
             if (practiceDone) { renderScreens(); return; }
+            if (typeof CS !== 'undefined' && CS.on) { csFrame(); return; }   /* #240 CLAMP SAFE: escena fija con evidencia, sin manejo */
             if (VIEWER) { if (viewerReady && MVR.on) xrUpdateRig(); if (viewerReady) { const dtS = Math.min(0.05, (performance.now() - (window.__lastT || performance.now())) / 1000); window.__lastT = performance.now(); NPC.peds.forEach(pd => { animatePed(pd, pd.wait <= 0 && pd.walk > 0, dtS, performance.now()); }); if (typeof updateAvatarLOD === 'function') updateAvatarLOD(); applyForkliftPose(mastM(), reachM(1), reachM(2)); if (hasLoad && cargo) { const tip = tipPos(); cargo.position.set(tip.x, tip.y, tip.z); cargo.rotation.y = forkRotation.y; } frameCount++; renderer.shadowMap.needsUpdate = (frameCount % 2 === 0); renderScreens(); } return; }
 
             // Entrada combinada: VR > joystick > teclado > sliders
@@ -3876,6 +3881,7 @@
             renderScreens();
         }
     </script>
+<script src="comun/clamp-safe.js?v=1"></script>
 <script src="js/dicka-sync.js"></script>
 <div id="diagModal" style="position:fixed;inset:0;background:rgba(1,17,49,.8);z-index:99990;display:none;align-items:center;justify-content:center;padding:14px">
  <div style="background:#fff;color:#1b2240;border-radius:16px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:18px;font-family:inherit">
