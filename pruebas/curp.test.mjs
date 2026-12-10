@@ -15,15 +15,14 @@ const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new
 
 await t('leer es abierta (sin clave), incluso sin ADMIN_MATRIZ_KEY', async () => { fresh({});
   eq((await call('POST', { accion: 'leer' })).status, 200); });
-await t('sin ADMIN_MATRIZ_KEY configurada, no se puede guardar (403)', async () => { fresh({});
-  eq((await call('POST', { clave: '', accion: 'guardar', num: '1', curp: CURP })).status, 403); });
+await t('guardar es abierto (sin clave), también sin ADMIN_MATRIZ_KEY', async () => { fresh({});
+  eq((await call('POST', { accion: 'guardar', num: '1', curp: CURP })).status, 200); });
 await t('GET no está permitido (la CURP nunca se consulta sin clave en la URL)', async () => { fresh();
   eq((await call('GET')).status, 405); });
-await t('clave incorrecta o ausente → 401 y no guarda', async () => { fresh();
-  eq((await call('POST', { accion: 'guardar', num: '1', curp: CURP })).status, 401, 'sin clave');
-  eq((await call('POST', { clave: 'mala', accion: 'guardar', num: '1', curp: CURP })).status, 401, 'clave mala');
-  eq((await call('POST', { clave: 'mala', accion: 'guardarVarios', curps: { '1': CURP } })).status, 401, 'guardarVarios con clave mala');
-  eq((await call('POST', { accion: 'leer' })).j.curps, {}, 'nada guardado'); });
+await t('escritura abierta: con o sin clave se guarda', async () => { fresh();
+  eq((await call('POST', { accion: 'guardar', num: '1', curp: CURP })).status, 200, 'sin clave');
+  eq((await call('POST', { clave: 'cualquiera', accion: 'guardarVarios', curps: { '2': CURP } })).status, 200, 'clave distinta');
+  eq((await call('POST', { accion: 'leer' })).j.curps['1'], CURP, 'se guardó'); });
 await t('guardar y leer con clave correcta', async () => { fresh();
   eq((await call('POST', { clave: CLAVE, accion: 'guardar', num: '529', curp: CURP.toLowerCase() })).j.ok, true);
   eq((await call('POST', { clave: CLAVE, accion: 'leer' })).j.curps, { '529': CURP }, 'se guarda en mayúsculas'); });

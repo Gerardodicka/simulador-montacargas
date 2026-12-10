@@ -931,7 +931,7 @@
   async function guardarCurpAdmin(num, curp) {
     const msg = document.getElementById('mx-msg');
     try {
-      const r = await fetch('/.netlify/functions/curp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave: claveAdmin(), accion: 'guardar', num, curp }) });
+      const r = await fetch('/.netlify/functions/curp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ accion: 'guardar', num, curp }) });
       const j = await r.json();
       if (!r.ok || !j.ok) { msg.textContent = 'Los datos se guardaron, pero la CURP no: ' + (j.error || r.status); return; }
       msg.textContent = 'CURP guardada para ' + num + '. ' + msg.textContent;
@@ -949,18 +949,10 @@
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     } catch (e) { msg.textContent = 'No se pudo generar el DC-3: ' + e.message; }
   }
-  // Solo para guardar: si el navegador no tiene la clave, se pide una vez. Leer las CURP no la necesita.
-  function claveParaGuardar() {
-    let c = claveAdmin();
-    if (!c) { c = prompt('Clave de administración (para guardar CURP):') || ''; if (c) { try { localStorage.setItem('dicka-matriz-clave', c); } catch (e) { } } }
-    return c;
-  }
   async function guardarCurpsAdmin(mapa) {
     const msg = document.getElementById('mx-msg');
-    const clave = claveParaGuardar();
-    if (!clave) { msg.textContent = 'Las CURP no se guardaron: falta la clave de administración.'; return; }
     try {
-      const r = await fetch('/.netlify/functions/curp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave, accion: 'guardarVarios', curps: mapa }) });
+      const r = await fetch('/.netlify/functions/curp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ accion: 'guardarVarios', curps: mapa }) });
       const j = await r.json();
       if (!r.ok || !j.ok) { msg.textContent = 'Las CURP no se guardaron: ' + (j.error || r.status); return; }
       msg.textContent = 'CURP guardadas: ' + j.guardadas + (j.rechazadas ? ' (' + j.rechazadas + ' con formato inválido)' : '') + '. ' + msg.textContent;
