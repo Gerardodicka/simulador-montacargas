@@ -1,7 +1,7 @@
 // DICKA · CURP de cada colaborador (Netlify Blobs, almacén APARTE de la matriz pública)
 // POST /.netlify/functions/curp  body: { accion:"leer" }                                 → { ok, curps:{ "<num>": "CURP…" } }   (abierta: sin clave)
-//      body: { clave, accion:"guardar", num, curp }                                 → { ok }                               (solo administradores)
-// La CURP nunca sale por la matriz (que es pública). Guardar requiere ADMIN_MATRIZ_KEY; leer no.
+//      body: { clave, accion:"guardar", num, curp }                                 → { ok }                               (abierta: sin clave)
+// La CURP nunca sale por la matriz (que es pública). Leer y guardar no piden clave.
 import { getStore } from "@netlify/blobs";
 
 export const deps = { getStore, env: () => process.env };
@@ -20,10 +20,7 @@ export default async function handler(req) {
   // Lectura abierta (sin clave): el listado muestra CURP y DC-3 a quien abre la página.
   if (body && body.accion === "leer") return json(200, { ok: true, curps: mapa });
 
-  // Cualquier cambio requiere la clave de administración.
-  const clave = deps.env().ADMIN_MATRIZ_KEY;
-  if (!clave) return json(403, { ok: false, error: "sin_clave_configurada" });
-  if (!body || body.clave !== clave) return json(401, { ok: false, error: "clave_incorrecta" });
+  // Escritura abierta (sin clave): cualquiera puede guardar o cambiar CURP.
   if (body.accion === "guardarVarios") {
     if (!body.curps || typeof body.curps !== "object") return json(400, { ok: false, error: "sin_curps" });
     let guardadas = 0, rechazadas = 0;
