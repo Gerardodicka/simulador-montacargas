@@ -13,15 +13,17 @@ const call = async (method, body) => { const r = await handler(new Request(URL0,
 const res = []; const t = async (name, fn) => { try { await fn(); res.push([true, name]); } catch (e) { res.push([false, name, e.message]); } };
 const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m || ''} esperado ${JSON.stringify(b)}, obtenido ${JSON.stringify(a)}`); };
 
-await t('sin ADMIN_MATRIZ_KEY configurada, no se puede leer ni guardar (403)', async () => { fresh({});
-  eq((await call('POST', { clave: '', accion: 'leer' })).status, 403); eq((await call('POST', { clave: '', accion: 'guardar', num: '1', curp: CURP })).status, 403); });
+await t('leer es abierta (sin clave), incluso sin ADMIN_MATRIZ_KEY', async () => { fresh({});
+  eq((await call('POST', { accion: 'leer' })).status, 200); });
+await t('sin ADMIN_MATRIZ_KEY configurada, no se puede guardar (403)', async () => { fresh({});
+  eq((await call('POST', { clave: '', accion: 'guardar', num: '1', curp: CURP })).status, 403); });
 await t('GET no está permitido (la CURP nunca se consulta sin clave en la URL)', async () => { fresh();
   eq((await call('GET')).status, 405); });
 await t('clave incorrecta o ausente → 401 y no guarda', async () => { fresh();
   eq((await call('POST', { accion: 'guardar', num: '1', curp: CURP })).status, 401, 'sin clave');
   eq((await call('POST', { clave: 'mala', accion: 'guardar', num: '1', curp: CURP })).status, 401, 'clave mala');
-  eq((await call('POST', { clave: 'mala', accion: 'leer' })).status, 401, 'leer con clave mala');
-  eq((await call('POST', { clave: CLAVE, accion: 'leer' })).j.curps, {}, 'nada guardado'); });
+  eq((await call('POST', { clave: 'mala', accion: 'guardarVarios', curps: { '1': CURP } })).status, 401, 'guardarVarios con clave mala');
+  eq((await call('POST', { accion: 'leer' })).j.curps, {}, 'nada guardado'); });
 await t('guardar y leer con clave correcta', async () => { fresh();
   eq((await call('POST', { clave: CLAVE, accion: 'guardar', num: '529', curp: CURP.toLowerCase() })).j.ok, true);
   eq((await call('POST', { clave: CLAVE, accion: 'leer' })).j.curps, { '529': CURP }, 'se guarda en mayúsculas'); });
