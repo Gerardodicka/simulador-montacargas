@@ -54,6 +54,15 @@
 </style>
 </head>
 <body>
+<div id="acceso-tablero" style="position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:#0d1230;padding:16px">
+  <form id="acceso-form" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:22px;width:min(340px,100%);display:flex;flex-direction:column;gap:12px;color:#fff;font-family:inherit">
+    <h2 style="margin:0;font-size:18px">Tablero ejecutivo</h2>
+    <label for="acceso-clave" style="font-size:14px">Contraseña</label>
+    <input id="acceso-clave" type="password" autocomplete="current-password" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:9px;font-size:15px">
+    <button type="submit" style="background:#f5c400;color:#1a1a2e;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer">Entrar</button>
+    <p id="acceso-msg" style="margin:0;min-height:18px;font-size:13px;color:#ffb4b4"></p>
+  </form>
+</div>
 <div class="wrap">
 
   <div class="top">
@@ -972,7 +981,34 @@
   }
   window.activarAdmin = activarAdmin;
   window.descargarDC3 = descargarDC3;
-  cargarCurps();
+  async function claveValida(c) {
+    try {
+      const r = await fetch('/.netlify/functions/acceso', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave: c }) });
+      return r.ok;
+    } catch (e) { return false; }
+  }
+  async function entrarTablero(c) {
+    try { localStorage.setItem('dicka-matriz-clave', c); } catch (e) { }
+    document.getElementById('acceso-tablero').style.display = 'none';
+    await cargarCurps();
+  }
+  async function iniciarAcceso() {
+    const guardada = claveAdmin();
+    if (guardada && await claveValida(guardada)) { await entrarTablero(guardada); return; }
+    try { localStorage.removeItem('dicka-matriz-clave'); } catch (e) { }
+    CURPS = null;
+    document.getElementById('acceso-tablero').style.display = 'flex';
+    document.getElementById('acceso-clave').focus();
+  }
+  document.getElementById('acceso-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const c = document.getElementById('acceso-clave').value;
+    const msg = document.getElementById('acceso-msg');
+    if (!c) return;
+    if (await claveValida(c)) { msg.textContent = ''; await entrarTablero(c); }
+    else { msg.textContent = 'Contraseña incorrecta.'; }
+  });
+  iniciarAcceso();
   document.getElementById('mx-buscar').addEventListener('click', buscarMatriz);
   document.getElementById('mx-num').addEventListener('keydown', e => { if (e.key === 'Enter') buscarMatriz(); });
 </script>
