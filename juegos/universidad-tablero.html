@@ -846,9 +846,9 @@
     const cont = document.getElementById('mx-listado');
     FILAS_LISTADO = filas;
     if (!filas.length) { cont.innerHTML = '<p class="sub">' + (vacio || 'Aún no hay personal cargado.') + '</p>'; return; }
-    const celdaCurp = f => CURPS === null ? '🔒' : (CURPS[f.num] || '—');
+    const celdaCurp = f => (CURPS && CURPS[f.num]) || '—';
     const celdaDc3 = (f, i) => CURPS && CURPS[f.num] ? '<button type="button" onclick="descargarDC3(' + i + ')" style="background:#2e9e5b;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer">Descargar DC3</button>' : '';
-    cont.innerHTML = '<table><tr><th>Número</th><th>Nombre</th><th>Puesto</th><th>Sitio</th><th>Cuenta</th><th>Curso</th><th>Vencimiento</th><th>Estatus</th><th>CURP' + (CURPS === null ? ' <button type="button" onclick="activarAdmin()" style="background:#f5c400;color:#1a1a2e;border:0;border-radius:6px;padding:2px 6px;font-weight:700;cursor:pointer">🔑 Activar</button>' : '') + '</th><th>DC-3</th></tr>' + filas.map((f, i) => '<tr><td>' + (f.num || '') + '</td><td>' + (f.nombre || '') + '</td><td>' + (f.puesto || '') + '</td><td>' + (f.sitio || '') + '</td><td>' + (f.cuenta || '') + '</td><td>' + (f.curso || '') + '</td><td>' + (f.vence || '') + '</td><td>' + (f.estatus || '') + '</td><td>' + celdaCurp(f) + '</td><td>' + celdaDc3(f, i) + '</td></tr>').join('') + '</table>';
+    cont.innerHTML = '<table><tr><th>Número</th><th>Nombre</th><th>Puesto</th><th>Sitio</th><th>Cuenta</th><th>Curso</th><th>Vencimiento</th><th>Estatus</th><th>CURP</th><th>DC-3</th></tr>' + filas.map((f, i) => '<tr><td>' + (f.num || '') + '</td><td>' + (f.nombre || '') + '</td><td>' + (f.puesto || '') + '</td><td>' + (f.sitio || '') + '</td><td>' + (f.cuenta || '') + '</td><td>' + (f.curso || '') + '</td><td>' + (f.vence || '') + '</td><td>' + (f.estatus || '') + '</td><td>' + celdaCurp(f) + '</td><td>' + celdaDc3(f, i) + '</td></tr>').join('') + '</table>';
   }
   function buscarMatriz() {
     const num = norm(document.getElementById('mx-num').value);
@@ -920,14 +920,12 @@
   let CURPS = null;   // mapa número → CURP; null = sin clave de administrador
   function claveAdmin() { try { return localStorage.getItem('dicka-matriz-clave') || ''; } catch (e) { return ''; } }
   async function cargarCurps() {
-    const clave = claveAdmin();
-    if (!clave || location.protocol === 'file:') { CURPS = null; return; }
+    if (location.protocol === 'file:') { CURPS = {}; return; }
     try {
-      const r = await fetch('/.netlify/functions/curp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave, accion: 'leer' }) });
+      const r = await fetch('/.netlify/functions/curp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ accion: 'leer' }) });
       const j = await r.json();
-      if (r.status === 401) { try { localStorage.removeItem('dicka-matriz-clave'); } catch (e) { } }
-      CURPS = r.ok && j.ok ? j.curps : null;
-    } catch (e) { CURPS = null; }
+      CURPS = r.ok && j.ok ? j.curps : {};
+    } catch (e) { CURPS = {}; }
     if (LISTADO_MX.length) filtrarListado(norm(document.getElementById('mx-num').value));
   }
   async function guardarCurpAdmin(num, curp) {
@@ -953,7 +951,7 @@
   }
   async function guardarCurpsAdmin(mapa) {
     const msg = document.getElementById('mx-msg');
-    if (!claveAdmin()) { msg.textContent = 'Las CURP no se guardaron: activa la administración (🔑) para cargarlas.'; return; }
+    if (!claveAdmin()) { msg.textContent = 'Las CURP no se guardaron: este navegador no tiene la clave de administración.'; return; }
     try {
       const r = await fetch('/.netlify/functions/curp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave: claveAdmin(), accion: 'guardarVarios', curps: mapa }) });
       const j = await r.json();
@@ -962,15 +960,6 @@
       await cargarCurps();
     } catch (e) { msg.textContent = 'Las CURP no se guardaron (revisa la conexión).'; }
   }
-  async function activarAdmin() {
-    const msg = document.getElementById('mx-msg');
-    const c = prompt('Clave de administrador:') || '';
-    if (!c) return;
-    try { localStorage.setItem('dicka-matriz-clave', c); } catch (e) { }
-    await cargarCurps();
-    msg.textContent = CURPS === null ? 'Clave incorrecta o el servidor no tiene configurada ADMIN_MATRIZ_KEY.' : 'Administración activada en este navegador.';
-  }
-  window.activarAdmin = activarAdmin;
   window.descargarDC3 = descargarDC3;
   cargarCurps();
   document.getElementById('mx-buscar').addEventListener('click', buscarMatriz);
