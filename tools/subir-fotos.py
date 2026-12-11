@@ -3,7 +3,7 @@
 # Uso:
 #   python3 tools/subir-fotos.py ARCHIVO.zip https://TU-SITIO.netlify.app            # sube
 #   python3 tools/subir-fotos.py ARCHIVO.zip https://TU-SITIO.netlify.app --simular  # solo cuenta, no sube
-# Si un número aparece más de una vez (por ejemplo 00021.jpg y 21.png), se sube la primera y se reportan las demás.
+# Si un número aparece más de una vez (por ejemplo 00021.jpg y 21.png), no se sube ninguna de esas fotos y se reportan.
 import base64, json, sys, zipfile, urllib.request, urllib.error, posixpath
 
 MAX = 4 * 1024 * 1024
@@ -20,7 +20,7 @@ def main():
     simular = '--simular' in sys.argv
     url = base + '/.netlify/functions/fotos'
     z = zipfile.ZipFile(zip_path)
-    elegidas, repetidas, grandes, otros = {}, [], [], []
+    candidatas, otros, grandes = {}, [], []
     for info in z.infolist():
         if info.is_dir():
             continue
@@ -29,13 +29,20 @@ def main():
         tipo = TIPO.get(ext.lower())
         if not tipo or not stem.isdigit():
             otros.append(info.filename); continue
-        num = normalizar(stem)
-        if num in elegidas:
-            repetidas.append((info.filename, elegidas[num][0])); continue
-        if info.file_size > MAX:
-            grandes.append(info.filename); continue
-        elegidas[num] = (info.filename, tipo)
-    print(f'Fotos a subir: {len(elegidas)} · repetidas: {len(repetidas)} · muy grandes: {len(grandes)} · ignoradas: {len(otros)}')
+        candidatas.setdefault(normalizar(stem), []).append((info.filename, tipo, info.file_size))
+    # Números con más de una foto: no se sube ninguna de ellas
+    repetidas = {num: [f for f, _, _ in lst] for num, lst in candidatas.items() if len(lst) > 1}
+    elegidas = {}
+    for num, lst in candidatas.items():
+        if num in repetidas:
+            continue
+        ruta, tipo, tam = lst[0]
+        if tam > MAX:
+            grandes.append(ruta); continue
+        elegidas[num] = (ruta, tipo)
+    print(f'Fotos a subir: {len(elegidas)} · números repetidos (no se suben): {len(repetidas)} · muy grandes: {len(grandes)} · ignoradas: {len(otros)}')
+    for num, archivos in sorted(repetidas.items(), key=lambda kv: int(kv[0])):
+        print(f'  repetido {num}: ' + ', '.join(archivos))
     if simular:
         print('Modo simulación: no se subió nada.'); return
     ok = fallos = 0
