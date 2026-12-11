@@ -3,8 +3,9 @@
 # Uso:
 #   python3 tools/subir-fotos.py ARCHIVO.zip https://TU-SITIO.netlify.app            # sube
 #   python3 tools/subir-fotos.py ARCHIVO.zip https://TU-SITIO.netlify.app --simular  # solo cuenta, no sube
+#   Si el sitio pide el código de acceso del Dojo, agrega --codigo y el código se pide al escribirlo (no se muestra ni se guarda).
 # Si un número aparece más de una vez (por ejemplo 00021.jpg y 21.png), no se sube ninguna de esas fotos y se reportan.
-import base64, json, sys, zipfile, urllib.request, urllib.error, posixpath
+import base64, getpass, json, sys, zipfile, urllib.request, urllib.error, urllib.parse, posixpath, http.cookiejar
 
 MAX = 4 * 1024 * 1024
 TIPO = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.jfif': 'image/jpeg', '.png': 'image/png'}
@@ -19,6 +20,19 @@ def main():
     zip_path, base = sys.argv[1], sys.argv[2].rstrip('/')
     simular = '--simular' in sys.argv
     url = base + '/.netlify/functions/fotos'
+    jar = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    if '--codigo' in sys.argv and not simular:
+        codigo = getpass.getpass('Código de acceso del sitio: ').strip()
+        datos = urllib.parse.urlencode({'codigo': codigo, 'ir': '/'}).encode()
+        try:
+            with opener.open(urllib.request.Request(base + '/acceso', data=datos, method='POST'), timeout=30) as r:
+                pass
+        except Exception as e:
+            print(f'No se pudo validar el código: {e}'); sys.exit(1)
+        if not any(c.name == 'dicka_acceso' for c in jar):
+            print('El código no es correcto.'); sys.exit(1)
+        print('Código aceptado.')
     z = zipfile.ZipFile(zip_path)
     candidatas, otros, grandes = {}, [], []
     for info in z.infolist():
@@ -51,7 +65,7 @@ def main():
         req = urllib.request.Request(url, data=json.dumps({'num': num, 'tipo': tipo, 'base64': data}).encode(),
                                      headers={'content-type': 'application/json'}, method='POST')
         try:
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with opener.open(req, timeout=60) as r:
                 json.loads(r.read()); ok += 1
         except urllib.error.HTTPError as e:
             fallos += 1; print(f'  falló {num} ({ruta}): HTTP {e.code}')
