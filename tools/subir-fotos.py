@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+# DICKA · Sube las fotos de un ZIP (nombradas por número de empleado) al almacén de fotos.
+# Uso:
+#   python3 tools/subir-fotos.py ARCHIVO.zip https://TU-SITIO.netlify.app            # sube
+#   python3 tools/subir-fotos.py ARCHIVO.zip https://TU-SITIO.netlify.app --simular  # solo cuenta, no sube
+# Si un número aparece más de una vez (por ejemplo 00021.jpg y 21.png), se sube la primera y se reportan las demás.
+import base64, json, sys, zipfile, urllib.request, urllib.error, posixpath
+
+MAX = 4 * 1024 * 1024
+TIPO = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.jfif': 'image/jpeg', '.png': 'image/png'}
+
+def normalizar(stem):
+    s = stem.strip()
+    return s.lstrip('0') or '0'
+
+def main():
+    if len(sys.argv) < 3:
+        print(__doc__); sys.exit(1)
+    zip_path, base = sys.argv[1], sys.argv[2].rstrip('/')
+    simular = '--simular' in sys.argv
+    url = base + '/.netlify/functions/fotos'
+    z = zipfile.ZipFile(zip_path)
+    elegidas, repetidas, grandes, otros = {}, [], [], []
+    for info in z.infolist():
+        if info.is_dir():
+            continue
+        nombre = posixpath.basename(info.filename)
+        stem, ext = posixpath.splitext(nombre)
+        tipo = TIPO.get(ext.lower())
+        if not tipo or not stem.isdigit():
+            otros.append(info.filename); continue
+        num = normalizar(stem)
+        if num in elegidas:
+            repetidas.append((info.filename, elegidas[num][0])); continue
+        if info.file_size > MAX:
+            grandes.append(info.filename); continue
+        elegidas[num] = (info.filename, tipo)
+    print(f'Fotos a subir: {len(elegidas)} · repetidas: {len(repetidas)} · muy grandes: {len(grandes)} · ignoradas: {len(otros)}')
+    if simular:
+        print('Modo simulación: no se subió nada.'); return
+    ok = fallos = 0
+    for num, (ruta, tipo) in sorted(elegidas.items(), key=lambda kv: int(kv[0])):
+        data = base64.b64encode(z.read(ruta)).decode()
+        req = urllib.request.Request(url, data=json.dumps({'num': num, 'tipo': tipo, 'base64': data}).encode(),
+                                     headers={'content-type': 'application/json'}, method='POST')
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                json.loads(r.read()); ok += 1
+        except urllib.error.HTTPError as e:
+            fallos += 1; print(f'  falló {num} ({ruta}): HTTP {e.code}')
+        except Exception as e:
+            fallos += 1; print(f'  falló {num} ({ruta}): {e}')
+    print(f'Subidas: {ok} · fallidas: {fallos}')
+
+if __name__ == '__main__':
+    main()
