@@ -4,6 +4,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="comun/dc3.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Universidad Dicka · Tablero</title>
@@ -848,7 +849,7 @@
     if (!filas.length) { cont.innerHTML = '<p class="sub">' + (vacio || 'Aún no hay personal cargado.') + '</p>'; return; }
     const celdaCurp = f => (CURPS && CURPS[f.num]) || '—';
     const celdaDc3 = (f, i) => CURPS && CURPS[f.num] ? '<button type="button" onclick="descargarDC3(' + i + ')" style="background:#2e9e5b;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer">Descargar DC3</button>' : '';
-    cont.innerHTML = '<table><tr><th>Número</th><th>Nombre</th><th>Puesto</th><th>Sitio</th><th>Cuenta</th><th>Curso</th><th>Vencimiento</th><th>Estatus</th><th>CURP</th><th>DC-3</th></tr>' + filas.map((f, i) => '<tr><td>' + (f.num || '') + '</td><td>' + (f.nombre || '') + '</td><td>' + (f.puesto || '') + '</td><td>' + (f.sitio || '') + '</td><td>' + (f.cuenta || '') + '</td><td>' + (f.curso || '') + '</td><td>' + (f.vence || '') + '</td><td>' + (f.estatus || '') + '</td><td>' + celdaCurp(f) + '</td><td>' + celdaDc3(f, i) + '</td></tr>').join('') + '</table>';
+    cont.innerHTML = '<table><tr><th>Número</th><th>Nombre</th><th>Puesto</th><th>Sitio</th><th>Cuenta</th><th>Curso</th><th>Vencimiento</th><th>Estatus</th><th>CURP</th><th>DC-3</th><th>Cédula</th></tr>' + filas.map((f, i) => '<tr><td>' + (f.num || '') + '</td><td>' + (f.nombre || '') + '</td><td>' + (f.puesto || '') + '</td><td>' + (f.sitio || '') + '</td><td>' + (f.cuenta || '') + '</td><td>' + (f.curso || '') + '</td><td>' + (f.vence || '') + '</td><td>' + (f.estatus || '') + '</td><td>' + celdaCurp(f) + '</td><td>' + celdaDc3(f, i) + '</td><td><button type="button" onclick="descargarCedula(' + i + ')" style="background:#0d3b5c;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer">Cédula</button></td></tr>').join('') + '</table>';
   }
   function buscarMatriz() {
     const num = norm(document.getElementById('mx-num').value);
@@ -938,6 +939,60 @@
       await cargarCurps();
     } catch (e) { msg.textContent = 'Los datos se guardaron, pero la CURP no (revisa la conexión).'; }
   }
+  // Cédula de habilidades: foto (del almacén de fotos) + datos + certificaciones vigentes de la persona
+  function leerComoDataURL(blob) {
+    return new Promise((resolver, rechazar) => { const fr = new FileReader(); fr.onload = () => resolver(fr.result); fr.onerror = rechazar; fr.readAsDataURL(blob); });
+  }
+  async function descargarCedula(i) {
+    const f = FILAS_LISTADO[i], msg = document.getElementById('mx-msg');
+    if (!f) return;
+    if (typeof window.jspdf === 'undefined') { msg.textContent = 'No se pudo preparar la cédula (recarga la página).'; return; }
+    const { jsPDF } = window.jspdf;
+    const certs = LISTADO_MX.filter(r => r.num === f.num);
+    const doc = new jsPDF({ unit: 'mm', format: 'letter' });
+    const AZUL = [13, 59, 92];
+    doc.setFillColor(...AZUL); doc.rect(0, 0, 216, 22, 'F');
+    doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(16);
+    doc.text('CÉDULA DE HABILIDADES', 108, 14, { align: 'center' });
+    // Foto
+    doc.setDrawColor(...AZUL); doc.rect(68, 30, 80, 100);
+    try {
+      const r = await fetch('/.netlify/functions/fotos?num=' + encodeURIComponent(f.num));
+      if (!r.ok) throw new Error('sin_foto');
+      const blob = await r.blob();
+      const tipo = /png/i.test(blob.type) ? 'PNG' : 'JPEG';
+      doc.addImage(await leerComoDataURL(blob), tipo, 70, 32, 76, 96);
+    } catch (e) {
+      doc.setTextColor(120, 120, 120); doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+      doc.text('SIN FOTOGRAFÍA', 108, 82, { align: 'center' });
+    }
+    // Datos
+    let y = 140;
+    [['Nombre:', f.nombre], ['Puesto:', f.puesto], ['Cuenta:', f.cuenta]].forEach(([etq, val]) => {
+      doc.setFillColor(...AZUL); doc.rect(50, y, 34, 8, 'F');
+      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(etq, 53, y + 5.5);
+      doc.setDrawColor(...AZUL); doc.rect(84, y, 100, 8);
+      doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'normal'); doc.text(String(val || '—'), 134, y + 5.5, { align: 'center' });
+      y += 11;
+    });
+    // Certificaciones
+    y += 6;
+    doc.setFillColor(...AZUL); doc.rect(40, y, 136, 8, 'F');
+    doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.text('CERTIFICACIONES', 108, y + 5.5, { align: 'center' });
+    y += 8;
+    certs.forEach(c => {
+      doc.setDrawColor(...AZUL); doc.rect(40, y, 136, 8);
+      doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+      doc.text(String(c.curso || ''), 44, y + 5.5);
+      doc.text('Vigente hasta ' + (c.vence || '—'), 172, y + 5.5, { align: 'right' });
+      y += 8;
+    });
+    doc.setFontSize(7); doc.setTextColor(120, 120, 120);
+    doc.text('Documento generado desde el listado de personal de DICKA Logistics.', 108, 270, { align: 'center' });
+    doc.save('CEDULA_' + f.num + '.pdf');
+  }
+  window.descargarCedula = descargarCedula;
+
   async function descargarDC3(i) {
     const f = FILAS_LISTADO[i], msg = document.getElementById('mx-msg');
     if (!f || !CURPS || !CURPS[f.num]) { msg.textContent = 'Falta la CURP de este colaborador.'; return; }
