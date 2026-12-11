@@ -106,6 +106,15 @@ input,select{width:100%;padding:12px;border:2px solid #dfe3f0;border-radius:10px
 .help{background:#e6f4ec;border-radius:10px;padding:10px 14px;font-size:14.5px}
 @media(max-width:900px){#top{flex-wrap:wrap}.kpis{order:3;flex-basis:100%}}
 @media(max-width:700px){.kpis{grid-template-columns:repeat(3,1fr)}.people,.row2,.fg{grid-template-columns:1fr}.comp>div{grid-template-columns:130px 1fr 40px}.wc{min-width:0;flex:1}.brand h1{font-size:24px}}
+/* #241 Pantalla más limpia (pedido del usuario: «se ve muy saturada»): indicadores en una línea sin barras, personajes en etiqueta corta, aviso de «toca a un personaje» que se va solo y flechas discretas */
+.kpis{grid-template-columns:repeat(5,auto);justify-content:center;align-content:center;gap:6px}
+.kpi{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.08)}.kpi .bar{display:none}.kpi span{font-size:12.5px;color:#dfe5ff;padding-right:0!important}.kpi b{float:none;position:static!important;font-size:14px}.kpi .delta{top:-10px;right:-4px}
+.wc{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.92);box-shadow:0 3px 10px rgba(0,0,0,.18)}.wc .mood{margin-top:0}
+#stage .tapHint{animation:tapOut .6s ease 7s forwards}@keyframes tapOut{to{opacity:0;visibility:hidden}}
+.fppad{opacity:.45;transition:opacity .2s}.fppad:hover,.fppad:active{opacity:1}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}.kpi{justify-content:center;padding:5px 6px}.kpi .kl{display:none}}
+#reEscuchar{font-size:14px!important;padding:8px 14px!important;background:rgba(33,56,211,.9)!important}
+@media(max-width:700px){.who{flex-wrap:nowrap;justify-content:flex-start}.wc{padding:5px 10px!important;flex:0 1 auto!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.wc b{font-size:13px!important}.wc .mood{display:none}.who>*{max-width:34%}#stage .tapHint{display:none}}
 </style>
 </head>
 <body>
@@ -157,7 +166,7 @@ input,select{width:100%;padding:12px;border:2px solid #dfe3f0;border-radius:10px
 <!-- ============ SIMULACIÓN ============ -->
 <div id="sim" class="hidden">
   <div id="top"><div class="ttl"><small id="tStep">DECISIÓN 1 DE 3</small><b id="tTitle">El mejor operador</b></div><div class="kpis" id="kpis"></div><div class="vbar"><button class="vbtn" id="ttsBtn" onclick="toggleTTS()" title="Voz de los personajes">🔊 Voz</button><button class="vbtn" id="srBtn" onclick="toggleVoiceMode()" title="Responde hablando">🎙️ Modo voz</button></div></div>
-  <div id="stage"><div class="who" id="who"></div><div class="place" style="left:auto;right:10px">👆 Toca a un personaje para hablarle</div><div class="place" id="place">📍 Piso de operación · Turno nocturno</div><div class="evt hidden" id="evt"></div></div>
+  <div id="stage"><div class="who" id="who"></div><div class="place tapHint" style="left:auto;right:10px">👆 Toca a un personaje para hablarle</div><div class="place" id="place">📍 Piso de operación · Turno nocturno</div><div class="evt hidden" id="evt"></div></div>
   <div id="talk"></div>
 </div>
 <!-- ============ REPORTE ============ -->
@@ -976,9 +985,9 @@ function animate(dt, t) { if (CINE) cineUpdate(dt); fpMove(dt); cam.position.ler
     const bi = a.j('bodyInner'); if (bi) bi.position.y = (bi.userData.y0 ?? (bi.userData.y0 = bi.position.y)) + Math.sin(t * 1.6 + (k === 'ana' ? 1 : 0)) * .006; }); }
 
 // ---------- interfaz ----------
-function kpiHTML() { $('kpis').innerHTML = Object.keys(K).map(k => `<div class="kpi" id="k_${k}" title="${KN[k][1]}"><span>${KN[k][0]} ${KS[k]}</span><b>${Math.round(K[k])}</b><div class="bar"><i style="width:${K[k]}%;background:${col(K[k])}"></i></div><em class="delta"></em></div>`).join(''); }
+function kpiHTML() { $('kpis').innerHTML = Object.keys(K).map(k => `<div class="kpi" id="k_${k}" title="${KN[k][1]}"><span>${KN[k][0]}<i class="kl" style="font-style:normal"> ${KS[k]}</i></span><b style="color:${K[k] >= 65 ? '#6ee09a' : K[k] >= 45 ? '#ffd84d' : '#ff8a8a'}">${Math.round(K[k])}</b><div class="bar"><i style="width:${K[k]}%;background:${col(K[k])}"></i></div><em class="delta"></em></div>`).join(''); }
 const col = v => v >= 65 ? '#2e9e5b' : v >= 45 ? '#f5c400' : '#e5484d';
-function whoHTML() { $('who').innerHTML = Object.entries(P).map(([k, p]) => `<div class="wc"><b>${p.icon} ${p.name}</b><small>${p.role}</small><div class="bar"><i style="width:${p.trust}%"></i></div><small>Confianza ${Math.round(p.trust)}</small><span class="mood">${p.mood}</span></div>`).join(''); }
+function whoHTML() { $('who').innerHTML = Object.entries(P).map(([k, p]) => `<div class="wc" title="${p.role} · Confianza ${Math.round(p.trust)}"><b>${p.icon} ${p.name}</b><span class="mood">${p.mood}</span></div>`).join(''); }
 function applyFx(fx, tr) { Object.entries(fx || {}).forEach(([k, v]) => { K[k] = Math.max(0, Math.min(100, K[k] + v)); }); Object.entries(tr || {}).forEach(([k, v]) => { P[k].trust = Math.max(0, Math.min(100, P[k].trust + v)); });
   kpiHTML(); Object.entries(fx || {}).forEach(([k, v]) => { const e = document.querySelector(`#k_${k} .delta`); if (e) { e.textContent = (v > 0 ? '+' : '') + v; e.className = 'delta on ' + (v > 0 ? 'up' : 'dn'); setTimeout(() => e.classList.remove('on'), 2600); } }); whoHTML(); }
 const NM = { ricardo: ['👷', 'Ricardo'], ana: ['👩‍🔧', 'Ana'], director: ['📞', 'Director de operaciones'], narr: ['🎬', 'Escena'], tu: ['🧭', 'Tú'] };
