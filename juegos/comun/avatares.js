@@ -412,7 +412,7 @@ function dkrPatch(m, tipo) { if (!m || !m.isMeshStandardMaterial || m.userData.d
       const U = dkExU(M); Object.assign(sh.uniforms, { dkExA: U.a, dkExB: U.b, dkExC: U.c, dkFrL: U.l, dkFrU: U.u, dkFrF: U.f, dkOj0: U.o0, dkOj1: U.o1, dkMir: U.m, dkVer: U.v });   /* #229 expresiones: canales de este avatar */
       sh.vertexShader = 'attribute vec4 aDk;\nvarying vec4 vDk;\nattribute vec4 aDk2;\nvarying vec4 vDk2;\nattribute vec4 aDk3;\nvarying vec4 vDk3;\n' + DKX_GLSL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDk = aDk; vDk2 = aDk2; vDk3 = aDk3; vDkP = aDkF;\n transformed += dkExDesp(); vDkX = dkExPliegue;')
         .replace('#include <morphnormal_vertex>', '#include <morphnormal_vertex>\n objectNormal = dkExNormal(objectNormal);');
-      sh.fragmentShader = 'varying vec4 vDk;\nvarying vec4 vDk2;\nvarying vec4 vDk3;\nvarying float vDkX;\nuniform float dkAbierto;\n' + (tipo === 'piel' ? '#define DK_PIEL_LAB\nuniform vec4 dkMir;\nvarying vec4 vDkP;\n' : '') + '\nfloat dkSSSk = 0.0;\nfloat dkThinG = 0.0;\n' + defs + DKR_LILA + sh.fragmentShader.replace('#include <lights_physical_fragment>', `
+      sh.fragmentShader = 'varying vec4 vDk;\nvarying vec4 vDk2;\nvarying vec4 vDk3;\nvarying float vDkX;\nuniform float dkAbierto;\n' + (tipo === 'piel' ? '#define DK_PIEL_LAB\nuniform vec4 dkMir;\nuniform vec4 dkVer;\nvarying vec4 vDkP;\n' : '') + '\nfloat dkSSSk = 0.0;\nfloat dkThinG = 0.0;\n' + defs + DKR_LILA + sh.fragmentShader.replace('#include <lights_physical_fragment>', `
         diffuseColor.rgb = dkDeLila(diffuseColor.rgb, vDk2.x);   // #228d labios: el parche lila del atlas toma el tono del labio
         float dkMx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), dkMn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), dkSat = (dkMx - dkMn) / max(dkMx, 1e-4), dkRG = diffuseColor.r / max(diffuseColor.g, 1e-3);
         float dkSkin = smoothstep(.22, .36, dkSat) * (1.0 - smoothstep(.86, .96, dkSat)) * smoothstep(1.25, 1.55, dkRG) * (1.0 - smoothstep(3.6, 4.8, dkRG)) * smoothstep(.015, .05, dkMx) * step(diffuseColor.b * .92, diffuseColor.g) * (1.0 - vDk.y);
@@ -461,6 +461,9 @@ function dkrPatch(m, tipo) { if (!m || !m.isMeshStandardMaterial || m.userData.d
         dkSSSk = dkSkin * (1.0 - dkBrow) * (1.0 - dkDark) * smoothstep(.05, .16, dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))) * (1.0 - .5 * dkMen) * (1.0 - (1.0 - DK_CAL_PUNTA) * clamp(dkPun, 0.0, 1.0)) * (1.0 - (1.0 - DK_CAL_LABIO) * smoothstep(.0, .6, vDk2.x)); dkThinG = dkThin; dkSSSk *= 1.0 - DK_LEJOS_SSS * smoothstep(.0012, .0042, length(fwidth(vViewPosition)));   // #228g de lejos menos rojo uniforme; punta de la nariz y labios: calor de translucidez ×0,55 (orejas y aletas sin cambio), degradado suave a la mejilla   // #228c las cejas y lo oscuro no se enrojecen
         #include <lights_physical_fragment>`).replace('#include <lights_physical_pars_fragment>', DKR_SSS()).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         { vec3 dkPl = vec3(1.0) - clamp(vDkX, 0.0, .6) * vec3(.42, .52, .55); reflectedLight.directDiffuse *= dkPl; reflectedLight.indirectDiffuse *= dkPl; }   /* #229 pliegues de la expresión (surco nasolabial, hoyuelo, patas de gallo, entrecejo, frente): sombra cálida que aparece con el gesto; va después de la luz (antes el mapa de la piel la borraba) */
+        if (dkVer.z > .02 && vDkP.w > 0.0) { float dkYb = vDkP.y + .95, dkAx = abs(vDkP.x) / .42, dkLn = 1.0 - dkAx * dkAx;
+          float dkJ = smoothstep(.0, .012, dkYb + .075 * dkLn) * (1.0 - smoothstep(-.004, .008, dkYb)) * smoothstep(.0, .12, dkLn) * smoothstep(.02, .15, dkVer.z) * smoothstep(-.5, -.15, vDkP.z);
+          vec3 dkJm = mix(vec3(1.0), vec3(.06, .02, .02), dkJ); reflectedLight.directDiffuse *= dkJm; reflectedLight.indirectDiffuse *= dkJm; reflectedLight.directSpecular *= 1.0 - .85 * dkJ; }   /* #241 interior de la boca: la franja del labio inferior que se estira al bajar la mandíbula (forma de lente, cerrada en las comisuras) se ve oscura */   /* #229 pliegues de la expresión (surco nasolabial, hoyuelo, patas de gallo, entrecejo, frente): sombra cálida que aparece con el gesto; va después de la luz (antes el mapa de la piel la borraba) */
         { float dkFar = smoothstep(.0012, .0042, length(fwidth(vViewPosition)));   // #228d plano medio (pixel ≥ 2-4 mm): cuencas menos hundidas y ojos con brillo visible
           float dkCv = clamp(vDk.x, 0.0, 1.0) * (1.0 - vDk.y) * (1.0 - DK_LEJOS_CAV * dkFar), dkTh = max(smoothstep(.2, .75, -vDk.x), vDk2.y * .9) * (1.0 - vDk.y);
           float dkOcc = 1.0 - mix(.18, .5, dkSkin) * dkCv;   // sombras de contacto: cuencas, pliegue del párpado, bajo la nariz, surco nasolabial, comisuras, bajo la mandíbula
@@ -750,6 +753,10 @@ vec3 dkXcampo(vec3 p, out float cr) {
   float wl = dkXg(vec2(p.x / .5, yb / .22)), lb = clamp(yb / .06, -1.0, 1.0);
   d += dkExC.x * wl * vec3(-.05 * p.x, -.04 * lb, -.03);   /* labios apretados y metidos */
   d += dkExC.y * dkXg(vec2(p.x / .75, yb / .36)) * vec3(.08, 0.0, 0.0);
+  /* #241 mandíbula al hablar en modelos sin hueso de mandíbula (Ricardo, Ana, operarios): el labio inferior y el mentón bajan y se van un poco atrás,
+     como al girar la mandíbula; el labio superior y las mejillas altas se quedan. dkVer.z = apertura (0-1) */
+  if (dkVer.z > 0.0) { float wj = (1.0 - smoothstep(-.07, .01, yb)) * (1.0 - smoothstep(.45, 1.0, ax)) * smoothstep(-2.1, -1.7, p.y);
+    d += dkVer.z * wj * vec3(-.04 * p.x, -.14, -.04); }
   return d * smoothstep(-.5, -.15, p.z);
 }
 /* de lejos el gesto se exagera un poco (a 3-5 m la personalidad se reconoce; de cerca no se deforma de más) */
@@ -767,7 +774,7 @@ vec3 dkOjoPos(vec3 q) { if (!dkEsOjo()) return q; vec3 c = distance(q, dkOj0.xyz
 vec3 dkExNormal(vec3 n) {
   dkExHecho = true; if (dkEsOjo() && min(distance(position, dkOj0.xyz), distance(position, dkOj1.xyz)) <= .45 * distance(dkOj0.xyz, dkOj1.xyz)) return dkOjoM(dkOjoE(position)) * n;
   if (aDkF.w > 0.0) dkExD0 = dkXojoG(aDkF.xyz) * aDkF.w;
-  if (aDkF.w <= 0.0 || dot(abs(dkExA) + abs(dkExB) + abs(dkExC), vec4(1.0)) < 1e-4) return n;
+  if (aDkF.w <= 0.0 || dot(abs(dkExA) + abs(dkExB) + abs(dkExC), vec4(1.0)) + abs(dkVer.z) < 1e-4) return n;
   vec3 L = dkFrL.xyz, Up = dkFrU.xyz, F = dkFrF.xyz, p = aDkF.xyz; float c0, c1, k = aDkF.w * dkExLejos();
   dkExD0 += dkXcampo(p, c0) * k; dkExPliegue = c0 * aDkF.w;
   vec3 nf = vec3(dot(n, L), dot(n, Up), dot(n, F)); float e = .015, s0 = dot(dkExD0, nf);
@@ -929,12 +936,14 @@ function dkExpr(av, t, dt, ctx) { if (!av || !av.obj) return null; ctx = ctx || 
   let mx = 0; const SYM = (T.smL + T.smR) / 2, SYMB = (T.bL + T.bR) / 2; DKX_CANALES.forEach(c => { const g = (window.DK_SIN_CENO && ['pin', 'fro', 'squ', 'pre', 'des', 'parL', 'parR'].includes(c)) ? 0 : (window.DK_SIN_CENO && c === 'inn') ? Math.max(0, Math.min(1, T[c])) : (window.DK_SIN_CENO && (c === 'bL' || c === 'bR' || c === 'smL' || c === 'smR')) ? 0 : (window.DK_LABIO_SIM && (c === 'smL' || c === 'smR')) ? Math.max(-1, Math.min(1, SYM)) : (window.DK_LABIO_SIM && (c === 'bL' || c === 'bR')) ? Math.max(-1, Math.min(1, SYMB)) : Math.max(-1, Math.min(1, T[c])), v = X.ch[c], r = Math.abs(g) > Math.abs(v) ? 8 : 3, nv = v + (g - v) * (1 - Math.exp(-r * dt)); mx = Math.max(mx, Math.abs(nv - v)); X.ch[c] = nv; });
   X.max = Math.max(X.max * .98, mx / Math.max(dt, 1e-3)); X.obj = T;
   dkExAplicar(av); return X.ch; }
+/* #241 apertura de la mandíbula al hablar (0-1) para modelos sin hueso de mandíbula: la piel del labio inferior y el mentón baja en el shader */
+function dkExBoca(av, v) { const X = av && av.dkx; if (!X) return false; X.boca = Math.max(0, Math.min(1, v || 0)); if (!X.mallas || X.obj0 !== av.obj) dkExAplicar(av); (X.mallas || []).forEach(o => { dkExU(o.material).v.value.z = X.boca; }); return !!(X.mallas && X.mallas.length); }
 /* sube los canales a los materiales de piel de este avatar */
 function dkExAplicar(av) { const X = av.dkx; if (!X) return 0; if (!X.mallas || X.obj0 !== av.obj) { X.obj0 = av.obj; X.mallas = []; av.obj.traverse(o => { if (o.isMesh && o.material && o.material.dkExDe && o.geometry && o.geometry.userData.dkExFr) X.mallas.push(o); }); }
   const c = X.ch; X.mallas.forEach(o => { const U = dkExU(o.material), F = o.geometry.userData.dkExFr; U.a.value.set(c.smL, c.smR, c.bL, c.bR); U.b.value.set(c.inn, c.pin, c.fro, c.squ); U.c.value.set(c.pre, c.des, c.parL, c.parR);
     U.l.value.set(F[0].x, F[0].y, F[0].z, F[3]); U.u.value.set(F[1].x, F[1].y, F[1].z, 0); U.f.value.set(F[2].x, F[2].y, F[2].z, 0);
     const O = o.geometry.userData.dkExOjos; if (O) { U.o0.value.set(O[0].x, O[0].y, O[0].z, 1); U.o1.value.set(O[1].x, O[1].y, O[1].z, 1); U.m.value.set(X.mir ? X.mir.x : 0, X.mir ? X.mir.y : 0, X.P.ojo || 0, X.P.lab || 0);
-      /* #230 convergencia: el ojo de su izquierda gira hacia su derecha y viceversa (ojos que miran a algo cercano, no paralelos ni perdidos) */ const gu = o.geometry.userData; if (gu.dkVerS === undefined) gu.dkVerS = Math.sign(O[0].clone().sub(O[1]).dot(F[0])) || 1; const vv = X.ver || 0; U.v.value.set(-gu.dkVerS * vv, gu.dkVerS * vv, 0, 0); } });
+      /* #230 convergencia: el ojo de su izquierda gira hacia su derecha y viceversa (ojos que miran a algo cercano, no paralelos ni perdidos) */ const gu = o.geometry.userData; if (gu.dkVerS === undefined) gu.dkVerS = Math.sign(O[0].clone().sub(O[1]).dot(F[0])) || 1; const vv = X.ver || 0; U.v.value.set(-gu.dkVerS * vv, gu.dkVerS * vv, X.boca || 0, 0); } else U.v.value.z = X.boca || 0; });
   /* r3 modelos con huesos en la cara (oficina): comisuras, mejillas y cejas también se mueven con sus huesos (la piel pesada a esos huesos sigue la sonrisa sin deformarse);
      posición = reposo + desvío (no se acumula). Eje x local del hueso = arriba (como en #210). */
   if (X.hb === undefined) { X.hb = null; const B = {}; let le = null, re = null; av.obj.traverse(o => { if (!o.isBone) return; if (/LEye$/.test(o.name)) le = o; if (/REye$/.test(o.name)) re = o;

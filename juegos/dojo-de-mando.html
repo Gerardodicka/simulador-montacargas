@@ -170,7 +170,7 @@ input,select{width:100%;padding:12px;border:2px solid #dfe3f0;border-radius:10px
 <script src="comun/almacen-comun.js?v=15.1"></script>
 <script src="comun/montacargas-raymond.js?v=1"></script>
 <script>window.DK_SIN_CENO = true;   /* sin ceño fruncido ni comisuras caídas (misma regla que la plaza de Construyendo Líderes) */</script>
-<script src="comun/avatares.js?v=17.5"></script>
+<script src="comun/avatares.js?v=17.6"></script>
 <script src="comun/oficina-dojo.js?v=17.7"></script>
 <script src="comun/escenarios-dojo.js?v=20.2"></script>
 <script src="comun/psicometria.js?v=18.5"></script>
@@ -495,7 +495,7 @@ function visema(a) { const k = Object.keys(AV).find(x => AV[x] === a);
 function mouthAnim(a, t, dt) { const root = a.av && a.av.obj; if (!root) return; const talk = a.talkT > 0;
   let amp = talk ? Math.max(0, Math.sin(t * 15) * .6 + Math.sin(t * 23 + 1) * .4) * (.55 + .45 * Math.abs(Math.sin(t * 2.7))) : 0;
   { const lv = talk ? labiosNivel(a, dt) : null; if (lv !== null) amp = lv; }   /* #213 boca sincronizada con la voz real */ if (window.MOUTH_FORCE != null) a.mOpen = window.MOUTH_FORCE; else a.mOpen = (a.mOpen || 0) + (amp - (a.mOpen || 0)) * Math.min(1, dt * 18);
-  if (a.jaw === undefined) { a.jaw = null; root.traverse(o => { if (o.isBone && /MJaw$/i.test(o.name) && !a.jaw) a.jaw = o; }); if (a.jaw) a.jawQ = a.jaw.quaternion.clone(); }
+  if (a.jaw === undefined || a.jawRoot !== root) { a.jaw = null; a.jawRoot = root; root.traverse(o => { if (o.isBone && /MJaw$/i.test(o.name) && !a.jaw) a.jaw = o; }); if (a.jaw) a.jawQ = a.jaw.quaternion.clone(); }   /* #241 se vuelve a buscar si cambió el modelo (antes se quedaba con la mandíbula del modelo anterior) */
   { const V = talk ? (visema(a) || VISEMAS.A) : VISEMAS.A, kv = Math.min(1, dt * 16); a.vw = (a.vw || 1) + (V.w - (a.vw || 1)) * kv; a.vh = (a.vh === undefined ? 1 : a.vh) + (V.h - (a.vh === undefined ? 1 : a.vh)) * kv; a.vis = V.n; }   /* #219 forma de la boca según el sonido */
   if (a.jaw) { a.jaw.quaternion.copy(a.jawQ); a.jaw.rotateZ(a.mOpen * .26 * a.vh); return; }
   if (a.mouth && a.mHead) { let o = a.mHead; while (o && o !== root) o = o.parent; if (!o) { a.g.remove(a.mouth); a.mouth = null; a.mLocal = null; a.mHead = null; } }   /* #219 si el modelo cambió (p. ej. llegó el GLTF real), la boca se vuelve a crear sobre la cabeza nueva */
@@ -512,7 +512,8 @@ function mouthAnim(a, t, dt) { const root = a.av && a.av.obj; if (!root) return;
     else { a.mHead.getWorldPosition(hp); a.g.worldToLocal(hp); hp.y += window.MDY ?? .028; hp.z += window.MDZ ?? (a.fem ? .158 : .147); }   /* punto de la boca, fijado al hueso de la cabeza */
     a.mLocal = a.mHead.worldToLocal(a.g.localToWorld(hp.clone())); a.mRel = hq.clone().invert().multiply(gq); }
   const P = a.g.worldToLocal(a.mHead.localToWorld(a.mLocal.clone())); a.mouth.position.copy(P); a.mouth.quaternion.copy(gq.clone().invert().multiply(hq).multiply(a.mRel));
-  a.mouth.scale.set((a.fem ? .014 : .016) * sc * a.vw, (.002 + a.mOpen * .009 * a.vh) * sc, .002 * sc); a.mouth.visible = a.mOpen * a.vh > .04 && a.g.visible; }
+  a.mouth.scale.set((a.fem ? .014 : .016) * sc * a.vw, (.002 + a.mOpen * .009 * a.vh) * sc, .002 * sc); let real = false; try { if (typeof dkExBoca === 'function') real = dkExBoca(a.av, a.mOpen * a.vh); } catch (e) { }
+  a.mouth.visible = !real && a.mOpen * a.vh > .04 && a.g.visible; }   /* #241 además de la sombra de la boca, la mandíbula baja de verdad (labio inferior y mentón) */
 function director3D(x, z, ry) { const T = OFFICE_POOL[false][1]; const make = () => { if (!T.gltf || AV.director) return; try { const av = makeFemAvatar(T); if (av.mixer) av.mixer.stopAllAction(); if (typeof dkManosReales === 'function' && /^oficina/.test(T.file || '')) dkManosReales(av.obj);   /* manos realistas del usuario */ av.procedural = true; gltfPrepareBones(av); gltfStandPose(av);
       const g = new THREE.Group(), op = new THREE.Group(); op.add(av.obj); officeLook(op); op.userData.gltf = av; op.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); humanizeAv(op); g.add(op); scene.add(g);
       const to = new THREE.Vector3(x, 0, z); g.position.copy(to); g.rotation.y = ry; AV.director = { g, proc: new THREE.Group(), pose: 'neutral', cur: {}, talkT: 0, j: () => null, to, ry, av, hand: { L: null, R: null }, office: true, offMale: true }; } catch (e) { console.warn('[Dojo] director 3D:', e.message); } };
