@@ -1170,6 +1170,11 @@ for (const f of fs.readdirSync(path.join(ROOT, 'netlify/functions'))) { let err 
       const forma = VISEMAS.I.w > VISEMAS.A.w && VISEMAS.O.w < VISEMAS.A.w && VISEMAS.M.h === 0;
       return { letras, txt, grave, medio, agudo, silencio, ok: letras === 'AEIOUMM-' && txt === 'OOAA' && /[OU]/.test(grave) && medio === 'A' && /[EI]/.test(agudo) && silencio === 'M' && forma }; } catch (e) { return { err: e.message }; } }); await q.close();
     ok('Dojo de Mando', '#219 visemas: la boca toma la forma del sonido (a abierta, e/i estirada, o/u redonda, m cerrada) por texto y por espectro de la voz', r.ok, JSON.stringify(r)); }
+  { const q = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await q.goto(url('juegos/dojo-de-mando.html')); await q.waitForTimeout(1500);   // #241 mandíbula al hablar sin hueso de mandíbula
+    const r = await q.evaluate(() => { try { const av = { obj: {} }; av.dkx = { obj0: av.obj, mallas: [{ material: {} }] }; const sinDkx = dkExBoca({ obj: {} }, .5), real = dkExBoca(av, .7), z = dkExU(av.dkx.mallas[0].material).v.value.z; dkExBoca(av, 1.6); const tope = dkExU(av.dkx.mallas[0].material).v.value.z; dkExBoca(av, 0); const cero = dkExU(av.dkx.mallas[0].material).v.value.z;
+      const glsl = /dkVer\.z > 0\.0\) \{ float wj/.test(DKX_GLSL), boca = String(mouthAnim).includes('dkExBoca') && String(mouthAnim).includes('a.jawRoot !== root');
+      return { sinDkx, real, z: +z.toFixed(2), tope, cero, glsl, boca, ok: sinDkx === false && real === true && Math.abs(z - .7) < 1e-6 && tope === 1 && cero === 0 && glsl && boca }; } catch (e) { return { err: e.message }; } }); await q.close();
+    ok('Dojo de Mando', '#241 al hablar baja la mandíbula (labio inferior y mentón) en Ricardo, Ana y operarios sin hueso de mandíbula; se vuelve a buscar la mandíbula si cambia el modelo', r.ok, JSON.stringify(r)); }
   { const q = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await q.goto(url('juegos/dojo-de-mando.html')); await q.waitForTimeout(1500);   // #220 gestos al ritmo de la voz
     const r = await q.evaluate(() => { try { const a = { talkT: 5 }; AV.__b = a; const sinVoz = pulsoHabla(a);
       a.palTxt = 'de'; a.palabraT = performance.now(); pulsoHabla(a); const corta = a.pulso.t0 < 0;
