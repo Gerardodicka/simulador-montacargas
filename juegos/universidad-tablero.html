@@ -904,6 +904,8 @@
       if (despues) despues();
     } catch (e) { msg.textContent = 'No se pudo guardar (revisa la conexión).'; }
   }
+  // Al abrir, el listado muestra el mensaje de vacío hasta que llegue la base compartida (o si no hay datos)
+  pintarListado([]);
   cargarBaseCompartida();
   // Registro a mano: arma una fila igual a las de la matriz y la guarda con la misma ruta que la carga de Excel
   document.getElementById('rm-guardar').addEventListener('click', () => {
