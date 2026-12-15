@@ -849,7 +849,7 @@
     if (!filas.length) { cont.innerHTML = '<p class="sub">' + (vacio || 'Aún no hay personal cargado.') + '</p>'; return; }
     const celdaCurp = f => (CURPS && CURPS[f.num]) || '—';
     const celdaDc3 = (f, i) => CURPS && CURPS[f.num] ? '<button type="button" onclick="descargarDC3(' + i + ')" style="background:#2e9e5b;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer">Descargar DC3</button>' : '';
-    cont.innerHTML = '<table><tr><th>Número</th><th>Nombre</th><th>Puesto</th><th>Sitio</th><th>Cuenta</th><th>Curso</th><th>Vencimiento</th><th>Estatus</th><th>CURP</th><th>DC-3</th><th>Cédula</th></tr>' + filas.map((f, i) => '<tr><td>' + (f.num || '') + '</td><td>' + (f.nombre || '') + '</td><td>' + (f.puesto || '') + '</td><td>' + (f.sitio || '') + '</td><td>' + (f.cuenta || '') + '</td><td>' + (f.curso || '') + '</td><td>' + (f.vence || '') + '</td><td>' + (f.estatus || '') + '</td><td>' + celdaCurp(f) + '</td><td>' + celdaDc3(f, i) + '</td><td><button type="button" onclick="descargarCedula(' + i + ')" style="background:#0d3b5c;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer">Cédula</button></td></tr>').join('') + '</table>';
+    cont.innerHTML = '<table><tr><th>Número</th><th>Nombre</th><th>Puesto</th><th>Sitio</th><th>Cuenta</th><th>Curso</th><th>Vencimiento</th><th>Estatus</th><th>CURP</th><th>DC-3</th><th>Cédula</th><th>Eliminar</th></tr>' + filas.map((f, i) => '<tr><td>' + (f.num || '') + '</td><td>' + (f.nombre || '') + '</td><td>' + (f.puesto || '') + '</td><td>' + (f.sitio || '') + '</td><td>' + (f.cuenta || '') + '</td><td>' + (f.curso || '') + '</td><td>' + (f.vence || '') + '</td><td>' + (f.estatus || '') + '</td><td>' + celdaCurp(f) + '</td><td>' + celdaDc3(f, i) + '</td><td><button type="button" onclick="descargarCedula(' + i + ')" style="background:#0d3b5c;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer">Cédula</button></td><td><button type="button" onclick="eliminarCertificacion(' + i + ')" style="background:#c0392b;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer">Eliminar</button></td></tr>').join('') + '</table>';
   }
   function buscarMatriz() {
     const num = norm(document.getElementById('mx-num').value);
@@ -992,6 +992,21 @@
     doc.save('CEDULA_' + f.num + '.pdf');
   }
   window.descargarCedula = descargarCedula;
+
+  // Elimina solo esta certificación (persona + curso + cuenta) de la matriz compartida
+  async function eliminarCertificacion(i) {
+    const f = FILAS_LISTADO[i], msg = document.getElementById('mx-msg');
+    if (!f) return;
+    if (!confirm('¿Eliminar la certificación "' + (f.curso || '') + '" de ' + (f.nombre || f.num) + '?')) return;
+    try {
+      const r = await fetch('/.netlify/functions/matriz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ borrar: { num: f.num, curso: f.curso, cuenta: f.cuenta } }) });
+      const j = await r.json();
+      if (!r.ok || !j.ok) { msg.textContent = 'No se eliminó: ' + (j.error || r.status); return; }
+      msg.textContent = j.borrados ? 'Certificación eliminada.' : 'No se encontró esa certificación.';
+      await cargarBaseCompartida();
+    } catch (e) { msg.textContent = 'No se pudo eliminar (revisa la conexión).'; }
+  }
+  window.eliminarCertificacion = eliminarCertificacion;
 
   async function descargarDC3(i) {
     const f = FILAS_LISTADO[i], msg = document.getElementById('mx-msg');
