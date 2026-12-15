@@ -57,6 +57,16 @@ await t('la CURP no se guarda ni se devuelve en la matriz pública', async () =>
   const filas = (await call('GET')).j.filas;
   eq(filas.length, 1, 'una fila'); eq(Object.keys(filas[0]).some(k => /curp/i.test(k)), false, 'sin columna CURP'); });
 
+await t('borrar elimina solo el registro de esa persona y ese curso', async () => { fresh();
+  await call('POST', { clave: CLAVE, filas: [F({ '# EMPLEADO': 1001, CURSO: 'Trabajos en alturas' }), F({ '# EMPLEADO': 1001, CURSO: 'Ergonomía' }), F({ '# EMPLEADO': 1002, CURSO: 'Trabajos en alturas' })] });
+  const r = await call('POST', { clave: CLAVE, borrar: { num: '1001', curso: 'Trabajos en alturas', cuenta: 'CUENTA X' } });
+  eq(r.status, 200); eq(r.j.borrados, 1, 'borrados');
+  const g = (await call('GET')).j.filas; eq(g.length, 2, 'quedan dos'); eq(g.some(f => f['# EMPLEADO'] === 1001 && f.CURSO === 'Trabajos en alturas'), false, 'el borrado no está'); });
+await t('borrar sin la clave de administración → 401 y no borra', async () => { fresh();
+  await call('POST', { clave: CLAVE, filas: [F()] });
+  eq((await call('POST', { clave: 'mala', borrar: { num: '1001', curso: 'Trabajos en alturas', cuenta: 'CUENTA X' } })).status, 401);
+  eq((await call('GET')).j.filas.length, 1, 'sigue el registro'); });
+
 const fallos = res.filter(r => !r[0]);
 res.forEach(r => console.log(r[0] ? '✓' : '✗', r[1], r[2] || ''));
 console.log(fallos.length ? `\n${fallos.length} prueba(s) fallaron` : `\nTodas las pruebas pasaron (${res.length})`);

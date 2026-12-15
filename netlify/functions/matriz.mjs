@@ -1,6 +1,7 @@
 // DICKA · Base compartida de la matriz de certificaciones (Netlify Blobs)
 // GET  /.netlify/functions/matriz  → { ok, filas:[...], count, actualizado }   (público: el listado es visible para todos)
 // POST /.netlify/functions/matriz  body: { clave, filas:[...] }  → agrega o actualiza registros (solo administradores)
+//      body: { clave, borrar:{ num, curso, cuenta } }  → elimina el registro de esa persona y ese curso (mismas reglas de clave)
 //      Un registro se identifica por # EMPLEADO + CURSO + CUENTA. Lo que ya estaba y no viene en la carga se conserva.
 // La clave de administrador se configura en Netlify como ADMIN_MATRIZ_KEY. Si no existe, cualquiera puede cargar.
 import { getStore } from "@netlify/blobs";
@@ -31,6 +32,19 @@ export default async function handler(req) {
   // Si no hay ADMIN_MATRIZ_KEY configurada en Netlify, la carga no pide clave
   const clave = deps.env().ADMIN_MATRIZ_KEY;
   if (clave && (!body || body.clave !== clave)) return json(401, { ok: false, error: "clave_incorrecta" });
+  if (body.borrar) {
+    const b = body.borrar;
+    if (!b || typeof b !== "object" || norm(b.num) === "") return json(400, { ok: false, error: "sin_registro" });
+    const k = [norm(b.num), norm(b.curso), norm(b.cuenta)].join("|");
+    const base = (await leer(store)).map(sinCurp);
+    const quedan = base.filter(f => claveDe(f) !== k);
+    const borrados = base.length - quedan.length;
+    if (borrados) {
+      await store.setJSON(FILAS, quedan);
+      await store.setJSON("matriz/meta", { actualizado: new Date().toISOString() });
+    }
+    return json(200, { ok: true, borrados });
+  }
   if (!Array.isArray(body.filas)) return json(400, { ok: false, error: "sin_filas" });
   if (body.filas.length > MAX) return json(413, { ok: false, error: "demasiadas_filas" });
 
