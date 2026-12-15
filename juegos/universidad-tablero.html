@@ -999,7 +999,7 @@
     if (!f) return;
     if (!confirm('¿Eliminar la certificación "' + (f.curso || '') + '" de ' + (f.nombre || f.num) + '?')) return;
     try {
-      const r = await fetch('/.netlify/functions/matriz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave: claveAdmin(), borrar: { num: f.num, curso: f.curso, cuenta: f.cuenta } }) });
+      const r = await fetch('/.netlify/functions/matriz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ borrar: { num: f.num, curso: f.curso, cuenta: f.cuenta } }) });
       const j = await r.json();
       if (!r.ok || !j.ok) { msg.textContent = 'No se eliminó: ' + (j.error || r.status); return; }
       msg.textContent = j.borrados ? 'Certificación eliminada.' : 'No se encontró esa certificación.';

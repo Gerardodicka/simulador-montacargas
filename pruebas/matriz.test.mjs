@@ -62,10 +62,10 @@ await t('borrar elimina solo el registro de esa persona y ese curso', async () =
   const r = await call('POST', { clave: CLAVE, borrar: { num: '1001', curso: 'Trabajos en alturas', cuenta: 'CUENTA X' } });
   eq(r.status, 200); eq(r.j.borrados, 1, 'borrados');
   const g = (await call('GET')).j.filas; eq(g.length, 2, 'quedan dos'); eq(g.some(f => f['# EMPLEADO'] === 1001 && f.CURSO === 'Trabajos en alturas'), false, 'el borrado no está'); });
-await t('borrar sin la clave de administración → 401 y no borra', async () => { fresh();
+await t('borrar no pide clave, aun con ADMIN_MATRIZ_KEY configurada', async () => { fresh();
   await call('POST', { clave: CLAVE, filas: [F()] });
-  eq((await call('POST', { clave: 'mala', borrar: { num: '1001', curso: 'Trabajos en alturas', cuenta: 'CUENTA X' } })).status, 401);
-  eq((await call('GET')).j.filas.length, 1, 'sigue el registro'); });
+  eq((await call('POST', { borrar: { num: '1001', curso: 'Trabajos en alturas', cuenta: 'CUENTA X' } })).status, 200, 'sin clave');
+  eq((await call('GET')).j.filas.length, 0, 'se borró'); });
 
 const fallos = res.filter(r => !r[0]);
 res.forEach(r => console.log(r[0] ? '✓' : '✗', r[1], r[2] || ''));
