@@ -2661,6 +2661,19 @@
 
         // ================== VOLANTE USB — Logitech G920 Driving Force (solo dirección) ==================
         const WHEEL = Object.assign({ enabled: false, index: -1, name: '', sens: 2.2, axis: 0, invert: false, calib: null }, JSON.parse(localStorage.getItem('dicka_wheel_axis') || '{}'));
+// Controles de seguridad con el volante G920 (para usar sin teclado): A = llave · B = cinturón · X = freno · LB = mástil atrás (R) · RB = mástil al frente (F)
+const WHEEL_SAFE_PREV = {};
+setInterval(() => {
+  if (!WHEEL.enabled || WHEEL.index < 0) return;
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const g = pads[WHEEL.index]; if (!g) return;
+  const pulsa = i => { const ahora = !!(g.buttons[i] && g.buttons[i].pressed), antes = !!WHEEL_SAFE_PREV[i]; WHEEL_SAFE_PREV[i] = ahora; return ahora && !antes; };
+  if (pulsa(0)) safeToggle('key');
+  if (pulsa(1)) safeToggle('belt');
+  if (pulsa(2)) safeToggle('brake');
+  if (pulsa(4)) safeTilt(-1);
+  if (pulsa(5)) safeTilt(1);
+}, 50);
            // sens: 1/2.2 del recorrido total (≈ ±200°) = giro máximo
         const isWheelId = id => /g920|g923|g29|g27|g25|driving force|wheel|volante|racing|046d.*(c262|c26d|c24f|c29b|c298|c299|c29a)/i.test(id) || (/xbox|xinput/i.test(id) && ROLE_OVERRIDE[id] !== 'stick') || ROLE_OVERRIDE[id] === 'wheel';
         const ROLE_OVERRIDE = JSON.parse(localStorage.getItem('dicka_gp_roles') || '{}');   // asignación manual por nombre de dispositivo
