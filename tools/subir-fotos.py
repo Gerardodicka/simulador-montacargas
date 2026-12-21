@@ -4,7 +4,8 @@
 #   python3 tools/subir-fotos.py ARCHIVO.zip https://TU-SITIO.netlify.app            # sube
 #   python3 tools/subir-fotos.py ARCHIVO.zip https://TU-SITIO.netlify.app --simular  # solo cuenta, no sube
 # Si un número aparece más de una vez (por ejemplo 00021.jpg y 21.png), no se sube ninguna de esas fotos y se reportan.
-import base64, json, sys, zipfile, urllib.request, urllib.error, posixpath
+# Subir pide la contraseña del tablero: se escribe al ejecutar (no se muestra) o se toma de la variable DICKA_CLAVE.
+import base64, getpass, json, os, sys, zipfile, urllib.request, urllib.error, posixpath
 
 MAX = 4 * 1024 * 1024
 TIPO = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.jfif': 'image/jpeg', '.png': 'image/png'}
@@ -45,15 +46,20 @@ def main():
         print(f'  repetido {num}: ' + ', '.join(archivos))
     if simular:
         print('Modo simulación: no se subió nada.'); return
+    clave = os.environ.get('DICKA_CLAVE') or getpass.getpass('Contraseña del tablero: ')
+    if not clave:
+        print('Falta la contraseña: no se subió nada.'); sys.exit(1)
     ok = fallos = 0
     for num, (ruta, tipo) in sorted(elegidas.items(), key=lambda kv: int(kv[0])):
         data = base64.b64encode(z.read(ruta)).decode()
-        req = urllib.request.Request(url, data=json.dumps({'num': num, 'tipo': tipo, 'base64': data}).encode(),
+        req = urllib.request.Request(url, data=json.dumps({'clave': clave, 'num': num, 'tipo': tipo, 'base64': data}).encode(),
                                      headers={'content-type': 'application/json'}, method='POST')
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 json.loads(r.read()); ok += 1
         except urllib.error.HTTPError as e:
+            if e.code in (401, 503):
+                print('Contraseña incorrecta o no configurada en Netlify: no se subió nada más.'); sys.exit(1)
             fallos += 1; print(f'  falló {num} ({ruta}): HTTP {e.code}')
         except Exception as e:
             fallos += 1; print(f'  falló {num} ({ruta}): {e}')

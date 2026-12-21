@@ -1,10 +1,11 @@
 // DICKA · Base compartida de la matriz de certificaciones (Netlify Blobs)
-// GET  /.netlify/functions/matriz  → { ok, filas:[...], count, actualizado }   (público: el listado es visible para todos)
-// POST /.netlify/functions/matriz  body: { clave, filas:[...] }  → agrega o actualiza registros (solo administradores)
-//      body: { borrar:{ num, curso, cuenta } }  → elimina el registro de esa persona y ese curso (sin clave)
+// GET  /.netlify/functions/matriz   cabecera x-dicka-clave  → { ok, filas:[...], count, actualizado }
+// POST /.netlify/functions/matriz  body: { clave, filas:[...] }  → agrega o actualiza registros
+//      body: { clave, borrar:{ num, curso, cuenta } }  → elimina el registro de esa persona y ese curso
 //      Un registro se identifica por # EMPLEADO + CURSO + CUENTA. Lo que ya estaba y no viene en la carga se conserva.
-// La clave de administrador se configura en Netlify como ADMIN_MATRIZ_KEY. Si no existe, cualquiera puede cargar.
+// Consultar, cargar y borrar piden la clave de administración (netlify/lib/clave.mjs). Sin clave: 401; sin clave configurada: 503.
 import { getStore } from "@netlify/blobs";
+import { claveRecibida, revisarClave, estadoClave } from "../lib/clave.mjs";
 
 // Punto de inyección para las pruebas internas (pruebas/matriz.test.mjs usa un almacén en memoria y una clave de prueba)
 export const deps = { getStore, env: () => process.env };
@@ -20,16 +21,20 @@ const valida = f => f && typeof f === "object" && norm(f["# EMPLEADO"] || f["EMP
 async function leer(store) { const v = await store.get(FILAS, { type: "json" }); return Array.isArray(v) ? v : []; }
 
 export default async function handler(req) {
-  const store = deps.getStore(STORE);
   if (req.method === "GET") {
+    const acceso = revisarClave(deps.env(), claveRecibida(req, null));
+    if (acceso !== "ok") return json(estadoClave(acceso), { ok: false, error: acceso });
+    const store = deps.getStore(STORE);
     const filas = (await leer(store)).map(sinCurp);
     const meta = await store.get("matriz/meta", { type: "json" }).catch(() => null);
-    return json(200, { ok: true, count: filas.length, filas, actualizado: meta && meta.actualizado || null, requiereClave: !!deps.env().ADMIN_MATRIZ_KEY });
+    return json(200, { ok: true, count: filas.length, filas, actualizado: meta && meta.actualizado || null, requiereClave: true });
   }
   if (req.method !== "POST") return json(405, { ok: false, error: "metodo_no_permitido" });
 
   let body; try { body = await req.json(); } catch (e) { return json(400, { ok: false, error: "json_invalido" }); }
-  // Borrar una certificación no pide clave (igual que cargar cuando no hay ADMIN_MATRIZ_KEY)
+  const acceso = revisarClave(deps.env(), claveRecibida(req, body));
+  if (acceso !== "ok") return json(estadoClave(acceso), { ok: false, error: acceso });
+  const store = deps.getStore(STORE);
   if (body.borrar) {
     const b = body.borrar;
     if (!b || typeof b !== "object" || norm(b.num) === "") return json(400, { ok: false, error: "sin_registro" });
@@ -43,9 +48,6 @@ export default async function handler(req) {
     }
     return json(200, { ok: true, borrados });
   }
-  // Si no hay ADMIN_MATRIZ_KEY configurada en Netlify, la carga no pide clave
-  const clave = deps.env().ADMIN_MATRIZ_KEY;
-  if (clave && (!body || body.clave !== clave)) return json(401, { ok: false, error: "clave_incorrecta" });
   if (!Array.isArray(body.filas)) return json(400, { ok: false, error: "sin_filas" });
   if (body.filas.length > MAX) return json(413, { ok: false, error: "demasiadas_filas" });
 

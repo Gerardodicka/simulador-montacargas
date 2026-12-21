@@ -9,16 +9,24 @@ function memStore() { const m = new Map();
 const CLAVE = 'clave-de-prueba';
 let store; const fresh = () => { store = memStore(); deps.getStore = () => store; deps.env = () => ({ ADMIN_MATRIZ_KEY: CLAVE }); };
 const URL0 = 'https://ejemplo.netlify.app/.netlify/functions/matriz';
-const call = async (method, body, raw) => { const r = await handler(new Request(URL0, { method, headers: { 'content-type': 'application/json' }, body: raw !== undefined ? raw : (body ? JSON.stringify(body) : undefined) })); return { status: r.status, j: await r.json() }; };
+// En GET la clave va en la cabecera x-dicka-clave (por omisión, la de prueba); pasar cabecera = '' para consultar sin clave
+const call = async (method, body, raw, cabecera = CLAVE) => { const r = await handler(new Request(URL0, { method, headers: Object.assign({ 'content-type': 'application/json' }, method === 'GET' && cabecera ? { 'x-dicka-clave': cabecera } : {}), body: raw !== undefined ? raw : (body ? JSON.stringify(body) : undefined) })); return { status: r.status, j: await r.json() }; };
 const F = (o = {}) => Object.assign({ STATUS: 'ACTIVO', '# EMPLEADO': 1001, NOMBRE: 'PERSONA PRUEBA', PUESTO: 'MONTACARGUISTA A', SITIO: 'AGAVE 1', CUENTA: 'CUENTA X', CURSO: 'Trabajos en alturas', ESTATUS: 'VIGENTE', VENCIMIENTO: '2027-01-10T00:00:00.000Z' }, o);
 
 const res = []; const t = async (name, fn) => { try { await fn(); res.push([true, name]); } catch (e) { res.push([false, name, e.message]); } };
 const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m || ''} esperado ${JSON.stringify(b)}, obtenido ${JSON.stringify(a)}`); };
 
 await t('consulta con base vacía', async () => { fresh(); const r = await call('GET'); eq(r.status, 200); eq(r.j.count, 0); });
-await t('sin ADMIN_MATRIZ_KEY configurada, la carga no pide clave', async () => { fresh(); deps.env = () => ({});
-  eq((await call('POST', { filas: [F()] })).status, 200, 'sin clave configurada');
-  eq((await call('GET')).j.requiereClave, false); eq((await call('GET')).j.count, 1); fresh(); });
+await t('sin clave configurada en Netlify, todo se rechaza con 503 (falla cerrado)', async () => { fresh(); deps.env = () => ({});
+  eq((await call('POST', { filas: [F()] })).status, 503, 'carga');
+  eq((await call('POST', { borrar: { num: '1001', curso: 'Trabajos en alturas', cuenta: 'CUENTA X' } })).status, 503, 'borrar');
+  eq((await call('GET', null, undefined, '')).status, 503, 'consulta'); fresh(); });
+await t('consultar el listado sin clave o con clave incorrecta → 401', async () => { fresh();
+  eq((await call('GET', null, undefined, '')).status, 401, 'sin clave');
+  eq((await call('GET', null, undefined, 'mala')).status, 401, 'clave mala'); });
+await t('la clave del tablero (TABLERO_EJECUTIVO_CLAVE) también abre', async () => { fresh(); deps.env = () => ({ TABLERO_EJECUTIVO_CLAVE: 'clave-tablero-prueba' });
+  eq((await call('GET', null, undefined, 'clave-tablero-prueba')).status, 200, 'consulta');
+  eq((await call('POST', { clave: 'clave-tablero-prueba', filas: [F()] })).status, 200, 'carga'); fresh(); });
 await t('con ADMIN_MATRIZ_KEY, la carga sin clave o con clave incorrecta → 401', async () => { fresh();
   eq((await call('POST', { filas: [F()] })).status, 401, 'sin clave');
   eq((await call('POST', { clave: 'mala', filas: [F()] })).status, 401, 'clave mala');
@@ -62,10 +70,11 @@ await t('borrar elimina solo el registro de esa persona y ese curso', async () =
   const r = await call('POST', { clave: CLAVE, borrar: { num: '1001', curso: 'Trabajos en alturas', cuenta: 'CUENTA X' } });
   eq(r.status, 200); eq(r.j.borrados, 1, 'borrados');
   const g = (await call('GET')).j.filas; eq(g.length, 2, 'quedan dos'); eq(g.some(f => f['# EMPLEADO'] === 1001 && f.CURSO === 'Trabajos en alturas'), false, 'el borrado no está'); });
-await t('borrar no pide clave, aun con ADMIN_MATRIZ_KEY configurada', async () => { fresh();
+await t('borrar sin clave o con clave incorrecta → 401 y no borra nada', async () => { fresh();
   await call('POST', { clave: CLAVE, filas: [F()] });
-  eq((await call('POST', { borrar: { num: '1001', curso: 'Trabajos en alturas', cuenta: 'CUENTA X' } })).status, 200, 'sin clave');
-  eq((await call('GET')).j.filas.length, 0, 'se borró'); });
+  eq((await call('POST', { borrar: { num: '1001', curso: 'Trabajos en alturas', cuenta: 'CUENTA X' } })).status, 401, 'sin clave');
+  eq((await call('POST', { clave: 'mala', borrar: { num: '1001', curso: 'Trabajos en alturas', cuenta: 'CUENTA X' } })).status, 401, 'clave mala');
+  eq((await call('GET')).j.filas.length, 1, 'sigue ahí'); });
 
 const fallos = res.filter(r => !r[0]);
 res.forEach(r => console.log(r[0] ? '✓' : '✗', r[1], r[2] || ''));

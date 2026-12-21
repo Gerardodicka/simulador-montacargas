@@ -1,8 +1,10 @@
-// DICKA · CURP de cada colaborador (Netlify Blobs, almacén APARTE de la matriz pública)
-// POST /.netlify/functions/curp  body: { accion:"leer" }                                 → { ok, curps:{ "<num>": "CURP…" } }   (abierta: sin clave)
-//      body: { clave, accion:"guardar", num, curp }                                 → { ok }                               (abierta: sin clave)
-// La CURP nunca sale por la matriz (que es pública). Leer y guardar no piden clave.
+// DICKA · CURP de cada colaborador (Netlify Blobs, almacén APARTE de la matriz)
+// POST /.netlify/functions/curp  body: { clave, accion:"leer" }                          → { ok, curps:{ "<num>": "CURP…" } }
+//      body: { clave, accion:"guardar", num, curp }                                 → { ok }
+//      body: { clave, accion:"guardarVarios", curps:{ num: curp } }                 → { ok, guardadas, rechazadas }
+// Leer y guardar piden la clave de administración (netlify/lib/clave.mjs). Sin clave: 401; sin clave configurada: 503.
 import { getStore } from "@netlify/blobs";
+import { claveRecibida, revisarClave, estadoClave } from "../lib/clave.mjs";
 
 export const deps = { getStore, env: () => process.env };
 
@@ -14,13 +16,13 @@ const numOk = n => /^[0-9A-Za-z-]{1,20}$/.test(String(n || ""));
 export default async function handler(req) {
   if (req.method !== "POST") return json(405, { ok: false, error: "metodo_no_permitido" });
   let body; try { body = await req.json(); } catch (e) { return json(400, { ok: false, error: "json_invalido" }); }
+  const acceso = revisarClave(deps.env(), claveRecibida(req, body));
+  if (acceso !== "ok") return json(estadoClave(acceso), { ok: false, error: acceso });
   const store = deps.getStore(STORE);
   const mapa = (await store.get(MAPA, { type: "json" }).catch(() => null)) || {};
 
-  // Lectura abierta (sin clave): el listado muestra CURP y DC-3 a quien abre la página.
   if (body && body.accion === "leer") return json(200, { ok: true, curps: mapa });
 
-  // Escritura abierta (sin clave): cualquiera puede guardar o cambiar CURP.
   if (body.accion === "guardarVarios") {
     if (!body.curps || typeof body.curps !== "object") return json(400, { ok: false, error: "sin_curps" });
     let guardadas = 0, rechazadas = 0;
