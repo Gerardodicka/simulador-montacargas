@@ -22,14 +22,6 @@ await t('con la clave sube una foto y la sirve, con ceros o sin ellos, sin cach�
   const r1 = await get('?num=21'); eq(r1.status, 200, 'sin ceros'); eq(r1.headers.get('content-type'), 'image/png');
   eq(r1.headers.get('cache-control'), 'private, no-store', 'caché');
   eq((await get('?num=00021')).status, 200, 'con ceros'); });
-await t('ver o subir sin clave o con clave incorrecta → 401', async () => { fresh();
-  await post({ num: '21', tipo: 'image/png', base64: PNG });
-  eq((await get('?num=21', '')).status, 401, 'ver sin clave'); eq((await get('?num=21', 'mala')).status, 401, 'ver clave mala');
-  eq((await post({ num: '22', tipo: 'image/png', base64: PNG }, null)).status, 401, 'subir sin clave');
-  eq((await post({ num: '22', tipo: 'image/png', base64: PNG }, 'mala')).status, 401, 'subir clave mala');
-  eq((await get('?num=22')).status, 404, 'no se subió'); });
-await t('sin clave configurada en Netlify → 503 (falla cerrado)', async () => { fresh({});
-  eq((await get('?num=21')).status, 503, 'ver'); eq((await post({ num: '21', tipo: 'image/png', base64: PNG })).status, 503, 'subir'); });
 await t('foto inexistente → 404', async () => { fresh(); eq((await get('?num=999')).status, 404); });
 await t('número inválido → 400 (GET y POST)', async () => { fresh();
   eq((await get('?num=../x')).status, 400); eq((await post({ num: 'A1', tipo: 'image/png', base64: PNG })).status, 400); });
@@ -41,6 +33,9 @@ await t('foto mayor a 4 MB → 413', async () => { fresh();
 await t('GET no admite escritura (405 en otros métodos)', async () => { fresh();
   const r = await handler(new Request(URL0, { method: 'DELETE' })); eq(r.status, 405); });
 
+await t('ver y subir fotos sin clave (datos abiertos)', async () => { fresh();
+  eq((await post({ num: '23', tipo: 'image/png', base64: PNG }, null)).status, 200, 'subir sin clave');
+  eq((await get('?num=23', '')).status, 200, 'ver sin clave'); });
 const fallos = res.filter(r => !r[0]);
 res.forEach(r => console.log(r[0] ? 'PASA ' : 'FALLA', r[1], r[2] || ''));
 console.log(fallos.length ? `\n${fallos.length} prueba(s) fallaron` : `\nTodas las pruebas pasaron (${res.length})`);

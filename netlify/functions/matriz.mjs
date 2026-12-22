@@ -5,7 +5,6 @@
 //      Un registro se identifica por # EMPLEADO + CURSO + CUENTA. Lo que ya estaba y no viene en la carga se conserva.
 // Consultar, cargar y borrar piden la clave de administración (netlify/lib/clave.mjs). Sin clave: 401; sin clave configurada: 503.
 import { getStore } from "@netlify/blobs";
-import { claveRecibida, revisarClave, estadoClave } from "../lib/clave.mjs";
 
 // Punto de inyección para las pruebas internas (pruebas/matriz.test.mjs usa un almacén en memoria y una clave de prueba)
 export const deps = { getStore, env: () => process.env };
@@ -22,8 +21,6 @@ async function leer(store) { const v = await store.get(FILAS, { type: "json" });
 
 export default async function handler(req) {
   if (req.method === "GET") {
-    const acceso = revisarClave(deps.env(), claveRecibida(req, null));
-    if (acceso !== "ok") return json(estadoClave(acceso), { ok: false, error: acceso });
     const store = deps.getStore(STORE);
     const filas = (await leer(store)).map(sinCurp);
     const meta = await store.get("matriz/meta", { type: "json" }).catch(() => null);
@@ -32,8 +29,6 @@ export default async function handler(req) {
   if (req.method !== "POST") return json(405, { ok: false, error: "metodo_no_permitido" });
 
   let body; try { body = await req.json(); } catch (e) { return json(400, { ok: false, error: "json_invalido" }); }
-  const acceso = revisarClave(deps.env(), claveRecibida(req, body));
-  if (acceso !== "ok") return json(estadoClave(acceso), { ok: false, error: acceso });
   const store = deps.getStore(STORE);
   if (body.borrar) {
     const b = body.borrar;

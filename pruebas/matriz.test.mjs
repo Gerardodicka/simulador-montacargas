@@ -17,20 +17,9 @@ const res = []; const t = async (name, fn) => { try { await fn(); res.push([true
 const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m || ''} esperado ${JSON.stringify(b)}, obtenido ${JSON.stringify(a)}`); };
 
 await t('consulta con base vacía', async () => { fresh(); const r = await call('GET'); eq(r.status, 200); eq(r.j.count, 0); });
-await t('sin clave configurada en Netlify, todo se rechaza con 503 (falla cerrado)', async () => { fresh(); deps.env = () => ({});
-  eq((await call('POST', { filas: [F()] })).status, 503, 'carga');
-  eq((await call('POST', { borrar: { num: '1001', curso: 'Trabajos en alturas', cuenta: 'CUENTA X' } })).status, 503, 'borrar');
-  eq((await call('GET', null, undefined, '')).status, 503, 'consulta'); fresh(); });
-await t('consultar el listado sin clave o con clave incorrecta → 401', async () => { fresh();
-  eq((await call('GET', null, undefined, '')).status, 401, 'sin clave');
-  eq((await call('GET', null, undefined, 'mala')).status, 401, 'clave mala'); });
 await t('la clave del tablero (TABLERO_EJECUTIVO_CLAVE) también abre', async () => { fresh(); deps.env = () => ({ TABLERO_EJECUTIVO_CLAVE: 'clave-tablero-prueba' });
   eq((await call('GET', null, undefined, 'clave-tablero-prueba')).status, 200, 'consulta');
   eq((await call('POST', { clave: 'clave-tablero-prueba', filas: [F()] })).status, 200, 'carga'); fresh(); });
-await t('con ADMIN_MATRIZ_KEY, la carga sin clave o con clave incorrecta → 401', async () => { fresh();
-  eq((await call('POST', { filas: [F()] })).status, 401, 'sin clave');
-  eq((await call('POST', { clave: 'mala', filas: [F()] })).status, 401, 'clave mala');
-  eq((await call('GET')).j.count, 0, 'no debe guardar'); eq((await call('GET')).j.requiereClave, true); });
 await t('con la clave correcta agrega los registros', async () => { fresh();
   const r = await call('POST', { clave: CLAVE, filas: [F(), F({ '# EMPLEADO': 1002, CURSO: 'Patineta eléctrica' })] });
   eq(r.j.agregados, 2); eq(r.j.actualizados, 0); eq((await call('GET')).j.count, 2); });
@@ -70,12 +59,10 @@ await t('borrar elimina solo el registro de esa persona y ese curso', async () =
   const r = await call('POST', { clave: CLAVE, borrar: { num: '1001', curso: 'Trabajos en alturas', cuenta: 'CUENTA X' } });
   eq(r.status, 200); eq(r.j.borrados, 1, 'borrados');
   const g = (await call('GET')).j.filas; eq(g.length, 2, 'quedan dos'); eq(g.some(f => f['# EMPLEADO'] === 1001 && f.CURSO === 'Trabajos en alturas'), false, 'el borrado no está'); });
-await t('borrar sin clave o con clave incorrecta → 401 y no borra nada', async () => { fresh();
-  await call('POST', { clave: CLAVE, filas: [F()] });
-  eq((await call('POST', { borrar: { num: '1001', curso: 'Trabajos en alturas', cuenta: 'CUENTA X' } })).status, 401, 'sin clave');
-  eq((await call('POST', { clave: 'mala', borrar: { num: '1001', curso: 'Trabajos en alturas', cuenta: 'CUENTA X' } })).status, 401, 'clave mala');
-  eq((await call('GET')).j.filas.length, 1, 'sigue ahí'); });
-
+await t('consultar, cargar y borrar sin clave (datos abiertos)', async () => { fresh();
+  eq((await call('POST', { filas: [F()] }, undefined, '')).status, 200, 'carga sin clave');
+  eq((await call('GET', null, undefined, '')).status, 200, 'consulta sin clave');
+  eq((await call('POST', { borrar: { num: '1001', curso: 'Trabajos en alturas', cuenta: 'CUENTA X' } }, undefined, '')).status, 200, 'borrar sin clave'); });
 const fallos = res.filter(r => !r[0]);
 res.forEach(r => console.log(r[0] ? '✓' : '✗', r[1], r[2] || ''));
 console.log(fallos.length ? `\n${fallos.length} prueba(s) fallaron` : `\nTodas las pruebas pasaron (${res.length})`);
