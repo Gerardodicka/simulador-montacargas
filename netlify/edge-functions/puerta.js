@@ -56,6 +56,9 @@ export default async (req, context) => {
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json",
       "set-cookie": `${COOKIE}=${await token(nuevo)}; Path=/; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax` } });
   }
+  // Funciones abiertas por decisión del dueño: indicadores LAPZO (solo totales), fotos, CURP y matriz de certificaciones
+  const ABIERTAS = ["/.netlify/functions/lapzo-resumen", "/.netlify/functions/lapzo-actualizar-background", "/.netlify/functions/fotos", "/.netlify/functions/curp", "/.netlify/functions/matriz"];
+  if (ABIERTAS.includes(url.pathname)) return context.next();
   if (getCookie(req, COOKIE) === tk) return context.next();
   if (url.pathname.startsWith("/.netlify/functions/")) return new Response(JSON.stringify({ ok: false, error: "sin acceso" }), { status: 401, headers: { "content-type": "application/json" } });
   return page(url.pathname + url.search, false);
