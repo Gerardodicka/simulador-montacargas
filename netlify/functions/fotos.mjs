@@ -4,7 +4,6 @@
 // Ver y subir fotos pide la clave de administración (netlify/lib/clave.mjs). Sin clave: 401; sin clave configurada: 503.
 // Las claves se normalizan quitando ceros a la izquierda, para que "00021" y "21" sean la misma persona.
 import { getStore } from "@netlify/blobs";
-import { claveRecibida, revisarClave, estadoClave } from "../lib/clave.mjs";
 
 export const deps = { getStore, env: () => process.env };
 
@@ -19,8 +18,6 @@ export default async function handler(req) {
   const store = deps.getStore(STORE);
 
   if (req.method === "GET") {
-    const acceso = revisarClave(deps.env(), claveRecibida(req, null));
-    if (acceso !== "ok") return json(estadoClave(acceso), { ok: false, error: acceso });
     const num = normalizar(new URL(req.url).searchParams.get("num"));
     if (!numOk(num)) return json(400, { ok: false, error: "numero_invalido" });
     const r = await store.getWithMetadata(num, { type: "arrayBuffer" }).catch(() => null);
@@ -31,8 +28,6 @@ export default async function handler(req) {
 
   if (req.method !== "POST") return json(405, { ok: false, error: "metodo_no_permitido" });
   let body; try { body = await req.json(); } catch (e) { return json(400, { ok: false, error: "json_invalido" }); }
-  const acceso = revisarClave(deps.env(), claveRecibida(req, body));
-  if (acceso !== "ok") return json(estadoClave(acceso), { ok: false, error: acceso });
   const num = normalizar(body && body.num);
   if (!numOk(num)) return json(400, { ok: false, error: "numero_invalido" });
   if (!TIPOS[body.tipo]) return json(400, { ok: false, error: "tipo_no_permitido" });

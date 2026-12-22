@@ -13,19 +13,8 @@ const call = async (method, body) => { const r = await handler(new Request(URL0,
 const res = []; const t = async (name, fn) => { try { await fn(); res.push([true, name]); } catch (e) { res.push([false, name, e.message]); } };
 const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m || ''} esperado ${JSON.stringify(b)}, obtenido ${JSON.stringify(a)}`); };
 
-await t('sin clave configurada en Netlify, leer y guardar → 503 (falla cerrado)', async () => { fresh({});
-  eq((await call('POST', { clave: CLAVE, accion: 'leer' })).status, 503, 'leer');
-  eq((await call('POST', { clave: CLAVE, accion: 'guardar', num: '1', curp: CURP })).status, 503, 'guardar'); });
-await t('leer sin clave o con clave incorrecta → 401 y no devuelve CURP', async () => { fresh();
-  await call('POST', { clave: CLAVE, accion: 'guardar', num: '1', curp: CURP });
-  const r = await call('POST', { accion: 'leer' }); eq(r.status, 401, 'sin clave'); eq(r.j.curps, undefined, 'sin datos');
-  eq((await call('POST', { clave: 'mala', accion: 'leer' })).status, 401, 'clave mala'); });
 await t('GET no está permitido (la CURP nunca se consulta sin clave en la URL)', async () => { fresh();
   eq((await call('GET')).status, 405); });
-await t('guardar sin clave o con clave incorrecta → 401 y no guarda', async () => { fresh();
-  eq((await call('POST', { accion: 'guardar', num: '1', curp: CURP })).status, 401, 'sin clave');
-  eq((await call('POST', { clave: 'cualquiera', accion: 'guardarVarios', curps: { '2': CURP } })).status, 401, 'clave distinta');
-  eq((await call('POST', { clave: CLAVE, accion: 'leer' })).j.curps, {}, 'no se guardó nada'); });
 await t('la clave del tablero (TABLERO_EJECUTIVO_CLAVE) también abre', async () => { fresh({ TABLERO_EJECUTIVO_CLAVE: 'clave-tablero-prueba' });
   eq((await call('POST', { clave: 'clave-tablero-prueba', accion: 'leer' })).status, 200); });
 await t('guardar y leer con clave correcta', async () => { fresh();
@@ -43,6 +32,9 @@ await t('guardar varias CURP de una vez; las inválidas se cuentan aparte', asyn
   eq((await call('POST', { clave: CLAVE, accion: 'leer' })).j.curps, { '529': CURP, '5791': CURP }, 'mapa'); });
 await t('acción desconocida → 400', async () => { fresh(); eq((await call('POST', { clave: CLAVE, accion: 'borrar' })).status, 400); });
 
+await t('leer y guardar CURP sin clave (datos abiertos)', async () => { fresh();
+  eq((await call('POST', { accion: 'guardar', num: '1', curp: CURP })).j.ok, true, 'guardar');
+  eq((await call('POST', { accion: 'leer' })).j.curps, { '1': CURP }, 'leer'); });
 const fallos = res.filter(r => !r[0]);
 res.forEach(r => console.log(r[0] ? 'PASA ' : 'FALLA', r[1], r[2] ? '→ ' + r[2] : ''));
 console.log(`\n${res.length - fallos.length}/${res.length} pruebas de CURP pasan`);

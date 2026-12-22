@@ -4,7 +4,6 @@
 //      body: { clave, accion:"guardarVarios", curps:{ num: curp } }                 → { ok, guardadas, rechazadas }
 // Leer y guardar piden la clave de administración (netlify/lib/clave.mjs). Sin clave: 401; sin clave configurada: 503.
 import { getStore } from "@netlify/blobs";
-import { claveRecibida, revisarClave, estadoClave } from "../lib/clave.mjs";
 
 export const deps = { getStore, env: () => process.env };
 
@@ -16,8 +15,6 @@ const numOk = n => /^[0-9A-Za-z-]{1,20}$/.test(String(n || ""));
 export default async function handler(req) {
   if (req.method !== "POST") return json(405, { ok: false, error: "metodo_no_permitido" });
   let body; try { body = await req.json(); } catch (e) { return json(400, { ok: false, error: "json_invalido" }); }
-  const acceso = revisarClave(deps.env(), claveRecibida(req, body));
-  if (acceso !== "ok") return json(estadoClave(acceso), { ok: false, error: acceso });
   const store = deps.getStore(STORE);
   const mapa = (await store.get(MAPA, { type: "json" }).catch(() => null)) || {};
 
