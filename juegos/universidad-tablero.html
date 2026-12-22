@@ -55,15 +55,6 @@
 </style>
 </head>
 <body>
-<div id="acceso-tablero" style="position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:#0d1230;padding:16px">
-  <form id="acceso-form" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:22px;width:min(340px,100%);display:flex;flex-direction:column;gap:12px;color:#fff;font-family:inherit">
-    <h2 style="margin:0;font-size:18px">Tablero ejecutivo</h2>
-    <label for="acceso-clave" style="font-size:16px">Contraseña</label>
-    <input id="acceso-clave" type="password" autocomplete="current-password" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:9px;font-size:16px">
-    <button type="submit" style="background:#f5c400;color:#1a1a2e;border:0;border-radius:10px;padding:10px 14px;font-weight:700;font-size:16px;cursor:pointer">Entrar</button>
-    <p id="acceso-msg" role="alert" style="margin:0;min-height:18px;font-size:14px;color:#ffb4b4"></p>
-  </form>
-</div>
 <div class="wrap">
 
   <div class="top">
@@ -887,7 +878,7 @@
     if (location.protocol === 'file:') { msg.textContent = 'Abierto como archivo local: la base del servidor solo se lee desde el sitio publicado.'; return; }   // sin servidor no hay funciones de Netlify: no pedirlas (evita errores de consola)
     try {
       const r0 = await fetch(API_MATRIZ, { cache: 'no-store', headers: { 'x-dicka-clave': claveAdmin() } });
-      if (r0.status === 401 || r0.status === 503) { pedirAcceso(r0.status); return; }
+      if (r0.status === 401 || r0.status === 503) { return; }
       const j = await r0.json();
       requiereClave = j.requiereClave !== false;
       if (!j.ok || !j.filas.length) { msg.textContent = 'Aún no hay matriz en la base compartida. Carga la primera con Cargar.'; return; }
@@ -935,7 +926,7 @@
     if (location.protocol === 'file:') { CURPS = {}; return; }
     try {
       const r = await fetch('/.netlify/functions/curp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave: claveAdmin(), accion: 'leer' }) });
-      if (r.status === 401 || r.status === 503) { CURPS = {}; pedirAcceso(r.status); return; }
+      if (r.status === 401 || r.status === 503) { CURPS = {}; return; }
       const j = await r.json();
       CURPS = r.ok && j.ok ? j.curps : {};
     } catch (e) { CURPS = {}; }
@@ -1012,7 +1003,7 @@
     if (!confirm('¿Eliminar la certificación "' + (f.curso || '') + '" de ' + (f.nombre || f.num) + '?')) return;
     try {
       const r = await fetch('/.netlify/functions/matriz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave: claveAdmin(), borrar: { num: f.num, curso: f.curso, cuenta: f.cuenta } }) });
-      if (r.status === 401 || r.status === 503) { pedirAcceso(r.status); return; }
+      if (r.status === 401 || r.status === 503) { return; }
       const j = await r.json();
       if (!r.ok || !j.ok) { msg.textContent = 'No se eliminó: ' + (j.error || r.status); return; }
       msg.textContent = j.borrados ? 'Certificación eliminada.' : 'No se encontró esa certificación.';
@@ -1043,42 +1034,12 @@
     } catch (e) { msg.textContent = 'Las CURP no se guardaron (revisa la conexión).'; }
   }
   window.descargarDC3 = descargarDC3;
-  // Contraseña del listado: fotos, CURP, DC-3, matriz y borrado piden la clave también en el servidor (netlify/lib/clave.mjs)
-  async function claveValida(c) {
-    try {
-      const r = await fetch('/.netlify/functions/acceso', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave: c }) });
-      return r.status;
-    } catch (e) { return 0; }
-  }
-  function pedirAcceso(estado) {
-    try { localStorage.removeItem('dicka-matriz-clave'); } catch (e) { }
-    CURPS = null;
-    document.getElementById('acceso-msg').textContent = estado === 503 ? 'La contraseña no está configurada en Netlify. Avisa al administrador.' : estado === 401 ? 'Contraseña incorrecta o vencida.' : '';
-    document.getElementById('acceso-tablero').style.display = 'flex';
-    document.getElementById('acceso-clave').focus();
-  }
-  async function entrarTablero(c) {
-    try { localStorage.setItem('dicka-matriz-clave', c); } catch (e) { }
-    document.getElementById('acceso-tablero').style.display = 'none';
+  // Listado abierto: sin contraseña (los datos los sirven las funciones sin clave)
+  async function entrarTablero() {
     await cargarBaseCompartida();
     await cargarCurps();
   }
-  async function iniciarAcceso() {
-    if (location.protocol === 'file:') { CURPS = {}; return; }   // archivo local: sin servidor no hay datos que proteger
-    const guardada = claveAdmin();
-    if (guardada && await claveValida(guardada) === 200) { await entrarTablero(guardada); return; }
-    pedirAcceso(0);
-  }
-  document.getElementById('acceso-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    const c = document.getElementById('acceso-clave').value;
-    const msg = document.getElementById('acceso-msg');
-    if (!c) return;
-    const estado = await claveValida(c);
-    if (estado === 200) { msg.textContent = ''; document.getElementById('acceso-clave').value = ''; await entrarTablero(c); }
-    else msg.textContent = estado === 503 ? 'La contraseña no está configurada en Netlify. Avisa al administrador.' : estado === 401 ? 'Contraseña incorrecta.' : 'No se pudo verificar (revisa la conexión).';
-  });
-  iniciarAcceso();
+  entrarTablero();
   document.getElementById('mx-buscar').addEventListener('click', buscarMatriz);
   document.getElementById('mx-num').addEventListener('keydown', e => { if (e.key === 'Enter') buscarMatriz(); });
 </script>
