@@ -1730,6 +1730,20 @@ const BOOKS = {
   conflicto: [['Conversaciones difíciles', 'Stone, Patton y Heen'], ['Conversaciones cruciales', 'Patterson, Grenny, McMillan y Switzler'], ['Conversaciones feroces', 'Susan Scott'], ['Supere el no', 'William Ury'], ['Liderazgo y autoengaño', 'The Arbinger Institute']],
   presion: [['Inteligencia emocional', 'Daniel Goleman'], ['El hombre en busca de sentido', 'Viktor E. Frankl'], ['¿Por qué las cebras no tienen úlcera?', 'Robert M. Sapolsky'], ['Esencialismo', 'Greg McKeown'], ['Hábitos atómicos', 'James Clear']],
   escucha: [['El hábito del coaching', 'Michael Bungay Stanier'], ['Comunicación no violenta', 'Marshall B. Rosenberg'], ['Preguntar con humildad', 'Edgar H. Schein'], ['Cómo ganar amigos e influir sobre las personas', 'Dale Carnegie'], ['Inteligencia emocional', 'Daniel Goleman']] };
+/* Otros formatos para la brecha (no son libros): ejercicio dentro del Dojo y un tipo de recurso a buscar. Sin enlaces: no se inventan URLs */
+const RECURSOS = {
+  desarrollo: { ej: 'Haz una retroalimentación con hechos, conducta e impacto en una situación real esta semana.', med: 'Busca un podcast o charla en español sobre coaching y retroalimentación.' },
+  comunicacion: { ej: 'Reescribe un mensaje difícil usando situación, conducta e impacto y compártelo con un compañero.', med: 'Busca un video corto en español sobre comunicación asertiva en el trabajo.' },
+  firmeza: { ej: 'Ensaya en voz alta una decisión difícil con una frase concreta antes de la conversación.', med: 'Busca una charla en español sobre cómo sostener acuerdos con firmeza y respeto.' },
+  resultados: { ej: 'Define una meta con qué, cuánto y cuándo, y revísala en tu siguiente reunión de turno.', med: 'Busca un artículo breve en español sobre metas medibles y seguimiento.' },
+  procesos: { ej: 'Observa un proceso del piso durante 15 minutos y anota un desperdicio para corregir.', med: 'Busca un video en español sobre mejora continua y gemba en almacenes.' },
+  negociacion: { ej: 'Prepara dos opciones aceptables para ti y para la otra parte antes de tu próxima negociación.', med: 'Busca un podcast en español sobre negociación ganar-ganar.' },
+  equipo: { ej: 'Pide a tu equipo una sola cosa que deberías dejar de hacer y actúa sobre ella.', med: 'Busca una charla en español sobre confianza y trabajo en equipo.' },
+  integridad: { ej: 'Escribe una situación en la que tu decisión tuvo costo y qué harías distinto.', med: 'Busca un artículo en español sobre liderazgo ético y confianza.' },
+  conflicto: { ej: 'Practica en el Dojo la misma situación de conflicto dos veces, cambiando una frase.', med: 'Busca un video en español sobre manejo de conflictos en equipos.' },
+  presion: { ej: 'Define una pausa de 60 segundos que usarás antes de responder bajo presión.', med: 'Busca un podcast en español sobre inteligencia emocional y estrés laboral.' },
+  escucha: { ej: 'En tu próxima plática, haz dos preguntas abiertas antes de dar una respuesta.', med: 'Busca un video en español sobre escucha activa.' }
+};
 const LIBSEL = new Map();
 /* elige 2 libros del tema: primero los que la persona aún no ha visto (registro local por nombre); se mantiene igual dentro de la misma práctica */
 function librosPara(k) { if (LIBSEL.has(k)) return LIBSEL.get(k); const L = BOOKS[k] || []; let vistos = {}; const key = 'dicka_dojo_libros', quien = (typeof who !== 'undefined' && who && who.name) || '';
@@ -1762,6 +1776,8 @@ function devPlanHTML(objs, mod) { const pts = devPlanText(devPoints(objs, mod));
    ${window.PX_ID && ecFor(window.PX_ID).length ? `<div class="dh" style="margin-top:4px">📜 <b>Alineado a estándares</b></div><ul class="books">${ecFor(window.PX_ID).map(x => `<li>${x} (CONOCER)</li>`).join('')}<li>Nivel esperado según SCOR (ASCM): <b>${SCOR_LVL[LV.key] || 'Competente'}</b></li></ul>` : ''}
    <div class="dh" style="margin-top:4px">📚 <b>Lecturas recomendadas</b></div>
    <ul class="books">${[...new Map(pts.flatMap(p => p.libros.map(b => [b[0], { b, n: p.n }]))).values()].slice(0, 6).map(({ b, n }) => `<li><b>${b[0]}</b> — ${b[1]} <small>· para ${n.toLowerCase()}</small></li>`).join('')}</ul>
+   <div class="dh" style="margin-top:4px">🧭 <b>Otros formatos para tu brecha</b></div>
+   <ul class="books">${pts.filter(p => RECURSOS[p.k]).map(p => `<li><b>${p.n}:</b> ${RECURSOS[p.k].ej}<br><small>${RECURSOS[p.k].med}</small></li>`).join('')}</ul>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn sec" onclick="planImage()">🖼️ Infografía (JPG)</button><button class="btn sec" onclick="planPDF()">📄 PDF</button></div></div>`; }
 function planCanvas() { const P = window.DEVPLAN || [], PS = psiFor(who.name), R = PS ? PSICO.resumen(PS) : null, W = 1240, cv = document.createElement('canvas'), x = cv.getContext('2d');
   const wrap = (t, mx) => { const w = String(t).split(' '), L = []; let l = ''; w.forEach(q => { if (x.measureText(l + q).width > mx) { L.push(l.trim()); l = ''; } l += q + ' '; }); if (l.trim()) L.push(l.trim()); return L; };
